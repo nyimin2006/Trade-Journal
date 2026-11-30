@@ -27,6 +27,9 @@ export interface UserSettings {
   setup1Name: string;
   setup2Name: string;
   riskPercentPerTrade: number;
+  googleClientId: string;
+  autoBackupEnabled: boolean;
+  lastBackupAt: string;
 }
 
 export interface GlobalFilters {

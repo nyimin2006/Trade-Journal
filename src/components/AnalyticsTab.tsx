@@ -167,6 +167,54 @@ export function AnalyticsTab({ trades, settings }: AnalyticsTabProps) {
       else mfeBuckets[4].count += 1;
     });
 
+    // 7. Monthly PnL Breakdown (YYYY-MM)
+    const monthlyMap = new Map<string, { growthR: number; trades: number }>();
+    trades.forEach((t) => {
+      const date = new Date(t.dateTime);
+      const key = Number.isNaN(date.getTime())
+        ? t.dateTime.slice(0, 7) || 'Unknown'
+        : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const prev = monthlyMap.get(key) ?? { growthR: 0, trades: 0 };
+      monthlyMap.set(key, {
+        growthR: prev.growthR + t.actualGrowthR,
+        trades: prev.trades + 1,
+      });
+    });
+    const monthlyPnlData = Array.from(monthlyMap.entries())
+      .map(([month, data]) => ({
+        month,
+        growthR: Number(data.growthR.toFixed(2)),
+        growthPct: Number(
+          (data.growthR * settings.riskPercentPerTrade).toFixed(2),
+        ),
+        trades: data.trades,
+      }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+
+    // 8. Yearly PnL Breakdown (YYYY)
+    const yearlyMap = new Map<string, { growthR: number; trades: number }>();
+    trades.forEach((t) => {
+      const date = new Date(t.dateTime);
+      const key = Number.isNaN(date.getTime())
+        ? t.dateTime.slice(0, 4) || 'Unknown'
+        : String(date.getFullYear());
+      const prev = yearlyMap.get(key) ?? { growthR: 0, trades: 0 };
+      yearlyMap.set(key, {
+        growthR: prev.growthR + t.actualGrowthR,
+        trades: prev.trades + 1,
+      });
+    });
+    const yearlyPnlData = Array.from(yearlyMap.entries())
+      .map(([year, data]) => ({
+        year,
+        growthR: Number(data.growthR.toFixed(2)),
+        growthPct: Number(
+          (data.growthR * settings.riskPercentPerTrade).toFixed(2),
+        ),
+        trades: data.trades,
+      }))
+      .sort((a, b) => a.year.localeCompare(b.year));
+
     return {
       closedCount,
       totalGrowthR,
@@ -182,6 +230,8 @@ export function AnalyticsTab({ trades, settings }: AnalyticsTabProps) {
       outcomeData,
       pairData,
       mfeBuckets,
+      monthlyPnlData,
+      yearlyPnlData,
     };
   }, [trades, settings]);
 
@@ -434,6 +484,96 @@ export function AnalyticsTab({ trades, settings }: AnalyticsTabProps) {
                 dataKey="count"
                 name="Trades"
                 fill="#f59e0b"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* 7. Monthly PnL Analysis */}
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">
+              Monthly PnL Analysis (R &amp; %)
+            </h3>
+            <span className="text-[11px] text-slate-400">
+              {analytics.monthlyPnlData.length} month
+              {analytics.monthlyPnlData.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={analytics.monthlyPnlData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+              <YAxis stroke="#64748b" fontSize={11} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(value: unknown, name: unknown) => [
+                  formatTooltipNumber(
+                    value,
+                    name === 'PnL (%)' ? '%' : 'R',
+                  ),
+                  String(name ?? 'PnL'),
+                ]}
+              />
+              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Bar dataKey="growthR" name="PnL (R)" radius={[4, 4, 0, 0]}>
+                {analytics.monthlyPnlData.map((entry) => (
+                  <Cell
+                    key={entry.month}
+                    fill={entry.growthR >= 0 ? '#10b981' : '#f43f5e'}
+                  />
+                ))}
+              </Bar>
+              <Bar
+                dataKey="growthPct"
+                name="PnL (%)"
+                fill="#06b6d4"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* 8. Yearly PnL Analysis */}
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">
+              Yearly PnL Analysis (R &amp; %)
+            </h3>
+            <span className="text-[11px] text-slate-400">
+              {analytics.yearlyPnlData.length} year
+              {analytics.yearlyPnlData.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={analytics.yearlyPnlData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <XAxis dataKey="year" stroke="#64748b" fontSize={11} />
+              <YAxis stroke="#64748b" fontSize={11} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(value: unknown, name: unknown) => [
+                  formatTooltipNumber(
+                    value,
+                    name === 'PnL (%)' ? '%' : 'R',
+                  ),
+                  String(name ?? 'PnL'),
+                ]}
+              />
+              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Bar dataKey="growthR" name="PnL (R)" radius={[4, 4, 0, 0]}>
+                {analytics.yearlyPnlData.map((entry) => (
+                  <Cell
+                    key={entry.year}
+                    fill={entry.growthR >= 0 ? '#10b981' : '#f43f5e'}
+                  />
+                ))}
+              </Bar>
+              <Bar
+                dataKey="growthPct"
+                name="PnL (%)"
+                fill="#8b5cf6"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>

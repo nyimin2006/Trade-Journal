@@ -86,11 +86,7 @@ export function TradeModal({
   const [aimedRRStr, setAimedRRStr] = useState<string>(
     initialTrade ? String(initialTrade.aimedRR) : '5',
   );
-  const [maxPotentialRRStr, setMaxPotentialRRStr] = useState<string>(
-    initialTrade?.maxPotentialRR !== undefined
-      ? String(initialTrade.maxPotentialRR)
-      : '',
-  );
+  // Max Potential RR (MFE) is calculated automatically on save
   const [status, setStatus] = useState<TradeStatus>(
     initialTrade?.status ?? 'Running',
   );
@@ -118,6 +114,22 @@ export function TradeModal({
   const equivalentPct = (parsedActualR * settings.riskPercentPerTrade).toFixed(
     2,
   );
+
+  // Automatically calculate Max Potential RR (MFE) from Status, Aimed RR, 3R Partial, and Actual Growth
+  const computedMaxPotentialRR: number = (() => {
+    if (status === 'TP Hit') {
+      return Number(
+        Math.max(parsedAimedRR, parsedActualR, reached3R ? 3 : 0).toFixed(2),
+      );
+    }
+    if (reached3R) {
+      return Number(Math.max(3, parsedActualR).toFixed(2));
+    }
+    if (parsedActualR > 0) {
+      return Number(parsedActualR.toFixed(2));
+    }
+    return 0;
+  })();
 
   // Auto-set Reached 3R if Status === 'TP Hit' and Aimed RR >= 3
   const handleStatusChange = (nextStatus: TradeStatus) => {
@@ -221,9 +233,6 @@ export function TradeModal({
     e.preventDefault();
     setSaving(true);
     try {
-      const maxMfe = maxPotentialRRStr.trim()
-        ? parseFloat(maxPotentialRRStr)
-        : undefined;
       await onSave(
         {
           dateTime,
@@ -232,8 +241,7 @@ export function TradeModal({
           setup,
           followedRules,
           aimedRR: parseFloat(aimedRRStr) || 0,
-          maxPotentialRR:
-            maxMfe !== undefined && Number.isFinite(maxMfe) ? maxMfe : undefined,
+          maxPotentialRR: computedMaxPotentialRR,
           reached3R,
           status,
           actualGrowthR: parseFloat(actualGrowthStr) || 0,
@@ -500,17 +508,14 @@ export function TradeModal({
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Max Potential RR (MFE)
+                Max Potential RR (Auto)
               </label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                value={maxPotentialRRStr}
-                onChange={(e) => setMaxPotentialRRStr(e.target.value)}
-                placeholder="Optional"
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white outline-none focus:border-cyan-500"
-              />
+              <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#070b14]/70 px-3 py-2 text-xs font-semibold text-amber-300">
+                <span>{computedMaxPotentialRR.toFixed(1)}R</span>
+                <span className="text-[10px] font-normal text-slate-500">
+                  Auto
+                </span>
+              </div>
             </div>
 
             <div>

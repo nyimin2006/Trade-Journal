@@ -1,5 +1,7 @@
 import {
   BarChart3,
+  Cloud,
+  CloudOff,
   Database,
   Download,
   Plus,
@@ -17,6 +19,8 @@ interface NavbarProps {
   onExportJson: () => void;
   onOpenImport: () => void;
   tradeCount: number;
+  isGoogleConnected: boolean;
+  isSyncingDrive: boolean;
 }
 
 export function Navbar({
@@ -27,6 +31,8 @@ export function Navbar({
   onExportJson,
   onOpenImport,
   tradeCount,
+  isGoogleConnected,
+  isSyncingDrive,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b1120]/90 backdrop-blur-md">
@@ -111,6 +117,36 @@ export function Navbar({
           >
             <Upload className="h-3.5 w-3.5 text-slate-300" />
             <span className="hidden md:inline">Import JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title={
+              isGoogleConnected
+                ? 'Google Drive Connected'
+                : 'Connect Google Drive Auto-Backup'
+            }
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              isGoogleConnected
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                : 'border-slate-700/80 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
+            }`}
+          >
+            {isGoogleConnected ? (
+              <Cloud
+                className={`h-3.5 w-3.5 ${isSyncingDrive ? 'animate-pulse' : ''}`}
+              />
+            ) : (
+              <CloudOff className="h-3.5 w-3.5 text-slate-400" />
+            )}
+            <span className="hidden lg:inline">
+              {isSyncingDrive
+                ? 'Syncing...'
+                : isGoogleConnected
+                  ? 'Drive Synced'
+                  : 'Drive Backup'}
+            </span>
           </button>
 
           <button

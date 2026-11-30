@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/database';
 import {
@@ -10,7 +10,16 @@ import {
   type UserSettings,
 } from './types/trade';
 import { loadSettings, saveSettings } from './utils/settings';
-import { exportTradesToJson } from './utils/jsonBackup';
+import { exportTradesToJson, importTradesToDb } from './utils/jsonBackup';
+import {
+  backupTradesToGoogleDrive,
+  clearGoogleAuth,
+  isGoogleDriveLinkedPreference,
+  loadSavedGoogleAuth,
+  requestGoogleAccessToken,
+  restoreTradesFromGoogleDrive,
+  type GoogleAuthSession,
+} from './utils/googleDrive';
 import { Navbar } from './components/Navbar';
 import { FilterBar } from './components/FilterBar';
 import { TradeDatabaseTab } from './components/TradeDatabaseTab';
@@ -40,6 +49,58 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [googleAuth, setGoogleAuth] = useState<GoogleAuthSession | null>(() =>
+    loadSavedGoogleAuth(),
+  );
+  const [isGoogleLinked, setIsGoogleLinked] = useState<boolean>(() =>
+    isGoogleDriveLinkedPreference(),
+  );
+  const [isSyncingDrive, setIsSyncingDrive] = useState(false);
+  const silentAttemptedRef = useRef(false);
+
+  const isGoogleConnected = isGoogleLinked;
+
+  useEffect(() => {
+    if (!settings.googleClientId) return;
+
+    if (googleAuth && Date.now() < googleAuth.expiresAt) {
+      const delayMs = Math.max(
+        5000,
+        googleAuth.expiresAt - Date.now() - 120000,
+      );
+      const timerId = window.setTimeout(() => {
+        void requestGoogleAccessToken(settings.googleClientId, {
+          silent: true,
+        })
+          .then((fresh) => {
+            setGoogleAuth(fresh);
+            setIsGoogleLinked(true);
+          })
+          .catch(() => {
+            // Keep existing session until expiry; user can reconnect manually if needed
+          });
+      }, delayMs);
+      return () => window.clearTimeout(timerId);
+    }
+
+    if (isGoogleLinked && !silentAttemptedRef.current) {
+      silentAttemptedRef.current = true;
+      let cancelled = false;
+      void requestGoogleAccessToken(settings.googleClientId, { silent: true })
+        .then((fresh) => {
+          if (!cancelled) {
+            setGoogleAuth(fresh);
+            setIsGoogleLinked(true);
+          }
+        })
+        .catch(() => {
+          // Silent refresh failed (e.g. popup blocked on load); user can 1-click reconnect
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [googleAuth, isGoogleLinked, settings.googleClientId]);
 
   const [lightboxState, setLightboxState] = useState<{
     slides: ChartSlide[];
@@ -75,6 +136,93 @@ export function App() {
     });
   }, [trades, filters]);
 
+  const runDriveBackup = async (accessToken: string, showSuccessToast = true) => {
+    setIsSyncingDrive(true);
+    try {
+      const latestTrades = await db.trades.toArray();
+      const { updatedAt } = await backupTradesToGoogleDrive(
+        accessToken,
+        latestTrades,
+      );
+      setSettings((prev) => {
+        const next = { ...prev, lastBackupAt: updatedAt };
+        saveSettings(next);
+        return next;
+      });
+      if (showSuccessToast) {
+        showToast('Backed up to Google Drive.');
+      }
+    } finally {
+      setIsSyncingDrive(false);
+    }
+  };
+
+  const ensureValidAccessToken = async (
+    allowInteractive: boolean,
+  ): Promise<string | null> => {
+    if (googleAuth && Date.now() < googleAuth.expiresAt) {
+      return googleAuth.accessToken;
+    }
+    if ((isGoogleLinked || allowInteractive) && settings.googleClientId) {
+      const fresh = await requestGoogleAccessToken(settings.googleClientId, {
+        silent: !allowInteractive,
+      });
+      setGoogleAuth(fresh);
+      setIsGoogleLinked(true);
+      return fresh.accessToken;
+    }
+    return null;
+  };
+
+  const handleGoogleSignIn = async (clientId: string) => {
+    setIsSyncingDrive(true);
+    try {
+      const auth = await requestGoogleAccessToken(clientId);
+      setGoogleAuth(auth);
+      setIsGoogleLinked(true);
+      showToast('Google Drive connected.');
+      if (settings.autoBackupEnabled) {
+        await runDriveBackup(auth.accessToken, true);
+      }
+    } finally {
+      setIsSyncingDrive(false);
+    }
+  };
+
+  const handleGoogleSignOut = () => {
+    clearGoogleAuth(googleAuth?.accessToken);
+    setGoogleAuth(null);
+    setIsGoogleLinked(false);
+    showToast('Signed out of Google Drive.');
+  };
+
+  const handleBackupNow = async () => {
+    const token = await ensureValidAccessToken(true);
+    if (!token) {
+      setGoogleAuth(null);
+      throw new Error('Google session expired. Please sign in again.');
+    }
+    await runDriveBackup(token, true);
+  };
+
+  const handleRestoreFromDrive = async (mode: 'merge' | 'overwrite') => {
+    const token = await ensureValidAccessToken(true);
+    if (!token) {
+      setGoogleAuth(null);
+      throw new Error('Google session expired. Please sign in again.');
+    }
+    setIsSyncingDrive(true);
+    try {
+      const restored = await restoreTradesFromGoogleDrive(token);
+      const count = await importTradesToDb(restored, mode);
+      showToast(
+        `${mode === 'overwrite' ? 'Restored' : 'Merged'} ${count} trades from Google Drive.`,
+      );
+    } finally {
+      setIsSyncingDrive(false);
+    }
+  };
+
   const handleSaveTrade = async (
     tradeData: Omit<Trade, 'id'>,
     existingId?: number,
@@ -86,11 +234,35 @@ export function App() {
       await db.trades.add(tradeData);
       showToast('Trade logged.');
     }
+
+    if (settings.autoBackupEnabled && isGoogleLinked) {
+      try {
+        const token = await ensureValidAccessToken(false);
+        if (token) {
+          await runDriveBackup(token, false);
+          showToast('Trade saved & auto-backed up to Google Drive.');
+        }
+      } catch {
+        showToast('Saved locally (Google Drive auto-backup failed).');
+      }
+    }
   };
 
   const handleDeleteTrade = async (id: number) => {
     await db.trades.delete(id);
     showToast('Trade deleted.');
+
+    if (settings.autoBackupEnabled && isGoogleLinked) {
+      try {
+        const token = await ensureValidAccessToken(false);
+        if (token) {
+          await runDriveBackup(token, false);
+          showToast('Deleted & synced to Google Drive.');
+        }
+      } catch {
+        showToast('Deleted locally (Google Drive sync failed).');
+      }
+    }
   };
 
   const handleSaveSettings = (next: UserSettings) => {
@@ -115,6 +287,8 @@ export function App() {
         }}
         onOpenImport={() => setImportOpen(true)}
         tradeCount={filteredTrades.length}
+        isGoogleConnected={isGoogleConnected}
+        isSyncingDrive={isSyncingDrive}
       />
 
       <FilterBar
@@ -168,7 +342,13 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           settings={settings}
+          isGoogleConnected={isGoogleConnected}
+          isSyncingDrive={isSyncingDrive}
           onSave={handleSaveSettings}
+          onGoogleSignIn={handleGoogleSignIn}
+          onGoogleSignOut={handleGoogleSignOut}
+          onBackupNow={handleBackupNow}
+          onRestoreFromDrive={handleRestoreFromDrive}
           onClose={() => setSettingsOpen(false)}
         />
       )}

@@ -6,6 +6,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   setup1Name: 'Setup 1',
   setup2Name: 'Setup 2',
   riskPercentPerTrade: 1,
+  googleClientId:
+    '502854812988-pq42m0gj7tohelgat5vvmsrgmijio7i6.apps.googleusercontent.com',
+  autoBackupEnabled: true,
+  lastBackupAt: '',
 };
 
 export function loadSettings(): UserSettings {
@@ -28,6 +32,19 @@ export function loadSettings(): UserSettings {
         parsed.riskPercentPerTrade > 0
           ? parsed.riskPercentPerTrade
           : DEFAULT_SETTINGS.riskPercentPerTrade,
+      googleClientId:
+        typeof parsed.googleClientId === 'string' &&
+        parsed.googleClientId.trim()
+          ? parsed.googleClientId.trim()
+          : DEFAULT_SETTINGS.googleClientId,
+      autoBackupEnabled:
+        typeof parsed.autoBackupEnabled === 'boolean'
+          ? parsed.autoBackupEnabled
+          : DEFAULT_SETTINGS.autoBackupEnabled,
+      lastBackupAt:
+        typeof parsed.lastBackupAt === 'string'
+          ? parsed.lastBackupAt
+          : DEFAULT_SETTINGS.lastBackupAt,
     };
   } catch {
     return DEFAULT_SETTINGS;
