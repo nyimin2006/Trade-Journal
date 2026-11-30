@@ -100,6 +100,7 @@ export function FilterBar({
           <option value="TP Hit">TP Hit</option>
           <option value="SL Hit">SL Hit</option>
           <option value="BE Hit">BE Hit</option>
+          <option value="Trailing SL">Trailing SL</option>
           <option value="Running">Running</option>
         </select>
 

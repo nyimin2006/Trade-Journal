@@ -86,6 +86,9 @@ export function TradeModal({
   const [aimedRRStr, setAimedRRStr] = useState<string>(
     initialTrade ? String(initialTrade.aimedRR) : '5',
   );
+  const [closedRRStr, setClosedRRStr] = useState<string>(
+    initialTrade?.closedRR !== undefined ? String(initialTrade.closedRR) : '',
+  );
   // Max Potential RR (MFE) is calculated automatically on save
   const [status, setStatus] = useState<TradeStatus>(
     initialTrade?.status ?? 'Running',
@@ -111,15 +114,40 @@ export function TradeModal({
 
   const parsedAimedRR = parseFloat(aimedRRStr) || 0;
   const parsedActualR = parseFloat(actualGrowthStr) || 0;
+  const parsedClosedRRRaw = parseFloat(closedRRStr);
+  const hasValidClosedRR =
+    status === 'Trailing SL' &&
+    closedRRStr.trim() !== '' &&
+    Number.isFinite(parsedClosedRRRaw);
   const equivalentPct = (parsedActualR * settings.riskPercentPerTrade).toFixed(
     2,
   );
 
-  // Automatically calculate Max Potential RR (MFE) from Status, Aimed RR, 3R Partial, and Actual Growth
+  // Strategy calculator for structure-based Trailing SL:
+  // If 3R partial was hit: 50% closed at 3R + 50% runner closed at Trailing SL RR.
+  // Otherwise: 100% position closed at Trailing SL RR.
+  const calculateTrailingGrowthR = (closeRR: number, hit3R: boolean): number => {
+    if (hit3R) {
+      return Number((0.5 * 3 + 0.5 * closeRR).toFixed(2));
+    }
+    return Number(closeRR.toFixed(2));
+  };
+
+  // Automatically calculate Max Potential RR (MFE) from Status, Aimed RR, Trailing SL Close RR, 3R Partial, and Actual Growth
   const computedMaxPotentialRR: number = (() => {
     if (status === 'TP Hit') {
       return Number(
         Math.max(parsedAimedRR, parsedActualR, reached3R ? 3 : 0).toFixed(2),
+      );
+    }
+    if (status === 'Trailing SL') {
+      return Number(
+        Math.max(
+          0,
+          hasValidClosedRR ? parsedClosedRRRaw : 0,
+          parsedActualR,
+          reached3R ? 3 : 0,
+        ).toFixed(2),
       );
     }
     if (reached3R) {
@@ -131,11 +159,30 @@ export function TradeModal({
     return 0;
   })();
 
-  // Auto-set Reached 3R if Status === 'TP Hit' and Aimed RR >= 3
+  // Auto-set Reached 3R and recalculate Trailing SL growth when status changes
   const handleStatusChange = (nextStatus: TradeStatus) => {
     setStatus(nextStatus);
     if (nextStatus === 'TP Hit' && parsedAimedRR >= 3) {
       setReached3R(true);
+    } else if (nextStatus === 'Trailing SL') {
+      const c = parseFloat(closedRRStr);
+      if (closedRRStr.trim() !== '' && Number.isFinite(c)) {
+        const next3R = c >= 3 ? true : reached3R;
+        if (c >= 3) setReached3R(true);
+        setActualGrowthStr(String(calculateTrailingGrowthR(c, next3R)));
+      }
+    }
+  };
+
+  const handleTrailingQuickFillChange = (val: string) => {
+    setClosedRRStr(val);
+    if (val.trim() === '') return;
+    const c = parseFloat(val);
+    if (Number.isFinite(c)) {
+      setStatus('Trailing SL');
+      const next3R = c >= 3 ? true : reached3R;
+      if (c >= 3) setReached3R(true);
+      setActualGrowthStr(String(calculateTrailingGrowthR(c, next3R)));
     }
   };
 
@@ -241,6 +288,7 @@ export function TradeModal({
           setup,
           followedRules,
           aimedRR: parseFloat(aimedRRStr) || 0,
+          closedRR: hasValidClosedRR ? parsedClosedRRRaw : undefined,
           maxPotentialRR: computedMaxPotentialRR,
           reached3R,
           status,
@@ -488,6 +536,7 @@ export function TradeModal({
                 <option value="TP Hit">TP Hit</option>
                 <option value="SL Hit">SL Hit</option>
                 <option value="BE Hit">BE Hit</option>
+                <option value="Trailing SL">Trailing SL</option>
               </select>
             </div>
 
@@ -524,7 +573,18 @@ export function TradeModal({
               </label>
               <button
                 type="button"
-                onClick={() => setReached3R((prev) => !prev)}
+                onClick={() => {
+                  const next = !reached3R;
+                  setReached3R(next);
+                  if (status === 'Trailing SL') {
+                    const c = parseFloat(closedRRStr);
+                    if (closedRRStr.trim() !== '' && Number.isFinite(c)) {
+                      setActualGrowthStr(
+                        String(calculateTrailingGrowthR(c, next)),
+                      );
+                    }
+                  }
+                }}
                 className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                   reached3R
                     ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300'
@@ -564,7 +624,7 @@ export function TradeModal({
           </div>
 
           {/* Row 3: Actual Growth (R) + Quick Calculator Helper Pills */}
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+          <div className="space-y-2.5 rounded-xl border border-slate-800 bg-[#070b14] p-4">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="w-full sm:w-56">
                 <label className="mb-1.5 block text-xs font-medium text-slate-300">
@@ -604,6 +664,7 @@ export function TradeModal({
                     setActualGrowthStr('-1');
                     setStatus('SL Hit');
                     setReached3R(false);
+                    setClosedRRStr('');
                   }}
                   className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
                 >
@@ -615,6 +676,7 @@ export function TradeModal({
                     setActualGrowthStr('0');
                     setStatus('BE Hit');
                     setReached3R(false);
+                    setClosedRRStr('');
                   }}
                   className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20"
                 >
@@ -626,6 +688,7 @@ export function TradeModal({
                     setActualGrowthStr('1.5');
                     setStatus('BE Hit');
                     setReached3R(true);
+                    setClosedRRStr('');
                   }}
                   className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20"
                 >
@@ -639,6 +702,7 @@ export function TradeModal({
                       setActualGrowthStr(val);
                       setStatus('TP Hit');
                       setReached3R(true);
+                      setClosedRRStr('');
                     }}
                     className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
                   >
@@ -646,8 +710,55 @@ export function TradeModal({
                     {(0.5 * 3 + 0.5 * parsedAimedRR).toFixed(2)}R)
                   </button>
                 )}
+
+                <div
+                  title="Enter any Trailing SL exit RR (e.g. 0.5, 2.5, 10, -0.5)"
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                    status === 'Trailing SL'
+                      ? 'border-violet-400/60 bg-violet-500/15 text-violet-200'
+                      : 'border-violet-500/30 bg-violet-500/10 text-violet-300'
+                  }`}
+                >
+                  <span>Trailing SL:</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={closedRRStr}
+                    onChange={(e) =>
+                      handleTrailingQuickFillChange(e.target.value)
+                    }
+                    placeholder="Any R"
+                    className="w-20 rounded border border-violet-500/30 bg-[#0b1120] px-1.5 py-0.5 text-center text-[11px] font-semibold text-white placeholder:text-slate-500 outline-none focus:border-violet-400"
+                  />
+                  <span>R</span>
+                  {hasValidClosedRR && (
+                    <span className="ml-0.5 font-semibold text-white">
+                      (
+                      {calculateTrailingGrowthR(parsedClosedRRRaw, reached3R) > 0
+                        ? '+'
+                        : ''}
+                      {calculateTrailingGrowthR(parsedClosedRRRaw, reached3R)}R)
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
+
+            {status === 'Trailing SL' && hasValidClosedRR && (
+              <p className="text-[11px] text-violet-300/90">
+                {reached3R
+                  ? `Trailing SL formula: 50% @ 3R + 50% @ ${parsedClosedRRRaw}R = ${
+                      calculateTrailingGrowthR(parsedClosedRRRaw, true) > 0
+                        ? '+'
+                        : ''
+                    }${calculateTrailingGrowthR(parsedClosedRRRaw, true)}R`
+                  : `Trailing SL formula: 100% closed @ ${parsedClosedRRRaw}R = ${
+                      calculateTrailingGrowthR(parsedClosedRRRaw, false) > 0
+                        ? '+'
+                        : ''
+                    }${calculateTrailingGrowthR(parsedClosedRRRaw, false)}R`}
+              </p>
+            )}
           </div>
 
           {/* Row 4: Chart Screenshots */}

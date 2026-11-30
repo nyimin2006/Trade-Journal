@@ -3,7 +3,13 @@ import type { M1ChartsTuple, SessionType, SetupType, Trade, TradeStatus } from '
 
 const VALID_SESSIONS = new Set<SessionType>(['London', 'NY']);
 const VALID_SETUPS = new Set<SetupType>(['Setup 1', 'Setup 2']);
-const VALID_STATUSES = new Set<TradeStatus>(['TP Hit', 'SL Hit', 'BE Hit', 'Running']);
+const VALID_STATUSES = new Set<TradeStatus>([
+  'TP Hit',
+  'SL Hit',
+  'BE Hit',
+  'Trailing SL',
+  'Running',
+]);
 
 function sanitizeM1Charts(raw: unknown): M1ChartsTuple {
   const slots: M1ChartsTuple = ['', '', '', '', ''];
@@ -52,6 +58,11 @@ export function sanitizeImportedTrades(rawData: unknown): Trade[] {
         ? record.aimedRR
         : 3;
 
+    const closedRR =
+      typeof record.closedRR === 'number' && Number.isFinite(record.closedRR)
+        ? record.closedRR
+        : undefined;
+
     const maxPotentialRR =
       typeof record.maxPotentialRR === 'number' && Number.isFinite(record.maxPotentialRR)
         ? record.maxPotentialRR
@@ -69,6 +80,7 @@ export function sanitizeImportedTrades(rawData: unknown): Trade[] {
       setup,
       followedRules: typeof record.followedRules === 'boolean' ? record.followedRules : true,
       aimedRR,
+      closedRR,
       maxPotentialRR,
       reached3R: typeof record.reached3R === 'boolean' ? record.reached3R : false,
       status,

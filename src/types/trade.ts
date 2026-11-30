@@ -1,6 +1,11 @@
 export type SessionType = 'London' | 'NY';
 export type SetupType = 'Setup 1' | 'Setup 2';
-export type TradeStatus = 'TP Hit' | 'SL Hit' | 'BE Hit' | 'Running';
+export type TradeStatus =
+  | 'TP Hit'
+  | 'SL Hit'
+  | 'BE Hit'
+  | 'Trailing SL'
+  | 'Running';
 export type ActiveTab = 'database' | 'analytics';
 export type YesNoFilter = 'All' | 'Yes' | 'No';
 
@@ -14,6 +19,7 @@ export interface Trade {
   setup: SetupType;
   followedRules: boolean;
   aimedRR: number;
+  closedRR?: number;
   maxPotentialRR?: number;
   reached3R: boolean;
   status: TradeStatus;

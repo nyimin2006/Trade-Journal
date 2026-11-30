@@ -109,12 +109,26 @@ export function AnalyticsTab({ trades, settings }: AnalyticsTabProps) {
       };
     });
 
-    // 4. Trade Outcome Distribution (4 deterministic slices)
+    // 4. Trade Outcome Distribution (6 mutually exclusive slices)
     const outcomeData = [
       {
         name: 'TP Hit',
         value: closedTrades.filter((t) => t.status === 'TP Hit').length,
         fill: '#10b981',
+      },
+      {
+        name: 'Trailing SL (Profit)',
+        value: closedTrades.filter(
+          (t) => t.status === 'Trailing SL' && t.actualGrowthR > 0,
+        ).length,
+        fill: '#8b5cf6',
+      },
+      {
+        name: 'Trailing SL (Loss/BE)',
+        value: closedTrades.filter(
+          (t) => t.status === 'Trailing SL' && t.actualGrowthR <= 0,
+        ).length,
+        fill: '#ec4899',
       },
       {
         name: '3R Partial -> BE',
