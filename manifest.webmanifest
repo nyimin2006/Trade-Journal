@@ -1,0 +1,18 @@
+{
+  "name": "EdgeJournal",
+  "short_name": "EdgeJournal",
+  "description": "R-Multiple Quantitative Trading Journal",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08080a",
+  "theme_color": "#08080a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
