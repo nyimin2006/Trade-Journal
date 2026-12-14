@@ -100,7 +100,6 @@ describe('cold-audit regression fixes', () => {
         {
           aimedRR: 1e9,
           actualGrowthR: 5,
-          maeR: -1e12,
           version: 3_000_000_000,
           updatedAt: 'garbage',
         },
@@ -112,7 +111,6 @@ describe('cold-audit regression fixes', () => {
     expect(Number.isFinite(Date.parse(acc.createdAt))).toBe(true);
     const t = bundle.trades[0];
     expect(t.aimedRR).toBe(3);
-    expect(t.maeR).toBeUndefined();
     expect(t.version).toBe(1);
     expect(Number.isFinite(Date.parse(t.updatedAt ?? ''))).toBe(true);
   });
@@ -1086,8 +1084,6 @@ describe('cold-audit regression fixes', () => {
       for (const tag of t.tags ?? []) {
         expect(tag.length).toBeLessThanOrEqual(DB_MAX_TAG_LEN);
       }
-      if (t.maeR !== undefined) expect(t.maeR).toBeLessThanOrEqual(0);
-      if (t.mfeR !== undefined) expect(t.mfeR).toBeGreaterThanOrEqual(0);
       if (t.m15Chart) expect(isValidBase64DataImage(t.m15Chart)).toBe(true);
       for (const chart of t.m1Charts) {
         if (chart) expect(isValidBase64DataImage(chart)).toBe(true);

@@ -60,8 +60,6 @@ export function buildCsvContent(
     'Status',
     'Actual Growth (R)',
     'Actual Growth (%)',
-    'MAE (R)',
-    'MFE (R)',
     'Followed Rules',
     'Market Condition',
     'HTF Bias',
@@ -116,12 +114,6 @@ export function buildCsvContent(
       ),
       escapeCsvCell(String(trade.actualGrowthR), { numeric: true }),
       escapeCsvCell(pct, { numeric: true }),
-      escapeCsvCell(trade.maeR !== undefined ? String(trade.maeR) : '', {
-        numeric: true,
-      }),
-      escapeCsvCell(trade.mfeR !== undefined ? String(trade.mfeR) : '', {
-        numeric: true,
-      }),
       escapeCsvCell(trade.followedRules ? 'Yes' : 'No'),
       escapeCsvCell(trade.marketCondition ?? ''),
       escapeCsvCell(trade.htfBias ?? ''),

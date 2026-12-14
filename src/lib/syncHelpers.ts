@@ -290,8 +290,8 @@ export function toRemoteTrade(
     reached_3r: t.reached3R,
     status: t.status,
     actual_growth_r: t.actualGrowthR,
-    mae_r: t.maeR ?? null,
-    mfe_r: t.mfeR ?? null,
+    mae_r: null,
+    mfe_r: null,
     market_condition: t.marketCondition ?? null,
     htf_bias: t.htfBias ?? null,
     liquidity_state: t.liquidityState ?? null,
@@ -340,14 +340,6 @@ export function toLocalTradeFromRemote(
     reached3R: Boolean(rt.reached_3r),
     status: (rt.status as Trade['status']) ?? 'Running',
     actualGrowthR: Number(rt.actual_growth_r ?? 0),
-    maeR:
-      rt.mae_r !== null && rt.mae_r !== undefined
-        ? Number(rt.mae_r)
-        : undefined,
-    mfeR:
-      rt.mfe_r !== null && rt.mfe_r !== undefined
-        ? Number(rt.mfe_r)
-        : undefined,
     m15Chart:
       lt?.m15Chart && /^data:image\//i.test(lt.m15Chart.trim())
         ? lt.m15Chart

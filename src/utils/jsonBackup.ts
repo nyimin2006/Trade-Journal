@@ -231,17 +231,6 @@ export function sanitizeImportedTrades(
 
     const actualGrowthR = boundedNumber(record.actualGrowthR, 999999.99) ?? 0;
 
-    const rawMae = boundedNumber(record.maeR, 999999.9999);
-    const maeR =
-      rawMae === undefined
-        ? undefined
-        : Object.is(-Math.abs(rawMae), -0)
-          ? 0
-          : -Math.abs(rawMae);
-
-    const rawMfe = boundedNumber(record.mfeR, 999999.9999);
-    const mfeR = rawMfe === undefined ? undefined : Math.abs(rawMfe);
-
     const direction: TradeDirection | undefined =
       record.direction === 'Long' || record.direction === 'Short'
         ? record.direction
@@ -318,8 +307,6 @@ export function sanitizeImportedTrades(
         typeof record.reached3R === 'boolean' ? record.reached3R : false,
       status,
       actualGrowthR,
-      maeR,
-      mfeR,
       m15Chart:
         typeof record.m15Chart === 'string'
           ? sanitizeChartSource(record.m15Chart)

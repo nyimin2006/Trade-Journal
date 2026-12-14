@@ -225,12 +225,6 @@ export function TradeModal({
   const [actualGrowthStr, setActualGrowthStr] = useState<string>(
     initialTrade ? String(initialTrade.actualGrowthR) : '0',
   );
-  const [maeRStr, setMaeRStr] = useState<string>(
-    initialTrade?.maeR !== undefined ? String(initialTrade.maeR) : '',
-  );
-  const [mfeRStr, setMfeRStr] = useState<string>(
-    initialTrade?.mfeR !== undefined ? String(initialTrade.mfeR) : '',
-  );
   const [m15Chart, setM15Chart] = useState<string>(
     initialTrade?.m15Chart ?? '',
   );
@@ -350,13 +344,6 @@ export function TradeModal({
     (status === 'Running' || actualGrowthStr.trim() !== '');
   const isClosedRRValid = isValidSignedNumber(closedRRStr);
   const isAimedRRValid = isValidSignedNumber(aimedRRStr);
-  const isMaeValid = isValidSignedNumber(maeRStr, 999999.99);
-  const isMfeValid = isValidSignedNumber(mfeRStr, 999999.99);
-
-  const parsedMaeVal =
-    maeRStr.trim() !== '' && isMaeValid ? -Math.abs(parseFloat(maeRStr)) : null;
-  const parsedMfeVal =
-    mfeRStr.trim() !== '' && isMfeValid ? Math.abs(parseFloat(mfeRStr)) : null;
 
   const parsedActualR = parseFloat(actualGrowthStr) || 0;
   const rawPct = parsedActualR * normalizeRiskPct(settings.riskPercentPerTrade);
@@ -505,8 +492,6 @@ export function TradeModal({
     status,
     reached3R,
     actualGrowthStr,
-    maeRStr,
-    mfeRStr,
     m15Chart,
     m1Charts,
     notes,
@@ -624,9 +609,7 @@ export function TradeModal({
     if (
       !isActualGrowthValid ||
       !isClosedRRValid ||
-      !isAimedRRValid ||
-      !isMaeValid ||
-      !isMfeValid
+      !isAimedRRValid
     ) {
       setSubmitError('Please enter valid numeric values before saving.');
       return;
@@ -686,16 +669,6 @@ export function TradeModal({
           reached3R,
           status,
           actualGrowthR: roundClean2(parseFloat(actualGrowthStr) || 0),
-          maeR: (() => {
-            if (maeRStr.trim() === '') return undefined;
-            const n = parseFloat(maeRStr);
-            return Number.isFinite(n) ? roundClean2(-Math.abs(n)) : undefined;
-          })(),
-          mfeR: (() => {
-            if (mfeRStr.trim() === '') return undefined;
-            const n = parseFloat(mfeRStr);
-            return Number.isFinite(n) ? roundClean2(Math.abs(n)) : undefined;
-          })(),
           m15Chart: sanitizedM15,
           m1Charts: sanitizedM1s as M1ChartsTuple,
           marketCondition: marketCondition || undefined,
@@ -1419,7 +1392,7 @@ export function TradeModal({
             </div>
           )}
 
-          {/* Row 3: Realized Result + Optional MAE/MFE + Legacy Override */}
+          {/* Row 3: Realized Result + Legacy Override */}
           <div className="space-y-3 rounded-xl border border-[#222228] bg-[#08080a] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1485,54 +1458,12 @@ export function TradeModal({
 
             {(!isActualGrowthValid ||
               !isClosedRRValid ||
-              !isAimedRRValid ||
-              !isMaeValid ||
-              !isMfeValid) && (
+              !isAimedRRValid) && (
               <p className="text-[11px] font-medium text-rose-400">
                 Enter a valid number (e.g. -1, 0, or {partialTriggerR}).
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-3 border-t border-[#222228] pt-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-400">
-                  MAE (R) - Max Adverse Excursion (Optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={maeRStr}
-                  onChange={(e) => setMaeRStr(e.target.value)}
-                  placeholder="e.g. -0.40 (worst drawdown in R)"
-                  className="w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-500"
-                />
-                {parsedMaeVal !== null && parsedMaeVal < -1 && (
-                  <p className="mt-1 text-[10px] text-amber-300">
-                    MAE exceeds -1R planned stop - verify stop slippage or value.
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-400">
-                  MFE (R) - Max Favorable Excursion (Optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={mfeRStr}
-                  onChange={(e) => setMfeRStr(e.target.value)}
-                  placeholder="e.g. 3.20 (peak open profit in R)"
-                  className="w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-500"
-                />
-                {parsedMfeVal !== null &&
-                  parsedActualR > 0 &&
-                  parsedMfeVal < parsedActualR && (
-                    <p className="mt-1 text-[10px] text-amber-300">
-                      MFE is below realized R - peak open profit is usually &ge; realized R.
-                    </p>
-                  )}
-              </div>
-            </div>
           </div>
 
           {/* Row 4: Chart Screenshots */}
@@ -1722,8 +1653,6 @@ export function TradeModal({
                 !isAimedRRValid ||
                 !isActualGrowthValid ||
                 !isClosedRRValid ||
-                !isMaeValid ||
-                !isMfeValid ||
                 (tradeMode === 'live_account' && !accountId)
               }
               className="rounded-lg bg-cyan-500 px-5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"

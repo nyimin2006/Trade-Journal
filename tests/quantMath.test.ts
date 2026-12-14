@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { Trade } from '../src/types/trade';
 import {
   computeDisciplineWhatIfSeries,
-  computeMaeMfeAnalytics,
   computeModeComparison,
   computePartialWhatIfComparison,
   computeQuantSummary,
@@ -184,60 +183,6 @@ describe('discipline what-if, rolling edge, MAE/MFE, and mode gap', () => {
     expect(res.points[0].profitFactor).toBe(3);
     expect(res.points[1].expectancyR).toBe(1);
   });
-
-  test('computeMaeMfeAnalytics computes winner MAE threshold and MFE capture ratio', () => {
-    const sample: Trade[] = [
-      makeTrade({
-        id: 1,
-        dateTime: '2026-10-01T10:00',
-        status: 'TP Hit',
-        actualGrowthR: 3,
-        maeR: -0.2,
-        mfeR: 4,
-      }),
-      makeTrade({
-        id: 2,
-        dateTime: '2026-10-02T10:00',
-        status: 'TP Hit',
-        actualGrowthR: 2,
-        maeR: -0.6,
-        mfeR: 4,
-      }),
-      makeTrade({
-        id: 3,
-        dateTime: '2026-10-03T10:00',
-        status: 'SL Hit',
-        actualGrowthR: -1,
-        maeR: -1,
-        mfeR: 0.4,
-      }),
-    ];
-
-    const res = computeMaeMfeAnalytics(sample);
-    expect(res.sampleCount).toBe(3);
-    expect(res.avgWinnerMaeR).toBe(-0.4);
-    expect(res.p80WinnerMaeR).toBe(-0.52);
-    expect(res.avgWinnerMfeR).toBe(4);
-    expect(res.avgCaptureRatioPct).toBe(62.5);
-    expect(res.avgLeftOnTableR).toBe(1.5);
-  });
-
-  test('computeMaeMfeAnalytics caps MFE capture at 100% when exit exceeds logged MFE', () => {
-    const anomaly: Trade[] = [
-      makeTrade({
-        id: 21,
-        dateTime: '2026-10-05T10:00',
-        status: 'TP Hit',
-        actualGrowthR: 5,
-        maeR: -0.2,
-        mfeR: 4,
-      }),
-    ];
-    const res = computeMaeMfeAnalytics(anomaly);
-    expect(res.avgCaptureRatioPct).toBe(100);
-    expect(res.avgLeftOnTableR).toBe(0);
-  });
-
   test('computeModeComparison compares R:R Mode vs Live Accounts and guards non-finite PF deltas', () => {
     const sample: Trade[] = [
       makeTrade({ id: 1, mode: 'rr', accountId: null, status: 'TP Hit', actualGrowthR: 3, followedRules: true }),

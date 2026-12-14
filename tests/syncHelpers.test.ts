@@ -167,8 +167,6 @@ describe('syncHelpers & R2 URL safety', () => {
       reached3R: true,
       status: 'TP Hit',
       actualGrowthR: 3.5,
-      maeR: -0.35,
-      mfeR: 4.8,
       m15Chart: '',
       m1Charts: ['', '', '', '', ''],
       notes: 'Asia sweep',
@@ -183,13 +181,9 @@ describe('syncHelpers & R2 URL safety', () => {
       () => 'fp-7',
       null,
     );
-    expect(remote.mae_r).toBe(-0.35);
-    expect(remote.mfe_r).toBe(4.8);
     expect(remote.session).toBe('Asia');
 
     const roundTripped = toLocalTradeFromRemote(remote);
-    expect(roundTripped.maeR).toBe(-0.35);
-    expect(roundTripped.mfeR).toBe(4.8);
     expect(roundTripped.session).toBe('Asia');
     expect(roundTripped.accountId).toBe('acc-1');
     expect(roundTripped.mode).toBe('live_account');

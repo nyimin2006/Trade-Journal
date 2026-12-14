@@ -40,8 +40,6 @@ describe('csvExport security & completeness', () => {
         reached3R: true,
         status: 'Trailing SL',
         actualGrowthR: 2.5,
-        maeR: -0.4,
-        mfeR: 4.2,
         m15Chart: 'https://www.tradingview.com/x/abcd1234/',
         m1Charts: ['data:image/jpeg;base64,abc', '', '', '', ''],
         marketCondition: 'Trending',
@@ -57,12 +55,10 @@ describe('csvExport security & completeness', () => {
 
     expect(headerLine).toContain('Mode,Account');
     expect(headerLine).toContain('2R Partial');
-    expect(headerLine).toContain('MAE (R),MFE (R)');
     expect(headerLine).toContain('Market Condition,HTF Bias');
     expect(headerLine).toContain('Checklist,Chart Links');
     expect(rowLine).toContain('Live Account,FTMO Challenge');
     expect(rowLine).toContain('2R + Trailing SL');
-    expect(rowLine).toContain('-0.4,4.2');
     expect(rowLine).toContain('Trending,Bullish');
     expect(rowLine).toContain('WAIT FOR HTF: Yes');
     expect(rowLine).toContain('https://www.tradingview.com/x/abcd1234/');

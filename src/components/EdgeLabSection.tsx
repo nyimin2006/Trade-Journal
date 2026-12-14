@@ -6,17 +6,13 @@ import {
   LineChart,
   ReferenceLine,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
-  ZAxis,
 } from 'recharts';
 import type { Trade } from '../types/trade';
 import {
   computeDisciplineWhatIfSeries,
-  computeMaeMfeAnalytics,
   computeModeComparison,
   computeRollingEdgeSeries,
   formatFixed,
@@ -104,22 +100,11 @@ export function EdgeLabSection({
     [trades],
   );
 
-  const maeMfe = useMemo(() => computeMaeMfeAnalytics(trades), [trades]);
-
   const modeComparison = useMemo(() => {
     const source =
       gapScope === 'filtered' && allFilteredTrades ? allFilteredTrades : allTrades;
     return computeModeComparison(source, riskPercentPerTrade);
   }, [gapScope, allFilteredTrades, allTrades, riskPercentPerTrade]);
-
-  const { maeScatterCount, winningMaePoints, losingMaePoints } = useMemo(() => {
-    const withMae = maeMfe.points.filter((p) => p.maeR !== null);
-    return {
-      maeScatterCount: withMae.length,
-      winningMaePoints: withMae.filter((p) => p.isWin),
-      losingMaePoints: withMae.filter((p) => !p.isWin),
-    };
-  }, [maeMfe.points]);
 
   return (
     <div className="space-y-5">
@@ -401,110 +386,7 @@ export function EdgeLabSection({
         </div>
       </div>
 
-      {/* 3. MFE / MAE Excursion Analysis (R) */}
-      <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-white">
-              MFE / MAE Excursion Analysis (R)
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Evaluates stop placement via winner drawdown (MAE) and profit
-              capture via peak open profit (MFE)
-            </p>
-          </div>
-          <span className="rounded-md border border-slate-700 bg-[#08080a] px-2.5 py-1 text-[11px] text-slate-300">
-            {maeMfe.sampleCount} trade{maeMfe.sampleCount === 1 ? '' : 's'} with
-            MAE/MFE
-          </span>
-        </div>
-
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
-            <div className="text-[11px] text-slate-400">Avg Winner MAE</div>
-            <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
-              {maeMfe.avgWinnerMaeR !== null
-                ? `${maeMfe.avgWinnerMaeR}R`
-                : 'â€”'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
-            <div className="text-[11px] text-slate-400">
-              80% Winner Stop Threshold
-            </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-cyan-300">
-              {maeMfe.p80WinnerMaeR !== null
-                ? `${maeMfe.p80WinnerMaeR}R`
-                : 'â€”'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
-            <div className="text-[11px] text-slate-400">Avg Winner MFE</div>
-            <div className="tabular-nums mt-1 text-base font-bold text-emerald-400">
-              {maeMfe.avgWinnerMfeR !== null
-                ? `+${maeMfe.avgWinnerMfeR}R`
-                : 'â€”'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
-            <div className="text-[11px] text-slate-400">MFE Capture / Left</div>
-            <div className="tabular-nums mt-1 text-sm font-bold text-white">
-              {maeMfe.avgCaptureRatioPct !== null
-                ? `${maeMfe.avgCaptureRatioPct}% · ${maeMfe.avgLeftOnTableR ?? 0}R`
-                : 'â€”'}
-            </div>
-          </div>
-        </div>
-
-        {maeScatterCount === 0 ? (
-          <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-slate-800 px-4 text-center text-xs text-slate-400">
-            {maeMfe.sampleCount > 0
-              ? 'Add optional MAE (R) values to plot the stop-heat vs. realized R scatter chart (MFE metrics above are computed from your MFE inputs).'
-              : 'Add optional MAE (R) and MFE (R) values in Edit Trade to plot stop-heat vs. realized R outcomes.'}
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
-              <XAxis
-                type="number"
-                dataKey="maeR"
-                name="MAE (R)"
-                stroke="#686760"
-                fontSize={11}
-                tickFormatter={(v: number) => `${v}R`}
-              />
-              <YAxis
-                type="number"
-                dataKey="actualGrowthR"
-                name="Realized R"
-                stroke="#686760"
-                fontSize={11}
-                tickFormatter={(v: number) => `${v}R`}
-              />
-              <ZAxis range={[60, 60]} />
-              <ReferenceLine y={0} stroke="#475569" strokeDasharray="3 3" />
-              <Tooltip
-                cursor={{ strokeDasharray: '3 3' }}
-                content={<LabTooltip />}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
-              <Scatter
-                name="Winning Trades"
-                data={winningMaePoints}
-                fill="#10b981"
-              />
-              <Scatter
-                name="Losses / BE"
-                data={losingMaePoints}
-                fill="#f43f5e"
-              />
-            </ScatterChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-
-      {/* 4. Cost of Mistakes â€” What-If Discipline Curve */}
+      {/* 4. Cost of Mistakes - What-If Discipline Curve */}
       <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>

@@ -332,22 +332,6 @@ export function TradeReviewDrawer({
                     </div>
                   </div>
                 )}
-                {(trade.maeR !== undefined || trade.mfeR !== undefined) && (
-                  <>
-                    <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
-                      <div className="text-[10px] text-slate-400">MAE (R)</div>
-                      <div className="tabular-nums mt-0.5 font-semibold text-rose-300">
-                        {trade.maeR !== undefined ? `${trade.maeR}R` : '-'}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
-                      <div className="text-[10px] text-slate-400">MFE (R)</div>
-                      <div className="tabular-nums mt-0.5 font-semibold text-emerald-300">
-                        {trade.mfeR !== undefined ? `+${trade.mfeR}R` : '-'}
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
               {(trade.marketCondition ||
                 trade.htfBias ||

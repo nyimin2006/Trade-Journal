@@ -1130,137 +1130,14 @@ export function computeRollingEdgeSeries(
   return { windowSize: safeWindow, points };
 }
 
-export interface MaeMfePoint {
-  pair: string;
-  date: string;
-  maeR: number | null;
-  mfeR: number | null;
-  actualGrowthR: number;
-  status: string;
-  isWin: boolean;
-}
-
-export interface MaeMfeAnalytics {
-  points: MaeMfePoint[];
-  sampleCount: number;
-  winnerMaeCount: number;
-  winnerMfeCount: number;
-  avgWinnerMaeR: number | null;
-  p80WinnerMaeR: number | null;
-  avgWinnerMfeR: number | null;
-  avgCaptureRatioPct: number | null;
-  avgLeftOnTableR: number | null;
-}
-
-export function computeMaeMfeAnalytics(trades: Trade[]): MaeMfeAnalytics {
-  const closedSorted = trades
-    .filter(
-      (t) =>
-        t.status !== 'Running' &&
-        ((typeof t.maeR === 'number' && Number.isFinite(t.maeR)) ||
-          (typeof t.mfeR === 'number' && Number.isFinite(t.mfeR))),
-    )
-    .sort((a, b) => compareDateTimeStrings(a.dateTime, b.dateTime));
-
-  const points: MaeMfePoint[] = closedSorted.map((t) => ({
-    pair: t.pair,
-    date: extractDateKey(t.dateTime),
-    maeR:
-      typeof t.maeR === 'number' && Number.isFinite(t.maeR)
-        ? (() => {
-            const v = round2(-Math.abs(t.maeR));
-            return Object.is(v, -0) ? 0 : v;
-          })()
-        : null,
-    mfeR:
-      typeof t.mfeR === 'number' && Number.isFinite(t.mfeR)
-        ? round2(Math.abs(t.mfeR))
-        : null,
-    actualGrowthR: round2(t.actualGrowthR),
-    status: t.status,
-    isWin: isWinningTrade(t),
-  }));
-
-  const winnerAbsMaes = points
-    .filter((p) => p.isWin && p.maeR !== null)
-    .map((p) => Math.abs(p.maeR as number))
-    .sort((a, b) => a - b);
-
-  const winnerMfes = points
-    .filter((p) => p.isWin && p.mfeR !== null)
-    .map((p) => p.mfeR as number);
-
-  const captureSamples = points.filter(
-    (p) => p.isWin && p.mfeR !== null && (p.mfeR as number) > EPS,
-  );
-
-  const avgWinnerMaeR =
-    winnerAbsMaes.length > 0
-      ? (() => {
-          const meanAbs =
-            winnerAbsMaes.reduce((s, v) => s + v, 0) / winnerAbsMaes.length;
-          const v = round2(-meanAbs);
-          return Object.is(v, -0) ? 0 : v;
-        })()
-      : null;
-
-  const p80WinnerMaeR =
-    winnerAbsMaes.length > 0
-      ? (() => {
-          const v = round2(-quantile(winnerAbsMaes, 0.8));
-          return Object.is(v, -0) ? 0 : v;
-        })()
-      : null;
-
-  const avgWinnerMfeR =
-    winnerMfes.length > 0
-      ? round2(winnerMfes.reduce((s, v) => s + v, 0) / winnerMfes.length)
-      : null;
-
-  const avgCaptureRatioPct =
-    captureSamples.length > 0
-      ? round2(
-          captureSamples.reduce(
-            (s, p) =>
-              s +
-              Math.min(Math.max(p.actualGrowthR / (p.mfeR as number), 0), 1) *
-                100,
-            0,
-          ) / captureSamples.length,
-        )
-      : null;
-
-  const avgLeftOnTableR =
-    captureSamples.length > 0
-      ? round2(
-          captureSamples.reduce(
-            (s, p) => s + Math.max(0, (p.mfeR as number) - p.actualGrowthR),
-            0,
-          ) / captureSamples.length,
-        )
-      : null;
-
-  return {
-    points,
-    sampleCount: points.length,
-    winnerMaeCount: winnerAbsMaes.length,
-    winnerMfeCount: winnerMfes.length,
-    avgWinnerMaeR,
-    p80WinnerMaeR,
-    avgWinnerMfeR,
-    avgCaptureRatioPct,
-    avgLeftOnTableR,
-  };
-}
-
 export interface ModeComparisonSummary {
   rr: QuantSummary;
   live: QuantSummary;
   winRateDelta: number;
   expectancyDeltaR: number;
   profitFactorDelta: number | null;
-  rulesFollowedDeltaPct: number;
   maxDrawdownDeltaR: number;
+  rulesFollowedDeltaPct: number;
 }
 
 export function computeModeComparison(

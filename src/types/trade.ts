@@ -125,8 +125,6 @@ export interface Trade {
   reached3R: boolean;
   status: TradeStatus;
   actualGrowthR: number;
-  maeR?: number;
-  mfeR?: number;
   m15Chart: string;
   m1Charts: M1ChartsTuple;
   attachmentKeys?: Partial<Record<AttachmentSlot, string>>;

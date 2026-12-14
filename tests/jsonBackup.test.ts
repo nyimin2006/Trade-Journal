@@ -70,13 +70,11 @@ describe('jsonBackup & trade fingerprints', () => {
 
   test('parseImportedBackup supports v1, v2, v3, Asia/Sydney sessions, and normalizes maeR/mfeR signs', () => {
     const v1 = parseImportedBackup([
-      { ...sampleTrade, session: 'Sydney', maeR: 0.55, mfeR: -4.2 },
+      { ...sampleTrade, session: 'Sydney' },
     ]);
     expect(v1.version).toBe(1);
     expect(v1.trades).toHaveLength(1);
     expect(v1.trades[0].session).toBe('Sydney');
-    expect(v1.trades[0].maeR).toBe(-0.55);
-    expect(v1.trades[0].mfeR).toBe(4.2);
 
     const { mode: _legacyMode, accountId: _legacyAcc, ...legacyV2Base } =
       sampleTrade;

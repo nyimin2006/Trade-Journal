@@ -1889,8 +1889,6 @@ export function App() {
       actualGrowthR: 0,
       reached3R: false,
       closedRR: undefined,
-      maeR: undefined,
-      mfeR: undefined,
       m15Chart: '',
       m1Charts: [...EMPTY_M1_CHARTS] as M1ChartsTuple,
       notes: trade.notes,
