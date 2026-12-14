@@ -36,6 +36,11 @@ import {
 } from '../types/trade';
 import { getSetupLabel } from '../utils/settings';
 import {
+  computeBreakevenWinRate,
+  computeNonBeWinRate,
+  formatSignedR,
+} from '../utils/formatters';
+import {
   computeDisciplineWhatIfSeries,
   computeQuantSummary,
   extractCalendarParts,
@@ -783,11 +788,9 @@ export function AnalyticsTab({
 
   const q = analytics.quant;
   const triggerR = settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
-  const nonBeCount = q.winCount + q.lossCount;
-  const nonBeWinRate =
-    nonBeCount > 0 ? Number(((q.winCount / nonBeCount) * 100).toFixed(1)) : 0;
-  const beThreshold = Number(((1 / (1 + triggerR)) * 100).toFixed(1));
-  const signedR = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}R`;
+  const nonBeWinRate = computeNonBeWinRate(q.winCount, q.lossCount);
+  const beThreshold = computeBreakevenWinRate(triggerR);
+  const signedR = formatSignedR;
 
   const bestSetup = [...analytics.setupData]
     .filter((s) => s.winRate > 0 || s.growthR !== 0)

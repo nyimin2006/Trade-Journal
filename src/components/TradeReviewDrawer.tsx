@@ -241,7 +241,7 @@ export function TradeReviewDrawer({
                   >
                     {isCloudRef(slide.src) ? (
                       <div className="flex h-44 flex-col items-center justify-center gap-1.5 px-4 text-center text-xs text-slate-400">
-                        <CloudOff className="h-6 w-6 text-cyan-400" />
+                        <CloudOff className="h-6 w-6 text-cyan-400 animate-pulse" />
                         <span>Cloud chart (loading / offline)</span>
                       </div>
                     ) : brokenSlides[slideKey] ? (

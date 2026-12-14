@@ -21,20 +21,6 @@ export function formatWeekOrdinal(weekNum: number): string {
   return WEEK_ORDINALS[weekNum - 1] ?? `Week ${weekNum}`;
 }
 
-export function formatWeekKeyLabel(sundayStr: string): string {
-  const [y, m, d] = sundayStr.split('-').map(Number);
-  if (!y || !m || !d) return `Week of ${sundayStr}`;
-  const sunday = new Date(y, m - 1, d);
-  const firstDay = new Date(y, m - 1, 1);
-  const firstWeekSunday = new Date(y, m - 1, 1 - firstDay.getDay());
-  const weekNum =
-    Math.round(
-      (sunday.getTime() - firstWeekSunday.getTime()) / (7 * 86_400_000),
-    ) + 1;
-  const ordinal = WEEK_ORDINALS[weekNum - 1];
-  return ordinal ? `${ordinal} (${sundayStr})` : `Week of ${sundayStr}`;
-}
-
 export function computeNonBeWinRate(
   winCount: number,
   lossCount: number,

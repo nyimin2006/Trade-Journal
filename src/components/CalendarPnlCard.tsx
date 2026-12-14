@@ -22,6 +22,7 @@ import {
   round2,
 } from '../utils/quantMath';
 import { clampText, DB_MAX_NOTE_LEN } from '../lib/dbLimits';
+import { formatWeekOrdinal } from '../utils/formatters';
 
 interface CalendarPnlCardProps {
   trades: Trade[];
@@ -69,18 +70,6 @@ function shiftYearMonth(ym: string, delta: number): string {
   const [yStr, mStr] = ym.split('-');
   const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function formatWeekOrdinal(weekNum: number): string {
-  const names = [
-    'First Week',
-    'Second Week',
-    'Third Week',
-    'Fourth Week',
-    'Fifth Week',
-    'Sixth Week',
-  ];
-  return names[weekNum - 1] ?? `Week ${weekNum}`;
 }
 
 export function CalendarPnlCard({

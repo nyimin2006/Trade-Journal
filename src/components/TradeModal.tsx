@@ -827,7 +827,7 @@ export function TradeModal({
           <div className="relative mb-2 h-28 overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
             {isCloudPlaceholder ? (
               <div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 text-center">
-                <Cloud className="h-5 w-5 text-cyan-400" />
+                <Cloud className="h-5 w-5 text-cyan-400 animate-pulse" />
                 <span className="text-[11px] font-medium text-cyan-200">
                   Cloud chart saved
                 </span>

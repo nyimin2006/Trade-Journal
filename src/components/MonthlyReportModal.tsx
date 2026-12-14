@@ -12,6 +12,7 @@ import {
   round2,
 } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
+import { formatWeekOrdinal } from '../utils/formatters';
 
 type ReportPeriod = 'monthly' | 'yearly';
 
@@ -116,16 +117,9 @@ function formatWeeklyNoteLabel(dateKey: string, selectedMonth?: string): string 
     Math.round(
       (sunday.getTime() - firstWeekSunday.getTime()) / (7 * 86_400_000),
     ) + 1;
-  const ordinals = [
-    'First Week',
-    'Second Week',
-    'Third Week',
-    'Fourth Week',
-    'Fifth Week',
-    'Sixth Week',
-  ];
-  const ordinal = ordinals[weekNum - 1];
-  return ordinal ? `${ordinal} (${sundayStr})` : `Week of ${sundayStr}`;
+  return weekNum >= 1 && weekNum <= 6
+    ? `${formatWeekOrdinal(weekNum)} (${sundayStr})`
+    : `Week of ${sundayStr}`;
 }
 
 export function MonthlyReportModal({

@@ -272,7 +272,7 @@ export function ChartLightbox({
                     </p>
                   ) : isCloudRef(slide.src) ? (
                     <div className="flex max-w-xs flex-col items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-[#08080a] p-5 text-center">
-                      <CloudOff className="h-7 w-7 text-cyan-400" />
+                      <CloudOff className="h-7 w-7 text-cyan-400 animate-pulse" />
                       <p className="text-xs font-semibold text-slate-200">
                         Cloud screenshot syncing or unavailable offline
                       </p>
@@ -321,7 +321,7 @@ export function ChartLightbox({
 
           {isCloudRef(current.src) ? (
             <div className="flex max-w-sm flex-col items-center gap-2.5 rounded-2xl border border-dashed border-slate-700 bg-[#101013] p-6 text-center">
-              <CloudOff className="h-8 w-8 text-cyan-400" />
+              <CloudOff className="h-8 w-8 text-cyan-400 animate-pulse" />
               <p className="text-sm font-semibold text-slate-200">
                 Cloud screenshot syncing or unavailable offline
               </p>

@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { createRetryableLazy } from '../utils/retryableLazy';
+import { computeNonBeWinRate } from '../utils/formatters';
 import { normalizeRiskPct } from '../utils/quantMath';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -212,9 +213,7 @@ export function DashboardTab({
   const winBarPct =
     avgWinLossTotal > 0 ? (quant.avgWinR / avgWinLossTotal) * 100 : 50;
   const lossBarPct = 100 - winBarPct;
-  const nonBeCount = quant.winCount + quant.lossCount;
-  const winRateExclBe =
-    nonBeCount > 0 ? (quant.winCount / nonBeCount) * 100 : 0;
+  const winRateExclBe = computeNonBeWinRate(quant.winCount, quant.lossCount);
 
   return (
     <div className="space-y-4">
