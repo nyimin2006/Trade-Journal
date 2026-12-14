@@ -148,7 +148,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
           <strong className="text-slate-200">not a prediction</strong>.{' '}
           {closedTrades.length < 30 && closedTrades.length >= 5 && (
             <span className="text-amber-300">
-              Low sample size ({closedTrades.length} trades â€” 30+ recommended for stable percentiles).
+              Low sample size ({closedTrades.length} trades, 30+ recommended for stable percentiles).
             </span>
           )}
         </span>

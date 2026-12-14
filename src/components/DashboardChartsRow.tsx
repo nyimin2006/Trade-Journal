@@ -226,16 +226,33 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             <YAxis stroke="#686760" fontSize={10} width={38} />
             <ReferenceLine y={0} stroke="#30303a" />
             <Tooltip
-              contentStyle={{
-                backgroundColor: '#101013',
-                border: '1px solid #222228',
-                borderRadius: '0.5rem',
-                fontSize: '11px',
-                color: '#f4f4f4',
+              content={({ active, payload, label }) => {
+                if (!active || !payload || payload.length === 0) return null;
+                const val = Number(payload[0]?.value ?? 0);
+                const swatch = val >= 0 ? '#0ca30c' : '#d03b3b';
+                const signed = `${val > 0 ? '+' : ''}${val.toFixed(2)}R`;
+                return (
+                  <div className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-[11px] text-[#f4f4f4] shadow-xl">
+                    {label ? (
+                      <div className="mb-1 border-b border-[#222228] pb-1 font-semibold text-white">
+                        {String(label)}
+                      </div>
+                    ) : null}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex items-center gap-1.5 text-slate-300">
+                        <span
+                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                          style={{ backgroundColor: swatch }}
+                        />
+                        <span>Day P&amp;L</span>
+                      </span>
+                      <span className="font-semibold tabular-nums text-white">{signed}</span>
+                    </div>
+                  </div>
+                );
               }}
-              formatter={(val) => [`${Number(val).toFixed(2)}R`, 'Day P&L']}
             />
-            <Bar dataKey="dayR" radius={[3, 3, 0, 0]}>
+            <Bar dataKey="dayR" fill="#0ca30c" radius={[3, 3, 0, 0]}>
               {quant.dailySeries.map((d) => (
                 <Cell
                   key={d.date}

@@ -85,6 +85,7 @@ interface DarkChartTooltipProps {
     | 'multi'
     | 'pie'
     | 'pair';
+  negativeColors?: Record<string, string>;
 }
 
 function formatTooltipNumber(value: unknown, suffix = ''): string {
@@ -94,7 +95,10 @@ function formatTooltipNumber(value: unknown, suffix = ''): string {
   return `${normalized.toFixed(2)}${suffix}`;
 }
 
-function resolveEntryColor(entry: TooltipEntry): string {
+function resolveEntryColor(
+  entry: TooltipEntry,
+  negativeColors?: Record<string, string>,
+): string {
   if (
     entry.dataKey === 'drawdownR' ||
     entry.dataKey === 'drawdownPct' ||
@@ -102,14 +106,10 @@ function resolveEntryColor(entry: TooltipEntry): string {
   ) {
     return '#f43f5e';
   }
-  if (entry.dataKey === 'growthR') {
-    const val = Number(entry.value);
-    return Number.isFinite(val) && val < 0 ? '#f43f5e' : '#10b981';
-  }
-  if (entry.dataKey === 'growthPct') {
+  if (negativeColors && entry.dataKey && negativeColors[entry.dataKey]) {
     const val = Number(entry.value);
     if (Number.isFinite(val) && val < 0) {
-      return '#be123c';
+      return negativeColors[entry.dataKey];
     }
   }
   const payloadFill = entry.payload?.fill;
@@ -132,6 +132,7 @@ function DarkChartTooltip({
   payload,
   label,
   mode = 'multi',
+  negativeColors,
 }: DarkChartTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null;
@@ -163,7 +164,7 @@ function DarkChartTooltip({
       <div className="space-y-1">
         {payload.map((entry, idx) => {
           const entryName = String(entry.name ?? entry.dataKey ?? 'Value');
-          const dotColor = resolveEntryColor(entry);
+          const dotColor = resolveEntryColor(entry, negativeColors);
 
           let formattedValue = '';
           if (mode === 'pie') {
@@ -733,9 +734,9 @@ export function AnalyticsTab({
               expectancy: accQuant.meanR,
               profitFactor:
                 accQuant.profitFactor === null
-                  ? 'â€”'
+                  ? '-'
                   : accQuant.profitFactor === Infinity
-                    ? 'âˆž'
+                    ? '∞'
                     : accQuant.profitFactor.toFixed(2),
               totalGrowthR: accQuant.totalGrowthR,
               maxDrawdownR: accQuant.maxDrawdownR,
@@ -1277,7 +1278,12 @@ export function AnalyticsTab({
                   )}
                   <Tooltip
                     shared={true}
-                    content={<DarkChartTooltip mode="multi" />}
+                    content={
+                      <DarkChartTooltip
+                        mode="multi"
+                        negativeColors={{ growthR: '#f43f5e', growthPct: '#be123c' }}
+                      />
+                    }
                   />
                   <Legend
                     content={
@@ -1337,14 +1343,19 @@ export function AnalyticsTab({
                   )}
                   <Tooltip
                     shared={true}
-                    content={<DarkChartTooltip mode="multi" />}
+                    content={
+                      <DarkChartTooltip
+                        mode="multi"
+                        negativeColors={{ growthR: '#f43f5e', growthPct: '#be123c' }}
+                      />
+                    }
                   />
                   <Legend
                     content={
                       <MatchedLegend
                         items={[
-                          { label: 'PnL (R)', color: '#10b981' },
-                          { label: 'PnL (%)', color: '#1197e2' },
+                          { label: 'PnL (R)', color: '#10b981', negativeColor: '#f43f5e' },
+                          { label: 'PnL (%)', color: '#1197e2', negativeColor: '#be123c' },
                         ]}
                       />
                     }
@@ -1385,7 +1396,14 @@ export function AnalyticsTab({
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                   <XAxis dataKey="day" stroke="#686760" fontSize={11} />
                   <YAxis stroke="#686760" fontSize={11} />
-                  <Tooltip content={<DarkChartTooltip mode="pair" />} />
+                  <Tooltip
+                    content={
+                      <DarkChartTooltip
+                        mode="pair"
+                        negativeColors={{ growthR: '#f43f5e' }}
+                      />
+                    }
+                  />
                   <Bar dataKey="growthR" name="Growth (R)" fill="#10b981" radius={[4, 4, 0, 0]}>
                     {analytics.dayOfWeekData.map((entry) => (
                       <Cell
@@ -1606,7 +1624,14 @@ export function AnalyticsTab({
                   fontSize={11}
                   width={70}
                 />
-                <Tooltip content={<DarkChartTooltip mode="pair" />} />
+                <Tooltip
+                  content={
+                    <DarkChartTooltip
+                      mode="pair"
+                      negativeColors={{ growthR: '#f43f5e' }}
+                    />
+                  }
+                />
                 <Bar dataKey="growthR" name="Growth (R)" fill="#10b981" radius={[0, 4, 4, 0]}>
                   {analytics.pairData.map((entry) => (
                     <Cell
@@ -1635,7 +1660,12 @@ export function AnalyticsTab({
                 )}
                 <Tooltip
                   shared={true}
-                  content={<DarkChartTooltip mode="multi" />}
+                  content={
+                    <DarkChartTooltip
+                      mode="multi"
+                      negativeColors={{ growthR: '#f43f5e' }}
+                    />
+                  }
                 />
                 <Legend
                   content={
@@ -1693,7 +1723,12 @@ export function AnalyticsTab({
                 )}
                 <Tooltip
                   shared={true}
-                  content={<DarkChartTooltip mode="multi" />}
+                  content={
+                    <DarkChartTooltip
+                      mode="multi"
+                      negativeColors={{ growthR: '#f43f5e' }}
+                    />
+                  }
                 />
                 <Legend
                   content={
@@ -1740,7 +1775,12 @@ export function AnalyticsTab({
                 )}
                 <Tooltip
                   shared={true}
-                  content={<DarkChartTooltip mode="multi" />}
+                  content={
+                    <DarkChartTooltip
+                      mode="multi"
+                      negativeColors={{ growthR: '#f43f5e' }}
+                    />
+                  }
                 />
                 <Legend
                   content={
@@ -1798,7 +1838,14 @@ export function AnalyticsTab({
                     fontSize={11}
                     width={100}
                   />
-                  <Tooltip content={<DarkChartTooltip mode="pair" />} />
+                  <Tooltip
+                    content={
+                      <DarkChartTooltip
+                        mode="pair"
+                        negativeColors={{ growthR: '#f43f5e' }}
+                      />
+                    }
+                  />
                   <Bar dataKey="growthR" name="Growth (R)" fill="#10b981" radius={[0, 4, 4, 0]}>
                     {analytics.tagData.map((entry) => (
                       <Cell

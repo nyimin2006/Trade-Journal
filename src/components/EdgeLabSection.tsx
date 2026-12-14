@@ -313,16 +313,16 @@ export function EdgeLabSection({
                     <td className="py-2 text-slate-300">Profit Factor</td>
                     <td className="py-2 text-right font-medium text-white">
                       {modeComparison.rr.profitFactor === null
-                        ? 'â€”'
+                        ? '-'
                         : modeComparison.rr.profitFactor === Infinity
-                          ? 'âˆž'
+                          ? '∞'
                           : modeComparison.rr.profitFactor.toFixed(2)}
                     </td>
                     <td className="py-2 text-right font-medium text-white">
                       {modeComparison.live.profitFactor === null
-                        ? 'â€”'
+                        ? '-'
                         : modeComparison.live.profitFactor === Infinity
-                          ? 'âˆž'
+                          ? '∞'
                           : modeComparison.live.profitFactor.toFixed(2)}
                     </td>
                     <td
@@ -337,7 +337,7 @@ export function EdgeLabSection({
                     >
                       {modeComparison.profitFactorDelta === null ||
                       !Number.isFinite(modeComparison.profitFactorDelta)
-                        ? 'â€”'
+                        ? '-'
                         : `${modeComparison.profitFactorDelta > 0 ? '+' : ''}${modeComparison.profitFactorDelta.toFixed(2)}`}
                     </td>
                   </tr>
