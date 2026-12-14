@@ -100,7 +100,6 @@ export function SummaryTab({
     const tpCount = quant.winCount;
     const beCount = quant.beCount;
     const slCount = quant.lossCount;
-    const otherCount = 0;
 
     const nonBeCount = quant.winCount + quant.lossCount;
     const nonBeWinRate =
@@ -118,7 +117,7 @@ export function SummaryTab({
       const bes = count - wins - losses;
       const netR = round2(sub.reduce((sum, t) => sum + t.actualGrowthR, 0));
       const winRate =
-        count > 0 ? Number(((sub.filter(isWinningTrade).length / count) * 100).toFixed(1)) : 0;
+        count > 0 ? Number(((wins / count) * 100).toFixed(1)) : 0;
       return {
         setup: s,
         name: getSetupLabel(s, settings),
@@ -171,7 +170,6 @@ export function SummaryTab({
       tpCount,
       beCount,
       slCount,
-      otherCount,
       nonBeWinRate: Number(nonBeWinRate.toFixed(1)),
       breakevenWinRate: Number(breakevenWinRate.toFixed(1)),
       breakevenMarginPct,
@@ -253,9 +251,6 @@ export function SummaryTab({
             <strong className="text-amber-300">{summary.beCount} BE (0R)</strong>
             , and{' '}
             <strong className="text-rose-400">{summary.slCount} SL (-1R)</strong>
-            {summary.otherCount > 0
-              ? ` (plus ${summary.otherCount} legacy exit${summary.otherCount === 1 ? '' : 's'})`
-              : ''}
             . On average, each trade returns{' '}
             <strong
               className={q.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'}

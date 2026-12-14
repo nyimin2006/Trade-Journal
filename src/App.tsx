@@ -914,6 +914,10 @@ export function App() {
   }, [lightboxState, signedUrls]);
 
   useEffect(() => {
+    refreshSignedUrlsRef.current = refreshSignedUrls;
+  }, [refreshSignedUrls]);
+
+  useEffect(() => {
     if (!userId) return;
     const targetTradeUuids = new Set<string>();
     if (inspectedTradeId !== null) {
@@ -934,7 +938,6 @@ export function App() {
       )
       .map((att) => att.r2Key as string);
     if (keys.length > 0) {
-      refreshSignedUrlsRef.current = refreshSignedUrls;
       void refreshSignedUrls(keys);
     }
   }, [

@@ -197,6 +197,7 @@ html[data-theme='light'] .hover\:bg-\[\#121216\]:hover,
 html[data-theme='light'] .hover\:bg-\[\#17171b\]:hover,
 html[data-theme='light'] .hover\:bg-\[\#17171b\]\/60:hover,
 html[data-theme='light'] .hover\:bg-\[\#18181b\]:hover,
+html[data-theme='light'] .hover\:bg-\[\#18181b\]\/60:hover,
 html[data-theme='light'] .hover\:bg-\[\#1a1a20\]:hover,
 html[data-theme='light'] .hover\:bg-\[\#222228\]:hover,
 html[data-theme='light'] .hover\:bg-\[\#242429\]:hover,
@@ -268,13 +269,6 @@ html[data-theme='light'] .text-rose-200,
 html[data-theme='light'] .text-rose-300,
 html[data-theme='light'] .text-rose-400 {
   color: #be123c !important;
-}
-html[data-theme='light'] .text-violet-200,
-html[data-theme='light'] .text-violet-300,
-html[data-theme='light'] .text-violet-400,
-html[data-theme='light'] .text-purple-300,
-html[data-theme='light'] .text-purple-400 {
-  color: #6d28d9 !important;
 }
 html[data-theme='light'] .bg-cyan-500,
 html[data-theme='light'] .bg-cyan-500 .text-slate-950 {

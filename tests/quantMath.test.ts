@@ -7,7 +7,6 @@ import {
   computePartialWhatIfComparison,
   computeQuantSummary,
   computeRollingEdgeSeries,
-  computeThreeRWhatIfAnalysis,
   extractCalendarParts,
   formatFixed,
   reconstructUnscaledRunnerR,
@@ -574,106 +573,5 @@ describe('quantMath mathematical accuracy', () => {
     expect(q.tStat).toBeLessThan(0);
     expect(q.pValue).not.toBeNull();
     expect(q.pValue!).toBeLessThan(0.05);
-  });
-});
-
-describe('computeThreeRWhatIfAnalysis', () => {
-  test('compares Close 100% @ 3R against Actual and Hold 100%, excluding Running trades', () => {
-    const sample: Trade[] = [
-      // 1. Reached 3R, TP Hit at 6R -> Close @ 3R = 3, Actual = 4.5, Hold = 6
-      makeTrade({
-        id: 1,
-        dateTime: '2026-10-01T09:00',
-        status: 'TP Hit',
-        aimedRR: 6,
-        reached3R: true,
-        actualGrowthR: 4.5,
-      }),
-      // 2. Reached 3R, then BE Hit -> Close @ 3R = 3, Actual = 1.5, Hold = 0
-      makeTrade({
-        id: 2,
-        dateTime: '2026-10-02T09:00',
-        status: 'BE Hit',
-        aimedRR: 6,
-        reached3R: true,
-        actualGrowthR: 1.5,
-      }),
-      // 3. Reached 3R, Trailing SL at 1R -> Close @ 3R = 3, Actual = 2, Hold = 1
-      makeTrade({
-        id: 3,
-        dateTime: '2026-10-03T09:00',
-        status: 'Trailing SL',
-        aimedRR: 5,
-        closedRR: 1,
-        reached3R: true,
-        actualGrowthR: 2,
-      }),
-      // 4. Full SL Hit -> Close @ 3R = -1, Actual = -1, Hold = -1
-      makeTrade({
-        id: 4,
-        dateTime: '2026-10-04T09:00',
-        status: 'SL Hit',
-        aimedRR: 4,
-        reached3R: false,
-        actualGrowthR: -1,
-      }),
-      // 5. Running trade (excluded from closedCount)
-      makeTrade({
-        id: 5,
-        dateTime: '2026-10-05T09:00',
-        status: 'Running',
-        aimedRR: 4,
-        reached3R: false,
-        actualGrowthR: 0,
-      }),
-    ];
-
-    const settings = {
-      partialTriggerR: 3,
-      partialClosePct: 50,
-      riskPercentPerTrade: 1,
-    };
-
-    const res = computeThreeRWhatIfAnalysis(sample, settings);
-    const partialComp = computePartialWhatIfComparison(sample, settings);
-
-    expect(res.closedCount).toBe(4);
-    expect(res.runningCount).toBe(1);
-    expect(res.reached3RCount).toBe(3);
-    expect(res.reached3RRate).toBe(75);
-
-    const close3R = res.strategies.find((s) => s.id === 'close_at_3r')!;
-    const actual = res.strategies.find((s) => s.id === 'actual')!;
-    const hold100 = res.strategies.find((s) => s.id === 'hold_100')!;
-
-    expect(close3R.netR).toBe(8);
-    expect(actual.netR).toBe(7);
-    expect(hold100.netR).toBe(6);
-    expect(close3R.netR).toBe(partialComp[2].netR);
-    expect(actual.netR).toBe(partialComp[0].netR);
-    expect(hold100.netR).toBe(partialComp[1].netR);
-
-    expect(res.strategies[0].id).toBe('close_at_3r');
-    expect(res.bestStrategyId).toBe('close_at_3r');
-    expect(close3R.deltaVsClose3RR).toBe(0);
-    expect(hold100.deltaVsClose3RR).toBe(-2);
-    expect(actual.deltaVsClose3RR).toBe(-1);
-    expect(res.close3RVsActualR).toBe(1);
-    expect(res.close3RVsHoldR).toBe(2);
-    expect(res.holdVsClose3RR).toBe(-2);
-    expect(res.actualVsClose3RR).toBe(-1);
-    expect(res.savedBy3RCount).toBe(2);
-    expect(res.savedBy3RTotalR).toBe(2.5);
-    expect(res.leftOnTableCount).toBe(1);
-    expect(res.leftOnTableTotalR).toBe(1.5);
-    expect(res.protectedBy3RCount).toBe(2);
-    expect(res.protectedBy3RTotalR).toBe(5);
-    expect(res.missedRunnersCount).toBe(1);
-    expect(res.missedRunnersTotalR).toBe(3);
-    expect(close3R.maxDrawdownR).toBe(1);
-    expect(res.equitySeries).toHaveLength(4);
-    expect(res.equitySeries[3].closeAt3RCumR).toBe(8);
-    expect(res.equitySeries[3].actualCumR).toBe(7);
-    expect(res.equitySeries[3].hold100CumR).toBe(6);
   });
 });

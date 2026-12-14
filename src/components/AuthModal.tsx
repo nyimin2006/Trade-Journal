@@ -8,7 +8,6 @@ import {
   LogOut,
   Mail,
   RefreshCw,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabaseClient';
@@ -31,7 +30,7 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-type AuthView = 'signin' | 'register' | 'reset' | 'update_password';
+type AuthView = 'signin' | 'reset' | 'update_password';
 
 export function AuthModal({
   userEmail,
@@ -144,31 +143,8 @@ export function AuthModal({
         return;
       }
 
-      if (view === 'register') {
-        if (password.trim().length < 10) {
-          setError('Password must be at least 10 non-whitespace characters.');
-          return;
-        }
-      } else if (!password) {
+      if (!password) {
         setError('Please enter your password.');
-        return;
-      }
-
-      if (view === 'register') {
-        const redirectTo = `${window.location.origin}${window.location.pathname}`;
-        const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: { emailRedirectTo: redirectTo },
-        });
-        if (signUpErr) throw signUpErr;
-        if (data.session) {
-          onClose();
-        } else {
-          setNotice(
-            'Account created! Check your email to confirm your address before signing in.',
-          );
-        }
         return;
       }
 
@@ -470,8 +446,8 @@ export function AuthModal({
                     abortInFlightCloudSync();
                     const res = await purgeAllCloudData();
                     await clearLocalJournalData();
-                    await onSyncNow();
                     onSignedOut?.();
+                    await onSyncNow();
                     setNotice(
                       `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
                     );
@@ -512,11 +488,10 @@ export function AuthModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1 text-xs">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1 text-xs">
               {(
                 [
                   { id: 'signin', label: 'Sign In', icon: LogIn },
-                  { id: 'register', label: 'Register', icon: UserPlus },
                   { id: 'reset', label: 'Reset', icon: KeyRound },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
@@ -575,16 +550,12 @@ export function AuthModal({
                 <input
                   id="auth-password"
                   type="password"
-                  autoComplete={view === 'register' ? 'new-password' : 'current-password'}
+                  autoComplete="current-password"
                   required
-                  minLength={view === 'register' ? 10 : 1}
+                  minLength={1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    view === 'register'
-                      ? 'Minimum 10 characters'
-                      : 'Enter password'
-                  }
+                  placeholder="Enter password"
                   className="w-full rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2]"
                 />
               </div>
@@ -610,9 +581,7 @@ export function AuthModal({
                 ? 'Working...'
                 : view === 'signin'
                   ? 'Sign In'
-                  : view === 'register'
-                    ? 'Create Cloud Account'
-                    : 'Send Password Reset Link'}
+                  : 'Send Password Reset Link'}
             </button>
           </form>
         )}
