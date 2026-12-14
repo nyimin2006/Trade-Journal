@@ -24,7 +24,7 @@ interface UseCloudSyncParams {
 
 const DELETE_GUARD_STORAGE_KEY = 'edgejournal_delete_guard_v1';
 
-function readSharedDeleteGuard(): { until: number; token: string } {
+export function readSharedDeleteGuard(): { until: number; token: string } {
   try {
     const raw = localStorage.getItem(DELETE_GUARD_STORAGE_KEY);
     if (!raw) return { until: 0, token: '' };
@@ -42,7 +42,7 @@ function readSharedDeleteGuard(): { until: number; token: string } {
   }
 }
 
-function writeSharedDeleteGuard(until: number, token: string): void {
+export function writeSharedDeleteGuard(until: number, token: string): void {
   try {
     localStorage.setItem(DELETE_GUARD_STORAGE_KEY, `${until}:${token}`);
   } catch {
@@ -50,7 +50,7 @@ function writeSharedDeleteGuard(until: number, token: string): void {
   }
 }
 
-function clearSharedDeleteGuard(expectedToken?: string): void {
+export function clearSharedDeleteGuard(expectedToken?: string): void {
   try {
     if (expectedToken !== undefined) {
       const raw = localStorage.getItem(DELETE_GUARD_STORAGE_KEY);
@@ -64,7 +64,7 @@ function clearSharedDeleteGuard(expectedToken?: string): void {
   }
 }
 
-function createInitialSyncInfo(): SyncStatusInfo {
+export function createInitialSyncInfo(): SyncStatusInfo {
   return {
     state:
       typeof navigator !== 'undefined' && !navigator.onLine

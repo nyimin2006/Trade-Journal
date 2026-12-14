@@ -2,7 +2,7 @@ import type { Trade, UserSettings } from '../types/trade';
 
 const EPS = 1e-9;
 
-export const EDGE_SCORE_VERSION = 2;
+const EDGE_SCORE_VERSION = 2;
 
 export function round2(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -79,7 +79,7 @@ export function isWinningTrade(t: Trade): boolean {
   return t.actualGrowthR > EPS;
 }
 
-export function isLosingTrade(t: Trade): boolean {
+function isLosingTrade(t: Trade): boolean {
   return t.actualGrowthR < -EPS;
 }
 

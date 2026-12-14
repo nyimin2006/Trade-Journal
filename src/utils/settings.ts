@@ -297,14 +297,6 @@ export function hasExplicitSavedSettings(): boolean {
   }
 }
 
-export function clearExplicitSavedSettingsFlag(): void {
-  try {
-    localStorage.removeItem('trade_journal_settings_explicit_v1');
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export function resetSavedSettings(): UserSettings {
   try {
     localStorage.removeItem(SETTINGS_KEY);

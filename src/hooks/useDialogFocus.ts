@@ -40,7 +40,7 @@ export function hasActiveDialog(): boolean {
   return activeDialogStack.length > 0;
 }
 
-export function getFocusableElements(container: HTMLElement): HTMLElement[] {
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const nodes = Array.from(
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
   );
