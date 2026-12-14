@@ -500,11 +500,18 @@ export function CalendarPnlCard({
       <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[520px]">
           <div className="mb-1.5 grid grid-cols-8 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        {WEEKDAYS.map((day) => (
-          <div key={day} className="py-1">
-            {day}
-          </div>
-        ))}
+        {WEEKDAYS.map((day) => {
+          const isWeekendHeader = day === 'Sun' || day === 'Sat';
+          return (
+            <div
+              key={day}
+              title={isWeekendHeader ? 'Weekend (Market Closed)' : undefined}
+              className={`py-1 ${isWeekendHeader ? 'text-sky-400/80' : ''}`}
+            >
+              {day}
+            </div>
+          );
+        })}
         <div className="py-1 text-cyan-400/90">Week</div>
       </div>
 
@@ -519,7 +526,8 @@ export function CalendarPnlCard({
 
           return (
             <div key={week.weekKey} className="grid grid-cols-8 gap-1.5">
-              {week.cells.map((cell) => {
+              {week.cells.map((cell, dayIdx) => {
+                const isWeekend = dayIdx === 0 || dayIdx === 6;
                 const stats = cell.stats;
                 const hasNote =
                   (notesByDate.get(cell.dateKey)?.length ?? 0) > 0;
@@ -535,14 +543,18 @@ export function CalendarPnlCard({
                       ? 'border-rose-500/25 border-dashed bg-rose-500/5 opacity-55 hover:opacity-85 hover:bg-rose-500/10'
                       : isBe
                         ? 'border-amber-500/25 border-dashed bg-amber-500/5 opacity-55 hover:opacity-85 hover:bg-amber-500/10'
-                        : 'border-slate-800/40 border-dashed bg-[#08080a]/35 opacity-50 hover:opacity-80 hover:border-slate-700'
+                        : isWeekend
+                          ? 'border-sky-500/15 border-dashed bg-sky-950/15 opacity-50 hover:opacity-80 hover:border-sky-500/30'
+                          : 'border-slate-800/40 border-dashed bg-[#08080a]/35 opacity-50 hover:opacity-80 hover:border-slate-700'
                   : isPositive
                     ? 'border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20'
                     : isNegative
                       ? 'border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20'
                       : isBe
                         ? 'border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20'
-                        : 'border-slate-800/70 bg-[#08080a]/70 hover:border-slate-700';
+                        : isWeekend
+                          ? 'border-sky-500/20 bg-sky-950/25 hover:border-sky-500/40'
+                          : 'border-slate-800/70 bg-[#08080a]/70 hover:border-slate-700';
 
                 return (
                   <button
@@ -550,13 +562,13 @@ export function CalendarPnlCard({
                     type="button"
                     title={
                       cell.isOutsideMonth
-                        ? `${cell.dateKey} (${cell.monthShort ?? 'adjacent month'})`
-                        : cell.dateKey
+                        ? `${cell.dateKey} (${cell.monthShort ?? 'adjacent month'})${isWeekend && !stats ? ' · Market Closed' : ''}`
+                        : `${cell.dateKey}${isWeekend && !stats ? ' · Market Closed' : ''}`
                     }
                     onClick={() =>
                       setSelectedReviewTarget({
                         key: cell.dateKey,
-                        label: `Daily Review â€” ${cell.dateKey}`,
+                        label: `Daily Review: ${cell.dateKey}`,
                         dayFilterDate: stats ? cell.dateKey : undefined,
                         growthR: stats?.growthR ?? 0,
                         growthPct: stats?.growthPct ?? 0,
@@ -565,14 +577,18 @@ export function CalendarPnlCard({
                     }
                     className={`flex h-16 cursor-pointer flex-col justify-between rounded-lg border p-1.5 text-left transition sm:h-20 sm:p-2 ${
                   cell.isOutsideMonth ? 'calendar-outside-cell' : ''
-                } ${cardTone} ${
+                } ${isWeekend && stats === null ? 'calendar-weekend-cell' : ''} ${cardTone} ${
                       isSelected ? 'ring-2 ring-cyan-400 opacity-100' : ''
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-                          cell.isOutsideMonth ? 'text-slate-500' : 'text-slate-400'
+                          cell.isOutsideMonth
+                            ? 'text-slate-500'
+                            : isWeekend
+                              ? 'text-sky-300/80'
+                              : 'text-slate-400'
                         }`}
                       >
                         <span className="truncate">
@@ -594,7 +610,7 @@ export function CalendarPnlCard({
                       )}
                     </div>
 
-                    {stats && (
+                    {stats ? (
                       <div>
                         <div
                           className={`truncate text-[11px] font-bold sm:text-xs ${
@@ -613,6 +629,13 @@ export function CalendarPnlCard({
                           {formatFixed(stats.growthPct)}%
                         </div>
                       </div>
+                    ) : (
+                      !cell.isOutsideMonth &&
+                      isWeekend && (
+                        <div className="truncate text-[9px] font-medium uppercase tracking-wider text-sky-400/60">
+                          Closed
+                        </div>
+                      )
                     )}
                   </button>
                 );
@@ -624,7 +647,7 @@ export function CalendarPnlCard({
                 onClick={() =>
                   setSelectedReviewTarget({
                     key: week.weekKey,
-                    label: `Weekly Review â€” ${week.weekLabel}`,
+                    label: `Weekly Review: ${week.weekLabel}`,
                     growthR: week.growthR,
                     growthPct: week.growthPct,
                     count: week.count,

@@ -292,6 +292,10 @@ html[data-theme='light'] .from-\[\#1197e2\] {
 }
 
 /* Keep Chart Lightbox dark even in Light Theme */
+html[data-theme='light'] .calendar-weekend-cell {
+  background-color: #eef6ff !important;
+  border-color: #bae6fd !important;
+}
 html[data-theme='light'] .lightbox-dark {
   background-color: rgba(0, 0, 0, 0.95) !important;
   color: #f8fafc !important;
