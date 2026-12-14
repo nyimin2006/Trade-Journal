@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   CheckCircle2,
   Cloud,
@@ -50,6 +51,7 @@ export function AuthModal({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wipeConfirmOpen, setWipeConfirmOpen] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -57,7 +59,11 @@ export function AuthModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const prevRecoveryPendingRef = useRef(recoveryPending);
   const prevUserEmailRef = useRef(userEmail);
-  useDialogFocus(dialogRef, true);
+  useDialogFocus(dialogRef, true, {
+    onEscape: () => {
+      if (!busy && !recoveryPending) onClose();
+    },
+  });
 
   useEffect(() => {
     const prev = prevRecoveryPendingRef.current;
@@ -85,17 +91,6 @@ export function AuthModal({
     setError('');
     setNotice('');
   }, [userEmail]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (!isTopmostDialog(dialogRef.current)) return;
-      if ((e.target as HTMLElement | null)?.tagName === 'SELECT') return;
-      if (!busy && !recoveryPending) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, recoveryPending, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -434,33 +429,7 @@ export function AuthModal({
               <button
                 type="button"
                 disabled={busy || syncInfo.state === 'syncing'}
-                onClick={async () => {
-                  const confirmText = window.prompt(
-                    'This will permanently delete ALL trades, accounts, notes, and R2 screenshots from your cloud account and local browser. Type WIPE to confirm.',
-                  );
-                  if (confirmText?.trim().toUpperCase() !== 'WIPE') return;
-                  setError('');
-                  setNotice('');
-                  setBusy(true);
-                  try {
-                    abortInFlightCloudSync();
-                    const res = await purgeAllCloudData();
-                    await clearLocalJournalData();
-                    onSignedOut?.();
-                    await onSyncNow();
-                    setNotice(
-                      `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
-                    );
-                  } catch (err) {
-                    setError(
-                      err instanceof Error
-                        ? err.message
-                        : 'Failed to wipe cloud data.',
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
+                onClick={() => setWipeConfirmOpen(true)}
                 className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
               >
                 Wipe Cloud &amp; R2
@@ -586,6 +555,41 @@ export function AuthModal({
           </form>
         )}
       </div>
+      {wipeConfirmOpen && (
+        <ConfirmDialog
+          title="Wipe Cloud & R2 Storage"
+          message="This will permanently delete ALL trades, accounts, notes, and R2 screenshots from your cloud account and local browser."
+          confirmLabel="Wipe Everything"
+          requireTypedText="WIPE"
+          busy={busy}
+          onCancel={() => setWipeConfirmOpen(false)}
+          onConfirm={async () => {
+            setError('');
+            setNotice('');
+            setBusy(true);
+            try {
+              abortInFlightCloudSync();
+              const res = await purgeAllCloudData();
+              await clearLocalJournalData();
+              onSignedOut?.();
+              await onSyncNow();
+              setWipeConfirmOpen(false);
+              setNotice(
+                `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
+              );
+            } catch (err) {
+              setWipeConfirmOpen(false);
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : 'Failed to wipe cloud data.',
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ const SHORTCUTS = [
   { key: '3', desc: 'Switch to Analytics lab view' },
   { key: '4', desc: 'Switch to Visual Playbook view' },
   { key: '5', desc: 'Switch to Plain-English Summary view' },
-  { key: '← / →', desc: 'Navigate Previous / Next trade in Review Drawer or Lightbox' },
+  { key: 'â† / â†’', desc: 'Navigate Previous / Next trade in Review Drawer or Lightbox' },
   { key: '?', desc: 'Open or close Keyboard Shortcuts cheat sheet' },
   { key: 'Esc', desc: 'Close active drawer, modal, or lightbox' },
 ] as const;
@@ -49,7 +49,7 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps) {
         aria-modal="true"
         aria-labelledby="shortcuts-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1120] p-6 shadow-2xl outline-none"
+        className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps) {
           {SHORTCUTS.map((item) => (
             <div
               key={item.key}
-              className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#070b14] px-3 py-2 text-xs"
+              className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#08080a] px-3 py-2 text-xs"
             >
               <span className="text-slate-300">{item.desc}</span>
               <kbd className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-300">

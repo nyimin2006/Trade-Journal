@@ -48,7 +48,7 @@ function computeBucketStats(subset: Trade[]) {
 }
 
 function cellToneClass(count: number, netR: number): string {
-  if (count === 0) return 'border-slate-800/70 bg-[#070b14]/40 text-slate-500';
+  if (count === 0) return 'border-slate-800/70 bg-[#08080a]/40 text-slate-500';
   if (netR > 0)
     return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
   if (netR < 0) return 'border-rose-500/30 bg-rose-500/10 text-rose-300';
@@ -163,7 +163,7 @@ export function StrategyEdgeCards({
               </h3>
             </div>
             <span className="text-[11px] text-slate-400">
-              Net R · Win% · {settings.partialTriggerR}R% · Exp
+              Net R Â· Win% Â· {settings.partialTriggerR}R% Â· Exp
             </span>
           </div>
 
@@ -203,12 +203,12 @@ export function StrategyEdgeCards({
                               {cell.netR.toFixed(2)}R
                             </div>
                             <div className="text-[10px] text-slate-300/90">
-                              {cell.winRate}% W · {cell.rate3R}%{' '}
+                              {cell.winRate}% W Â· {cell.rate3R}%{' '}
                               {settings.partialTriggerR}R
                             </div>
                             <div className="text-[10px] text-slate-400">
                               {cell.expectancy > 0 ? '+' : ''}
-                              {cell.expectancy}R/t · {cell.count}t
+                              {cell.expectancy}R/t Â· {cell.count}t
                             </div>
                           </div>
                         )}
@@ -310,7 +310,7 @@ export function StrategyEdgeCards({
                         </strong>
                         {typeof item.count === 'number' && (
                           <span className="ml-2 text-slate-400">
-                            ({item.count}t · {item.pct}%)
+                            ({item.count}t Â· {item.pct}%)
                           </span>
                         )}
                       </div>
@@ -404,7 +404,7 @@ export function StrategyEdgeCards({
                               {cell.netR.toFixed(2)}R
                             </span>
                             <span className="ml-1.5 text-[10px] text-slate-300">
-                              ({cell.winRate}% · {cell.count}t)
+                              ({cell.winRate}% Â· {cell.count}t)
                             </span>
                           </div>
                         )}

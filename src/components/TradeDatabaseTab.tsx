@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { ChartSlide, OperatingMode, Trade, UserSettings } from '../types/trade';
+import { ConfirmDialog } from './ConfirmDialog';
 import { buildChartSlides } from '../utils/image';
 import { getSetupLabel } from '../utils/settings';
 import { compareDateTimeStrings, formatFixed } from '../utils/quantMath';
@@ -144,6 +145,11 @@ export function TradeDatabaseTab({
   const syncingScrollRef = useRef<'top' | 'table' | null>(null);
   const [tableScrollWidth, setTableScrollWidth] = useState(0);
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: 'single'; id: number }
+    | { kind: 'bulk'; ids: number[] }
+    | null
+  >(null);
 
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -292,7 +298,7 @@ export function TradeDatabaseTab({
 
   if (trades.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-[#0b1120]/60 px-6 py-20 text-center">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-[#101013]/60 px-6 py-20 text-center">
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400">
           <Plus className="h-7 w-7" />
         </div>
@@ -387,7 +393,7 @@ export function TradeDatabaseTab({
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="rounded border border-slate-700 bg-[#070b14] px-2 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white"
+              className="rounded border border-slate-700 bg-[#08080a] px-2 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white"
             >
               Clear
             </button>
@@ -400,7 +406,7 @@ export function TradeDatabaseTab({
                 aria-label="Bulk tag"
                 value={bulkTag}
                 onChange={(e) => setBulkTag(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-[#070b14] px-2 py-1 text-[11px] text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="rounded-lg border border-slate-700 bg-[#08080a] px-2 py-1 text-[11px] text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 <option value="">Add tag...</option>
                 {availableTags.map((tag) => (
@@ -433,23 +439,9 @@ export function TradeDatabaseTab({
             <button
               type="button"
               disabled={bulkBusy}
-              onClick={async () => {
-                if (
-                  window.confirm(
-                    `Delete ${selectedIds.length} selected trade${selectedIds.length === 1 ? '' : 's'}? (You can undo for 6s.)`,
-                  )
-                ) {
-                  setBulkBusy(true);
-                  try {
-                    const ok = await onBulkDelete(selectedIds);
-                    if (ok !== false) {
-                      setSelectedIds([]);
-                    }
-                  } finally {
-                    setBulkBusy(false);
-                  }
-                }
-              }}
+              onClick={() =>
+                setPendingDelete({ kind: 'bulk', ids: [...selectedIds] })
+              }
               className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/25 disabled:opacity-40"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -488,7 +480,7 @@ export function TradeDatabaseTab({
                     aria-label="Select all displayed trades"
                     checked={allSelected}
                     onChange={toggleSelectAll}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-[#0b1120] accent-cyan-500"
+                    className="h-3.5 w-3.5 rounded border-slate-600 bg-[#101013] accent-cyan-500"
                   />
                 </th>
                 <th
@@ -612,7 +604,7 @@ export function TradeDatabaseTab({
                             onChange={() =>
                               trade.id !== undefined && toggleSelectOne(trade.id)
                             }
-                            className="h-3.5 w-3.5 rounded border-slate-600 bg-[#0b1120] accent-cyan-500"
+                            className="h-3.5 w-3.5 rounded border-slate-600 bg-[#101013] accent-cyan-500"
                           />
                         )}
                       </td>
@@ -827,13 +819,11 @@ export function TradeDatabaseTab({
                             aria-label={`Delete ${trade.pair} trade`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (
-                                trade.id !== undefined &&
-                                window.confirm(
-                                  'Delete this trade? (You can undo for 6s.)',
-                                )
-                              ) {
-                                onDeleteTrade(trade.id);
+                              if (trade.id !== undefined) {
+                                setPendingDelete({
+                                  kind: 'single',
+                                  id: trade.id,
+                                });
                               }
                             }}
                             className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400 sm:p-1.5"
@@ -850,6 +840,37 @@ export function TradeDatabaseTab({
           </table>
         </div>
       </div>
+      {pendingDelete && (
+        <ConfirmDialog
+          title={
+            pendingDelete.kind === 'bulk'
+              ? `Delete ${pendingDelete.ids.length} Selected Trade${pendingDelete.ids.length === 1 ? '' : 's'}?`
+              : 'Delete Trade?'
+          }
+          message="You can undo this deletion for 6 seconds from the toast notification."
+          confirmLabel="Delete"
+          tone="danger"
+          busy={bulkBusy}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={async () => {
+            if (pendingDelete.kind === 'single') {
+              onDeleteTrade(pendingDelete.id);
+              setPendingDelete(null);
+              return;
+            }
+            setBulkBusy(true);
+            try {
+              const ok = await onBulkDelete(pendingDelete.ids);
+              if (ok !== false) {
+                setSelectedIds([]);
+              }
+            } finally {
+              setBulkBusy(false);
+              setPendingDelete(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

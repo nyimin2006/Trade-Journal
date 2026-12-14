@@ -449,7 +449,7 @@ export function CalendarPnlCard({
   })();
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg">
+    <section className="rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <CalendarDays className="h-4 w-4 text-cyan-400" />
@@ -462,7 +462,7 @@ export function CalendarPnlCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#070b14] px-3 py-1 text-[11px]">
+          <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#08080a] px-3 py-1 text-[11px]">
             <span className="text-slate-400">{monthSummary.totalTrades} trades</span>
             <span className="text-slate-700">|</span>
             <span
@@ -483,7 +483,7 @@ export function CalendarPnlCard({
             <span className="text-rose-400">{monthSummary.redDays} red d</span>
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#070b14] p-1">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#08080a] p-1">
             <button
               type="button"
               aria-label="Previous month"
@@ -546,14 +546,14 @@ export function CalendarPnlCard({
                       ? 'border-rose-500/25 border-dashed bg-rose-500/5 opacity-55 hover:opacity-85 hover:bg-rose-500/10'
                       : isBe
                         ? 'border-amber-500/25 border-dashed bg-amber-500/5 opacity-55 hover:opacity-85 hover:bg-amber-500/10'
-                        : 'border-slate-800/40 border-dashed bg-[#070b14]/35 opacity-50 hover:opacity-80 hover:border-slate-700'
+                        : 'border-slate-800/40 border-dashed bg-[#08080a]/35 opacity-50 hover:opacity-80 hover:border-slate-700'
                   : isPositive
                     ? 'border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20'
                     : isNegative
                       ? 'border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20'
                       : isBe
                         ? 'border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20'
-                        : 'border-slate-800/70 bg-[#070b14]/70 hover:border-slate-700';
+                        : 'border-slate-800/70 bg-[#08080a]/70 hover:border-slate-700';
 
                 return (
                   <button
@@ -567,7 +567,7 @@ export function CalendarPnlCard({
                     onClick={() =>
                       setSelectedReviewTarget({
                         key: cell.dateKey,
-                        label: `Daily Review — ${cell.dateKey}`,
+                        label: `Daily Review â€” ${cell.dateKey}`,
                         dayFilterDate: stats ? cell.dateKey : undefined,
                         growthR: stats?.growthR ?? 0,
                         growthPct: stats?.growthPct ?? 0,
@@ -635,7 +635,7 @@ export function CalendarPnlCard({
                 onClick={() =>
                   setSelectedReviewTarget({
                     key: week.weekKey,
-                    label: `Weekly Review — ${week.weekLabel}`,
+                    label: `Weekly Review â€” ${week.weekLabel}`,
                     growthR: week.growthR,
                     growthPct: week.growthPct,
                     count: week.count,
@@ -648,7 +648,7 @@ export function CalendarPnlCard({
                       ? 'border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/15'
                       : weekBe
                         ? 'border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/15'
-                        : 'border-slate-800 bg-[#070b14]/90 hover:border-slate-700'
+                        : 'border-slate-800 bg-[#08080a]/90 hover:border-slate-700'
                 } ${isWeekSelected ? 'ring-2 ring-cyan-400' : ''}`}
               >
                 <div className="flex w-full items-center justify-between">
@@ -743,7 +743,7 @@ export function CalendarPnlCard({
           !isWeek && liveDay ? selectedReviewTarget.key : undefined;
 
         return (
-        <div className="mt-4 rounded-xl border border-slate-700/80 bg-[#070b14] p-4">
+        <div className="mt-4 rounded-xl border border-slate-700/80 bg-[#08080a] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs font-semibold text-white sm:text-sm">
@@ -751,7 +751,7 @@ export function CalendarPnlCard({
               </h4>
               <p className="text-[11px] text-slate-400">
                 {liveCount} closed trade
-                {liveCount === 1 ? '' : 's'} ·{' '}
+                {liveCount === 1 ? '' : 's'} Â·{' '}
                 {liveGrowthR > 0 ? '+' : ''}
                 {formatFixed(liveGrowthR)}R (
                 {liveGrowthPct > 0 ? '+' : ''}
@@ -782,7 +782,7 @@ export function CalendarPnlCard({
           </div>
 
           {isCombinedLiveView && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0b1120] px-3 py-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#101013] px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   htmlFor="calendar-note-account"
@@ -795,7 +795,7 @@ export function CalendarPnlCard({
                     id="calendar-note-account"
                     value={selectedAccountId}
                     onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="rounded-md border border-slate-700 bg-[#070b14] px-2 py-1 text-xs font-medium text-cyan-200 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    className="rounded-md border border-slate-700 bg-[#08080a] px-2 py-1 text-xs font-medium text-cyan-200 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
                     {selectableAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -824,7 +824,7 @@ export function CalendarPnlCard({
                       className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
                         n.accountId === selectedAccountId
                           ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-200'
-                          : 'border-slate-700 bg-[#070b14] text-slate-300 hover:border-slate-600'
+                          : 'border-slate-700 bg-[#08080a] text-slate-300 hover:border-slate-600'
                       }`}
                     >
                       {n.accountId
@@ -856,7 +856,7 @@ export function CalendarPnlCard({
                       : mood === 'Neutral'
                         ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
                         : 'border-rose-500/50 bg-rose-500/15 text-rose-300'
-                    : 'border-slate-700 bg-[#0b1120] text-slate-400 hover:text-slate-200'
+                    : 'border-slate-700 bg-[#101013] text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {mood}
@@ -875,7 +875,7 @@ export function CalendarPnlCard({
               setNoteText(e.target.value);
             }}
             placeholder="Write session review, mindset, rule execution notes, or key takeaways..."
-            className="w-full rounded-xl border border-slate-700 bg-[#0b1120] p-3 text-xs text-slate-100 placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-60"
+            className="w-full rounded-xl border border-slate-700 bg-[#101013] p-3 text-xs text-slate-100 placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-60"
           />
 
           <div className="mt-2.5 flex items-center justify-end gap-2">

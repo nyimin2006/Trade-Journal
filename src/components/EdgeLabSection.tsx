@@ -51,11 +51,11 @@ function LabTooltip({
   const firstPayload = payload[0]?.payload;
   const header =
     typeof firstPayload?.pair === 'string' && firstPayload.pair
-      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' ? ` · ${firstPayload.date}` : ''}`
+      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' ? ` Â· ${firstPayload.date}` : ''}`
       : `Trade #${label ?? ''}`;
 
   return (
-    <div className="rounded-xl border border-slate-700/80 bg-[#0b1120] px-3 py-2 text-xs text-slate-200 shadow-2xl">
+    <div className="rounded-xl border border-slate-700/80 bg-[#101013] px-3 py-2 text-xs text-slate-200 shadow-2xl">
       <div className="mb-1 font-semibold text-white">{header}</div>
       <div className="space-y-0.5 tabular-nums">
         {payload.map((entry, idx) => {
@@ -135,7 +135,7 @@ export function EdgeLabSection({
                 Tracks edge stability across Expectancy (R) &amp; Win Rate (%)
               </p>
             </div>
-            <div className="inline-flex rounded-lg border border-slate-800 bg-[#070b14] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
               {([10, 20, 50] as const).map((win) => (
                 <button
                   key={win}
@@ -217,7 +217,7 @@ export function EdgeLabSection({
               </p>
             </div>
             {allFilteredTrades && (
-              <div className="inline-flex rounded-lg border border-slate-800 bg-[#070b14] p-0.5 text-[11px]">
+              <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
                 <button
                   type="button"
                   aria-pressed={gapScope === 'all_time'}
@@ -328,16 +328,16 @@ export function EdgeLabSection({
                     <td className="py-2 text-slate-300">Profit Factor</td>
                     <td className="py-2 text-right font-medium text-white">
                       {modeComparison.rr.profitFactor === null
-                        ? '—'
+                        ? 'â€”'
                         : modeComparison.rr.profitFactor === Infinity
-                          ? '∞'
+                          ? 'âˆž'
                           : modeComparison.rr.profitFactor.toFixed(2)}
                     </td>
                     <td className="py-2 text-right font-medium text-white">
                       {modeComparison.live.profitFactor === null
-                        ? '—'
+                        ? 'â€”'
                         : modeComparison.live.profitFactor === Infinity
-                          ? '∞'
+                          ? 'âˆž'
                           : modeComparison.live.profitFactor.toFixed(2)}
                     </td>
                     <td
@@ -352,7 +352,7 @@ export function EdgeLabSection({
                     >
                       {modeComparison.profitFactorDelta === null ||
                       !Number.isFinite(modeComparison.profitFactorDelta)
-                        ? '—'
+                        ? 'â€”'
                         : `${modeComparison.profitFactorDelta > 0 ? '+' : ''}${modeComparison.profitFactorDelta.toFixed(2)}`}
                     </td>
                   </tr>
@@ -413,45 +413,45 @@ export function EdgeLabSection({
               capture via peak open profit (MFE)
             </p>
           </div>
-          <span className="rounded-md border border-slate-700 bg-[#070b14] px-2.5 py-1 text-[11px] text-slate-300">
+          <span className="rounded-md border border-slate-700 bg-[#08080a] px-2.5 py-1 text-[11px] text-slate-300">
             {maeMfe.sampleCount} trade{maeMfe.sampleCount === 1 ? '' : 's'} with
             MAE/MFE
           </span>
         </div>
 
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
             <div className="text-[11px] text-slate-400">Avg Winner MAE</div>
             <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
               {maeMfe.avgWinnerMaeR !== null
                 ? `${maeMfe.avgWinnerMaeR}R`
-                : '—'}
+                : 'â€”'}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
             <div className="text-[11px] text-slate-400">
               80% Winner Stop Threshold
             </div>
             <div className="tabular-nums mt-1 text-base font-bold text-cyan-300">
               {maeMfe.p80WinnerMaeR !== null
                 ? `${maeMfe.p80WinnerMaeR}R`
-                : '—'}
+                : 'â€”'}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
             <div className="text-[11px] text-slate-400">Avg Winner MFE</div>
             <div className="tabular-nums mt-1 text-base font-bold text-emerald-400">
               {maeMfe.avgWinnerMfeR !== null
                 ? `+${maeMfe.avgWinnerMfeR}R`
-                : '—'}
+                : 'â€”'}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
             <div className="text-[11px] text-slate-400">MFE Capture / Left</div>
             <div className="tabular-nums mt-1 text-sm font-bold text-white">
               {maeMfe.avgCaptureRatioPct !== null
-                ? `${maeMfe.avgCaptureRatioPct}% · ${maeMfe.avgLeftOnTableR ?? 0}R`
-                : '—'}
+                ? `${maeMfe.avgCaptureRatioPct}% Â· ${maeMfe.avgLeftOnTableR ?? 0}R`
+                : 'â€”'}
             </div>
           </div>
         </div>
@@ -504,7 +504,7 @@ export function EdgeLabSection({
         )}
       </div>
 
-      {/* 4. Cost of Mistakes — What-If Discipline Curve */}
+      {/* 4. Cost of Mistakes â€” What-If Discipline Curve */}
       <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -517,7 +517,7 @@ export function EdgeLabSection({
             </p>
           </div>
           <div className="tabular-nums flex flex-wrap gap-2 text-xs">
-            <span className="rounded-lg border border-slate-800 bg-[#070b14] px-2.5 py-1 text-slate-300">
+            <span className="rounded-lg border border-slate-800 bg-[#08080a] px-2.5 py-1 text-slate-300">
               Actual Net:{' '}
               <strong
                 className={
@@ -530,14 +530,14 @@ export function EdgeLabSection({
                 {whatIfDiscipline.actualTotalR}R
               </strong>
             </span>
-            <span className="rounded-lg border border-slate-800 bg-[#070b14] px-2.5 py-1 text-slate-300">
+            <span className="rounded-lg border border-slate-800 bg-[#08080a] px-2.5 py-1 text-slate-300">
               Rule-Followed:{' '}
               <strong className="text-cyan-300">
                 {whatIfDiscipline.ruleFollowedTotalR > 0 ? '+' : ''}
                 {whatIfDiscipline.ruleFollowedTotalR}R
               </strong>
             </span>
-            <span className="rounded-lg border border-slate-800 bg-[#070b14] px-2.5 py-1 text-slate-300">
+            <span className="rounded-lg border border-slate-800 bg-[#08080a] px-2.5 py-1 text-slate-300">
               Rule-Break Impact:{' '}
               <strong
                 className={

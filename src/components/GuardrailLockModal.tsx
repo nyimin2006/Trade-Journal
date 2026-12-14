@@ -44,7 +44,7 @@ export function GuardrailLockModal({
         aria-labelledby="guardrail-lock-title"
         aria-describedby="guardrail-lock-desc"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#0b1120] p-6 shadow-2xl outline-none"
+        className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -96,7 +96,7 @@ export function GuardrailLockModal({
           ))}
         </div>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-800 bg-[#070b14] p-3 text-[11px] leading-relaxed text-slate-300">
+        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-800 bg-[#08080a] p-3 text-[11px] leading-relaxed text-slate-300">
           <input
             type="checkbox"
             checked={acknowledged}

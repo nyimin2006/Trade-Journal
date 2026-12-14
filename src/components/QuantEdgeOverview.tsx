@@ -40,7 +40,7 @@ export function QuantEdgeOverview({
 
   const formatRatio = (val: number | null, suffix = ''): string => {
     if (val === null) return '-';
-    if (val === Infinity) return '∞';
+    if (val === Infinity) return 'âˆž';
     return `${formatFixed(val)}${suffix}`;
   };
 
@@ -76,7 +76,7 @@ export function QuantEdgeOverview({
   return (
     <div className="space-y-5">
       {/* Plain-English Summary */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg">
+      <div className="rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-cyan-400" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function QuantEdgeOverview({
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed text-slate-300 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3.5">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-1 font-semibold text-white">1. The Bottom Line</div>
               <p className="tabular-nums">
                 Across <strong>{quant.closedCount}</strong> closed trade
@@ -129,7 +129,7 @@ export function QuantEdgeOverview({
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3.5">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-1 font-semibold text-white">2. How You Make Money</div>
               <p className="tabular-nums">
                 Your average winner is <strong>+{quant.avgWinR.toFixed(2)}R</strong> and
@@ -147,7 +147,7 @@ export function QuantEdgeOverview({
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3.5">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-1 font-semibold text-white">
                 3. Risk, Stress &amp; Safe Sizing
               </div>
@@ -164,7 +164,7 @@ export function QuantEdgeOverview({
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3.5">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-1 font-semibold text-white">4. What to Watch Out For</div>
               <p className="tabular-nums">{watchItems.join(' ')}</p>
             </div>
@@ -198,7 +198,7 @@ export function QuantEdgeOverview({
             {formatRatio(quant.sortinoRatio)}
           </div>
           <p className="tabular-nums mt-0.5 text-[11px] text-slate-400">
-            Non-annualized per-trade R · SD {quant.stdDevR.toFixed(2)}R · Downside{' '}
+            Non-annualized per-trade R Â· SD {quant.stdDevR.toFixed(2)}R Â· Downside{' '}
             {quant.downsideDevR.toFixed(2)}R
           </p>
         </div>
@@ -210,13 +210,13 @@ export function QuantEdgeOverview({
           </div>
           <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
             {quant.payoffRatio === null
-              ? '—'
+              ? 'â€”'
               : quant.payoffRatio === Infinity
-                ? '∞'
+                ? 'âˆž'
                 : `${quant.payoffRatio.toFixed(2)} : 1`}
           </div>
           <p className="tabular-nums mt-0.5 text-[11px] text-slate-400">
-            W {quant.fullWinRate.toFixed(1)}% · L {quant.lossRate.toFixed(1)}% ·
+            W {quant.fullWinRate.toFixed(1)}% Â· L {quant.lossRate.toFixed(1)}% Â·
             BE {quant.beRate.toFixed(1)}%
           </p>
         </div>
@@ -227,9 +227,9 @@ export function QuantEdgeOverview({
             <Gauge className="h-4 w-4 text-sky-400" />
           </div>
           <div className="tabular-nums mt-1.5 text-xl font-bold text-rose-300">
-            {quant.var95R !== null ? `${quant.var95R.toFixed(2)}R` : '—'}{' '}
+            {quant.var95R !== null ? `${quant.var95R.toFixed(2)}R` : 'â€”'}{' '}
             <span className="text-sm font-normal text-slate-400">/</span>{' '}
-            {quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : '—'}
+            {quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : 'â€”'}
           </div>
           <p className="tabular-nums mt-0.5 text-[11px] text-slate-400">
             5th %ile tail trade R vs tail average CVaR (N={quant.closedCount})
@@ -352,8 +352,8 @@ export function QuantEdgeOverview({
             {quant.bestTradeR !== null
               ? `${quant.bestTradeR > 0 ? '+' : ''}${quant.bestTradeR.toFixed(2)}R`
               : '-'}{' '}
-            · Worst{' '}
-            {quant.worstTradeR !== null ? `${quant.worstTradeR.toFixed(2)}R` : '-'} · Kurtosis{' '}
+            Â· Worst{' '}
+            {quant.worstTradeR !== null ? `${quant.worstTradeR.toFixed(2)}R` : '-'} Â· Kurtosis{' '}
             {quant.kurtosis !== null ? quant.kurtosis.toFixed(2) : '-'}
           </p>
         </div>
@@ -379,14 +379,14 @@ export function QuantEdgeOverview({
       {/* Trader Edge Score Radar + Risk & Drawdown Summary */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Edge Score v2 Radar */}
-        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg xl:col-span-7">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg xl:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-white">
                 Trader Edge Score (6-Pillar Quant Index)
               </h3>
               <p className="text-[11px] text-slate-400">
-                Weighted 0–100 composite: Win % (15), Profit Factor (25), Avg Win/Loss (20), Drawdown (15), Recovery (10), Consistency (15).
+                Weighted 0â€“100 composite: Win % (15), Profit Factor (25), Avg Win/Loss (20), Drawdown (15), Recovery (10), Consistency (15).
               </p>
             </div>
             <div className="tabular-nums flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5">
@@ -394,7 +394,7 @@ export function QuantEdgeOverview({
                 Edge v{quant.edgeScoreVersion}
               </span>
               <span className="text-lg font-bold text-white">
-                {quant.edgeScore !== null ? quant.edgeScore.toFixed(2) : '—'}
+                {quant.edgeScore !== null ? quant.edgeScore.toFixed(2) : 'â€”'}
                 <span className="text-xs font-normal text-slate-400">/100</span>
               </span>
             </div>
@@ -440,7 +440,7 @@ export function QuantEdgeOverview({
               {quant.edgePillars.map((pillar) => (
                 <div
                   key={pillar.subject}
-                  className="rounded-xl border border-slate-800 bg-[#070b14] p-2.5 text-xs"
+                  className="rounded-xl border border-slate-800 bg-[#08080a] p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-slate-300">
@@ -450,7 +450,7 @@ export function QuantEdgeOverview({
                       </span>
                     </span>
                     <span className="tabular-nums font-semibold text-white">
-                      {pillar.rawLabel} · {pillar.score}
+                      {pillar.rawLabel} Â· {pillar.score}
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900">
@@ -466,7 +466,7 @@ export function QuantEdgeOverview({
         </div>
 
         {/* Risk & Drawdown Summary */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg xl:col-span-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg xl:col-span-5">
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -475,14 +475,14 @@ export function QuantEdgeOverview({
                   Risk &amp; Expectancy Confidence
                 </h3>
               </div>
-              <span className="tabular-nums rounded-md border border-slate-700 bg-[#070b14] px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+              <span className="tabular-nums rounded-md border border-slate-700 bg-[#08080a] px-2 py-0.5 text-[11px] font-medium text-cyan-300">
                 {quant.totalGrowthR > 0 ? '+' : ''}
                 {quant.totalGrowthR.toFixed(2)}R Net
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+              <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
                 <div className="text-[11px] text-slate-400">Net Return (R)</div>
                 <div
                   className={`tabular-nums mt-1 text-base font-bold ${
@@ -494,12 +494,12 @@ export function QuantEdgeOverview({
                 </div>
                 <div className="tabular-nums text-[10px] text-slate-400">
                   Theo % {quant.totalGrowthPct > 0 ? '+' : ''}
-                  {quant.totalGrowthPct.toFixed(2)}% · Comp{' '}
+                  {quant.totalGrowthPct.toFixed(2)}% Â· Comp{' '}
                   {quant.endingCompoundPct > 0 ? '+' : ''}
                   {quant.endingCompoundPct.toFixed(2)}%
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+              <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
                 <div className="text-[11px] text-slate-400">
                   Expectancy (95% CI)
                 </div>
@@ -522,7 +522,7 @@ export function QuantEdgeOverview({
 
             <div className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+                <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
                   <div className="text-[11px] text-slate-400">
                     Recovery Factor
                   </div>
@@ -530,20 +530,20 @@ export function QuantEdgeOverview({
                     {formatRatio(quant.recoveryFactor, 'x')}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+                <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3">
                   <div className="text-[11px] text-slate-400">
                     Best-Day Concentration
                   </div>
                   <div className="tabular-nums mt-1 text-sm font-semibold text-white">
                     {quant.profitConcentration !== null
                       ? `${Math.round(quant.profitConcentration * 100)}%`
-                      : '—'}
+                      : 'â€”'}
                   </div>
                 </div>
               </div>
 
               {/* Overall DD Limit Meter (R-based) */}
-              <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3 text-xs">
+              <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">
                     Max Drawdown Utilization (R)

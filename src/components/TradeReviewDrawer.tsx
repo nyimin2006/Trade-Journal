@@ -117,7 +117,7 @@ export function TradeReviewDrawer({
         aria-modal="true"
         aria-labelledby="trade-review-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-4xl flex-col border-l border-slate-800 bg-[#0b1120] shadow-2xl outline-none"
+        className="flex h-full w-full max-w-4xl flex-col border-l border-slate-800 bg-[#101013] shadow-2xl outline-none"
       >
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
@@ -160,8 +160,8 @@ export function TradeReviewDrawer({
               disabled={!hasPrev}
               onClick={onPrev}
               aria-label="Previous trade"
-              title="Previous trade (←)"
-              className="rounded-lg border border-slate-700 bg-[#070b14] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+              title="Previous trade (â†)"
+              className="rounded-lg border border-slate-700 bg-[#08080a] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -170,8 +170,8 @@ export function TradeReviewDrawer({
               disabled={!hasNext}
               onClick={onNext}
               aria-label="Next trade"
-              title="Next trade (→)"
-              className="rounded-lg border border-slate-700 bg-[#070b14] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+              title="Next trade (â†’)"
+              className="rounded-lg border border-slate-700 bg-[#08080a] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -181,7 +181,7 @@ export function TradeReviewDrawer({
                 onClose();
                 onDuplicate(trade);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
             >
               <Copy className="h-3.5 w-3.5 text-emerald-400" />
               <span>Duplicate</span>
@@ -216,7 +216,7 @@ export function TradeReviewDrawer({
               Chart Captures ({slides.length})
             </h3>
             {slides.length === 0 ? (
-              <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-[#070b14] text-xs text-slate-500">
+              <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-[#08080a] text-xs text-slate-500">
                 <ImageIcon className="mb-2 h-6 w-6" />
                 <span>No chart screenshots attached to this trade.</span>
               </div>
@@ -237,7 +237,7 @@ export function TradeReviewDrawer({
                         onOpenLightbox(slides, idx);
                       }
                     }}
-                    className="group relative cursor-pointer overflow-hidden rounded-xl border border-slate-800 bg-[#070b14] focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    className="group relative cursor-pointer overflow-hidden rounded-xl border border-slate-800 bg-[#08080a] focus:outline-none focus:ring-2 focus:ring-cyan-500"
                   >
                     {isCloudRef(slide.src) ? (
                       <div className="flex h-44 flex-col items-center justify-center gap-1.5 px-4 text-center text-xs text-slate-400">
@@ -275,7 +275,7 @@ export function TradeReviewDrawer({
 
           {/* Right: Execution Scorecard */}
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-4">
+            <div className="rounded-2xl border border-slate-800 bg-[#08080a] p-4">
               <div className="text-[11px] uppercase tracking-wider text-slate-400">
                 Realized Result
               </div>
@@ -296,24 +296,24 @@ export function TradeReviewDrawer({
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg border border-slate-800 bg-[#0b1120] p-2.5">
+                <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
                   <div className="text-[10px] text-slate-400">Status</div>
                   <div className="mt-0.5 font-semibold text-white">
                     {statusLabel}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-[#0b1120] p-2.5">
+                <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
                   <div className="text-[10px] text-slate-400">Aimed RR</div>
                   <div className="tabular-nums mt-0.5 font-semibold text-white">
                     {trade.aimedRR}R
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-[#0b1120] p-2.5">
+                <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
                   <div className="text-[10px] text-slate-400">
                     Setup &amp; Session
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-200">
-                    {getSetupLabel(trade.setup, settings)} · {trade.session}
+                    {getSetupLabel(trade.setup, settings)} Â· {trade.session}
                   </div>
                 </div>
                 {trade.status === 'Trailing SL' && (
@@ -334,13 +334,13 @@ export function TradeReviewDrawer({
                 )}
                 {(trade.maeR !== undefined || trade.mfeR !== undefined) && (
                   <>
-                    <div className="rounded-lg border border-slate-800 bg-[#0b1120] p-2.5">
+                    <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
                       <div className="text-[10px] text-slate-400">MAE (R)</div>
                       <div className="tabular-nums mt-0.5 font-semibold text-rose-300">
                         {trade.maeR !== undefined ? `${trade.maeR}R` : '-'}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-slate-800 bg-[#0b1120] p-2.5">
+                    <div className="rounded-lg border border-slate-800 bg-[#101013] p-2.5">
                       <div className="text-[10px] text-slate-400">MFE (R)</div>
                       <div className="tabular-nums mt-0.5 font-semibold text-emerald-300">
                         {trade.mfeR !== undefined ? `+${trade.mfeR}R` : '-'}
@@ -385,7 +385,7 @@ export function TradeReviewDrawer({
             </div>
 
             {/* Discipline & Checklist */}
-            <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-4">
+            <div className="rounded-2xl border border-slate-800 bg-[#08080a] p-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-200">
                   Discipline &amp; Checklist
@@ -413,7 +413,7 @@ export function TradeReviewDrawer({
                   {Object.entries(trade.checklist).map(([rule, ok]) => (
                     <div
                       key={rule}
-                      className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#0b1120] px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#101013] px-2.5 py-1.5 text-xs"
                     >
                       <span className="text-slate-300">{rule}</span>
                       <span
@@ -436,7 +436,7 @@ export function TradeReviewDrawer({
             </div>
 
             {/* Tags & Notes */}
-            <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-4">
+            <div className="rounded-2xl border border-slate-800 bg-[#08080a] p-4">
               <h4 className="mb-2 text-xs font-semibold text-slate-200">
                 Tags &amp; Review Notes
               </h4>

@@ -53,7 +53,8 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
           </div>
         </div>
 
-        <ResponsiveContainer width="100%" height={240}>
+        <div role="img" aria-label="Edge Score 5-pillar radar chart">
+          <ResponsiveContainer width="100%" height={240}>
           <RadarChart data={quant.edgePillars}>
             <PolarGrid stroke="#222228" />
             <PolarAngleAxis
@@ -85,6 +86,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             />
           </RadarChart>
         </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Daily Net Cumulative P&L + Relative Drawdown Histogram */}
@@ -123,7 +125,8 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
           </div>
         </div>
 
-        <ResponsiveContainer width="100%" height={155}>
+        <div role="img" aria-label="Cumulative equity curve area chart">
+          <ResponsiveContainer width="100%" height={155}>
           <AreaChart data={quant.dailySeries}>
             <defs>
               <linearGradient id="luxCumGrad" x1="0" y1="0" x2="0" y2="1">
@@ -158,6 +161,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             />
           </AreaChart>
         </ResponsiveContainer>
+        </div>
 
         <div className="mt-2 border-t border-[#1e1e24] pt-2">
           <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -214,7 +218,8 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             {quant.dailySeries.length === 1 ? '' : 's'}
           </span>
         </div>
-        <ResponsiveContainer width="100%" height={245}>
+        <div role="img" aria-label="Daily net R performance bar chart">
+          <ResponsiveContainer width="100%" height={245}>
           <BarChart data={quant.dailySeries}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
             <XAxis dataKey="date" stroke="#686760" fontSize={10} />
@@ -240,6 +245,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       </div>
     </div>
   );

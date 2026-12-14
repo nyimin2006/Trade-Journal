@@ -23,7 +23,8 @@ export function escapeCsvCell(
   opts?: { numeric?: boolean },
 ): string {
   // Strip non-whitespace C0 control characters so parsers cannot strip NUL/control bytes before '='
-  let normalized = stripUnsafeControlChars(value.replace(/\r\n|\r|\n/g, ' '));
+  const raw = String(value ?? '');
+  let normalized = stripUnsafeControlChars(raw.replace(/\r\n|\r|\n/g, ' '));
   const isStrictNumeric =
     opts?.numeric && (normalized === '' || /^[+-]?\d+(?:\.\d+)?$/.test(normalized));
   if (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getLocalScopeEpoch } from '../lib/cloudSync';
 import { AlertTriangle, CheckCircle2, FileJson, Upload, X } from 'lucide-react';
 import type { OperatingMode, UserSettings } from '../types/trade';
@@ -47,7 +47,11 @@ export function ImportModal({
   const fileReadSeqRef = useRef(0);
   const previewSeqRef = useRef(0);
   const mountedRef = useRef(true);
-  useDialogFocus(dialogRef, true);
+  useDialogFocus(dialogRef, true, {
+    onEscape: () => {
+      if (!isImporting) onClose();
+    },
+  });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -99,17 +103,6 @@ export function ImportModal({
         }
       });
   }, [parsedBackup, activeMode, activeAccountId]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (!isTopmostDialog(dialogRef.current)) return;
-      if ((e.target as HTMLElement | null)?.tagName === 'SELECT') return;
-      if (!isImporting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isImporting, onClose]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -288,10 +281,17 @@ export function ImportModal({
           )}
 
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-300">
+            <div
+              id="import-mode-label"
+              className="block text-xs font-medium text-slate-300"
+            >
               Import Mode
-            </label>
-            <div className="grid grid-cols-2 gap-2">
+            </div>
+            <div
+              role="group"
+              aria-labelledby="import-mode-label"
+              className="grid grid-cols-2 gap-2"
+            >
               <button
                 type="button"
                 disabled={isImporting}

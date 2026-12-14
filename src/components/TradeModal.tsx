@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import { ConfirmDialog } from './ConfirmDialog';
 import { normalizeRiskPct } from '../utils/quantMath';
 import {
   clampText,
@@ -239,6 +240,7 @@ export function TradeModal({
       : ([...EMPTY_M1_CHARTS] as M1ChartsTuple),
   );
   const [notes, setNotes] = useState<string>(initialTrade?.notes ?? '');
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [marketCondition] = useState<MarketCondition | ''>(
     initialTrade?.marketCondition ?? '',
   );
@@ -576,7 +578,8 @@ export function TradeModal({
 
   const handleRequestClose = () => {
     if (saving) return;
-    if (hasUnsavedChanges && !window.confirm('Discard unsaved trade changes?')) {
+    if (hasUnsavedChanges) {
+      setDiscardConfirmOpen(true);
       return;
     }
     onClose();
@@ -595,10 +598,8 @@ export function TradeModal({
       }
       e.stopPropagation();
       if (saving) return;
-      if (
-        hasUnsavedChanges &&
-        !window.confirm('Discard unsaved trade changes?')
-      ) {
+      if (hasUnsavedChanges) {
+        setDiscardConfirmOpen(true);
         return;
       }
       onClose();
@@ -762,7 +763,7 @@ export function TradeModal({
         className={`group relative flex flex-col rounded-xl border p-2.5 transition ${
           isFocused
             ? 'border-cyan-500 bg-cyan-500/5 ring-1 ring-cyan-500/40'
-            : 'border-slate-800 bg-[#070b14] hover:border-slate-700'
+            : 'border-slate-800 bg-[#08080a] hover:border-slate-700'
         }`}
       >
         <div className="mb-2 flex items-center justify-between gap-1.5">
@@ -1017,7 +1018,7 @@ export function TradeModal({
         aria-modal="true"
         aria-labelledby="trade-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1120] shadow-2xl outline-none"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#101013] shadow-2xl outline-none"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
@@ -1053,7 +1054,7 @@ export function TradeModal({
                 required
                 value={dateTime}
                 onChange={(e) => setDateTime(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white outline-none focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-xs text-white outline-none focus:border-cyan-500"
               />
             </div>
 
@@ -1069,7 +1070,7 @@ export function TradeModal({
                 value={pair}
                 onChange={(e) => setPair(e.target.value)}
                 placeholder="e.g. XAUUSD"
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs font-semibold uppercase text-white outline-none focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-xs font-semibold uppercase text-white outline-none focus:border-cyan-500"
               />
               <datalist id="pair-suggestions">
                 {DEFAULT_PAIRS.map((p) => (
@@ -1082,7 +1083,7 @@ export function TradeModal({
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Direction
               </label>
-              <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-700 bg-[#070b14] p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1">
                 {(['Long', 'Short'] as const).map((dir) => (
                   <button
                     key={dir}
@@ -1106,7 +1107,7 @@ export function TradeModal({
               <span className="mb-1.5 block text-xs font-medium text-slate-300">
                 Session
               </span>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#070b14] p-1">
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#08080a] p-1">
                 {(session === 'Asia' || session === 'Sydney'
                   ? (['London', 'NY', session] as const)
                   : (['London', 'NY'] as const)
@@ -1138,7 +1139,7 @@ export function TradeModal({
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Setup Type
               </label>
-              <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700 bg-[#070b14] p-1">
+              <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1">
                 {(['Setup 1', 'Setup 2', 'Setup 3'] as const).map((st) => {
                   const label = getSetupLabel(st, settings);
                   return (
@@ -1162,7 +1163,7 @@ export function TradeModal({
           </div>
 
           {/* Mode & Account Context Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#222228] bg-[#070b14] px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#222228] bg-[#08080a] px-3.5 py-2 text-xs">
             <div className="flex items-center gap-2">
               <span
                 className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
@@ -1180,7 +1181,7 @@ export function TradeModal({
             <span className="text-[11px] text-slate-400">
               Fixed Rule:{' '}
               <strong className="text-slate-200">
-                SL -1R · BE 0R · TP +{partialTriggerR}R
+                SL -1R Â· BE 0R Â· TP +{partialTriggerR}R
               </strong>
             </span>
           </div>
@@ -1201,7 +1202,7 @@ export function TradeModal({
                     required
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs font-medium text-white outline-none focus:border-cyan-500"
+                    className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-xs font-medium text-white outline-none focus:border-cyan-500"
                   >
                     {selectableAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -1218,7 +1219,7 @@ export function TradeModal({
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Execution Grade (Optional)
               </label>
-              <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-700 bg-[#070b14] p-1 sm:max-w-xs">
+              <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1 sm:max-w-xs">
                 {TRADE_GRADES.map((g) => (
                   <button
                     key={g}
@@ -1364,7 +1365,7 @@ export function TradeModal({
 
           {/* Pre-Trade Rule Checklist */}
           {settings.checklistRules.length > 0 && (
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3.5">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-300">
                   Pre-Trade Rule Checklist
@@ -1402,7 +1403,7 @@ export function TradeModal({
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
                         checked
                           ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                          : 'border-slate-700 bg-[#0b1120] text-slate-400 hover:text-slate-200'
+                          : 'border-slate-700 bg-[#101013] text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {checked ? (
@@ -1584,7 +1585,7 @@ export function TradeModal({
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                       active
                         ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
-                        : 'border-slate-700 bg-[#070b14] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        : 'border-slate-700 bg-[#08080a] text-slate-400 hover:border-slate-600 hover:text-slate-200'
                     }`}
                   >
                     {tag}
@@ -1614,7 +1615,7 @@ export function TradeModal({
                     }
                   }}
                   placeholder="+ Custom tag..."
-                  className="w-28 rounded-lg border border-slate-700 bg-[#070b14] px-2 py-1 text-[11px] text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                  className="w-28 rounded-lg border border-slate-700 bg-[#08080a] px-2 py-1 text-[11px] text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
                 />
                 {customTagInput.trim() && (
                   <button
@@ -1651,7 +1652,7 @@ export function TradeModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Document entry trigger, emotions, mistakes, or runner management..."
-              className="w-full rounded-xl border border-slate-700 bg-[#070b14] p-3 text-xs text-slate-100 placeholder:text-slate-600 outline-none focus:border-cyan-500"
+              className="w-full rounded-xl border border-slate-700 bg-[#08080a] p-3 text-xs text-slate-100 placeholder:text-slate-600 outline-none focus:border-cyan-500"
             />
           </div>
 
@@ -1732,6 +1733,20 @@ export function TradeModal({
           </div>
         </form>
       </div>
+      {discardConfirmOpen && (
+        <ConfirmDialog
+          title="Discard Unsaved Changes?"
+          message="You have unsaved edits on this trade. Closing now will discard them."
+          confirmLabel="Discard"
+          cancelLabel="Keep Editing"
+          tone="danger"
+          onCancel={() => setDiscardConfirmOpen(false)}
+          onConfirm={() => {
+            setDiscardConfirmOpen(false);
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 }

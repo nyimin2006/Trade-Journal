@@ -148,7 +148,7 @@ function DarkChartTooltip({
           : '';
 
   return (
-    <div className="rounded-xl border border-slate-700/90 bg-[#0b1120]/95 px-3 py-2.5 text-xs shadow-2xl backdrop-blur-md">
+    <div className="rounded-xl border border-slate-700/90 bg-[#101013]/95 px-3 py-2.5 text-xs shadow-2xl backdrop-blur-md">
       {headerText && (
         <div className="mb-1.5 border-b border-slate-800 pb-1 font-semibold text-white">
           {headerText}
@@ -728,9 +728,9 @@ export function AnalyticsTab({
               expectancy: accQuant.meanR,
               profitFactor:
                 accQuant.profitFactor === null
-                  ? '—'
+                  ? 'â€”'
                   : accQuant.profitFactor === Infinity
-                    ? '∞'
+                    ? 'âˆž'
                     : accQuant.profitFactor.toFixed(2),
               totalGrowthR: accQuant.totalGrowthR,
               maxDrawdownR: accQuant.maxDrawdownR,
@@ -856,7 +856,7 @@ export function AnalyticsTab({
             ? `Top pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; weakest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`
             : 'Log trades across pairs to compare pair performance.',
           analytics.directionData.length > 0
-            ? `Direction breakdown: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' · ')}.`
+            ? `Direction breakdown: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' Â· ')}.`
             : 'No Long/Short direction tags logged yet.',
         ];
   const monthlyDomains = getAlignedPnlDomains(
@@ -1138,7 +1138,7 @@ export function AnalyticsTab({
                     ? 'Cumulative Return Curve (R)'
                     : `Theoretical Compounding Curve (${settings.riskPercentPerTrade}% / trade)`}
                 </h3>
-                <div className="inline-flex rounded-lg border border-slate-800 bg-[#070b14] p-0.5 text-[11px]">
+                <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
                   <button
                     type="button"
                     aria-pressed={equityMode === 'fixed'}
@@ -1775,7 +1775,7 @@ export function AnalyticsTab({
           </div>
 
           {/* Mistake & Psychology Tags Impact */}
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg lg:col-span-2">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg lg:col-span-2">
             <h3 className="mb-4 text-sm font-semibold text-white">
               Mistake &amp; Psychology Tags Impact (R)
             </h3>
@@ -1810,9 +1810,9 @@ export function AnalyticsTab({
           </div>
 
           {/* Market Context Breakdown */}
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1120] p-5 shadow-lg lg:col-span-2">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg lg:col-span-2">
             <h3 className="mb-3 text-sm font-semibold text-white">
-              Market Context Performance Breakdown (Condition · Bias · Liquidity · Structure · News)
+              Market Context Performance Breakdown (Condition Â· Bias Â· Liquidity Â· Structure Â· News)
             </h3>
             {analytics.contextData.length === 0 ? (
               <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-800 text-xs text-slate-400">

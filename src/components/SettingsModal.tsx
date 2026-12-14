@@ -179,7 +179,7 @@ export function SettingsModal({
         aria-modal="true"
         aria-labelledby="settings-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#0b1120] p-6 shadow-2xl outline-none"
+        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 id="settings-modal-title" className="text-lg font-semibold text-white">
@@ -198,7 +198,7 @@ export function SettingsModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Appearance & Desk Branding */}
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-200">
               <Palette className="h-4 w-4 text-sky-400" />
               <span>Desk Branding &amp; Theme</span>
@@ -217,7 +217,7 @@ export function SettingsModal({
                   maxLength={DB_MAX_BRAND_NAME_LEN}
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
+                  className="w-full rounded-lg border border-slate-700 bg-[#101013] px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
@@ -233,14 +233,14 @@ export function SettingsModal({
                   maxLength={DB_MAX_BRAND_SUBTITLE_LEN}
                   value={brandSubtitle}
                   onChange={(e) => setBrandSubtitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
+                  className="w-full rounded-lg border border-slate-700 bg-[#101013] px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-300">
                   Color Theme
                 </label>
-                <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-700 bg-[#0b1120] p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-700 bg-[#101013] p-1">
                   {(
                     [
                       { id: 'obsidian', label: 'Obsidian' },
@@ -278,7 +278,7 @@ export function SettingsModal({
                 value={setup1Name}
                 onChange={(e) => setSetup1Name(e.target.value)}
                 placeholder="Classical"
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
               />
             </div>
 
@@ -292,7 +292,7 @@ export function SettingsModal({
                 value={setup2Name}
                 onChange={(e) => setSetup2Name(e.target.value)}
                 placeholder="Bias Manipulation"
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
               />
             </div>
 
@@ -306,7 +306,7 @@ export function SettingsModal({
                 value={setup3Name}
                 onChange={(e) => setSetup3Name(e.target.value)}
                 placeholder="Sniper Entry"
-                className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
               />
             </div>
           </div>
@@ -319,7 +319,7 @@ export function SettingsModal({
                 <span>Fixed 3R Exit Rule &amp; Theoretical % Simulation</span>
               </div>
               <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                SL (-1R) · BE (0R) · TP (+{partialTriggerRStr || '3'}R)
+                SL (-1R) Â· BE (0R) Â· TP (+{partialTriggerRStr || '3'}R)
               </span>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -386,7 +386,7 @@ export function SettingsModal({
           </div>
 
           {/* R-Based Risk Guardrails */}
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-4">
             <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-slate-200">
               <ShieldAlert className="h-4 w-4 text-amber-400" />
               <span>Risk Guardrails (R-Based, Unfiltered Scope)</span>
@@ -403,7 +403,7 @@ export function SettingsModal({
                   max="999999.99"
                   value={maxDailyLossRStr}
                   onChange={(e) => setMaxDailyLossRStr(e.target.value)}
-                  className="tabular-nums w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                  className="tabular-nums w-full rounded-lg border border-slate-700 bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
@@ -417,7 +417,7 @@ export function SettingsModal({
                   max="999999.99"
                   value={maxOverallDdRStr}
                   onChange={(e) => setMaxOverallDdRStr(e.target.value)}
-                  className="tabular-nums w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                  className="tabular-nums w-full rounded-lg border border-slate-700 bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
@@ -431,7 +431,7 @@ export function SettingsModal({
                   max="2147483647"
                   value={maxTradesStr}
                   onChange={(e) => setMaxTradesStr(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                  className="w-full rounded-lg border border-slate-700 bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -441,7 +441,7 @@ export function SettingsModal({
           </div>
 
           {/* Pre-Trade Checklist Rules */}
-          <div className="rounded-xl border border-slate-800 bg-[#070b14] p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#08080a] p-4">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-200">
               <CheckSquare className="h-4 w-4 text-emerald-400" />
               <span>Pre-Trade Checklist Rules</span>
@@ -483,7 +483,7 @@ export function SettingsModal({
                   }
                 }}
                 placeholder="Add checklist rule (e.g. FVG Retest)..."
-                className="flex-1 rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                className="flex-1 rounded-lg border border-slate-700 bg-[#101013] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
               />
               <button
                 type="button"
@@ -498,7 +498,7 @@ export function SettingsModal({
 
           {/* Sample Data + Backup Reminder */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#070b14] p-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#08080a] p-4">
               <div className="flex items-start gap-2.5">
                 <Database className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
                 <div>
@@ -565,7 +565,7 @@ export function SettingsModal({
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#070b14] p-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#08080a] p-4">
               <div className="flex items-start gap-2.5">
                 <HardDriveDownload className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
                 <div>

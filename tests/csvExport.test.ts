@@ -74,5 +74,6 @@ describe('csvExport security & completeness', () => {
     expect(escapeCsvCell('\x00=CMD("calc")')).toBe(`"'=CMD(""calc"")"`);
     expect(escapeCsvCell('\x07+1+1', { numeric: true })).toBe("'+1+1");
     expect(escapeCsvCell('-2.5', { numeric: true })).toBe('-2.5');
+    expect(escapeCsvCell(undefined as unknown as string)).toBe('');
   });
 });

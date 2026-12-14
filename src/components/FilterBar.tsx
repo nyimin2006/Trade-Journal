@@ -126,6 +126,8 @@ export function FilterBar({
           <option value="All">All Sessions</option>
           <option value="London">London</option>
           <option value="NY">NY</option>
+          <option value="Asia">Asia</option>
+          <option value="Sydney">Sydney</option>
         </select>
 
         <select

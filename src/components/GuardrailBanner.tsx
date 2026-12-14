@@ -68,7 +68,7 @@ export function GuardrailBanner({
       ? 'border-rose-500/50 bg-rose-500/10 text-rose-200'
       : warning
         ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-        : 'border-slate-800 bg-[#0b1120] text-slate-300';
+        : 'border-slate-800 bg-[#101013] text-slate-300';
 
     const barTone = breached
       ? 'bg-rose-500'
@@ -113,7 +113,7 @@ export function GuardrailBanner({
   };
 
   return (
-    <div className="no-print border-b border-slate-800/70 bg-[#070b14]/90">
+    <div className="no-print border-b border-slate-800/70 bg-[#08080a]/90">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-2 sm:px-6">
         <span className="max-w-[240px] truncate rounded-md border border-[#222228] bg-[#101013] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           Guardrails ({scopeLabel})
@@ -124,7 +124,7 @@ export function GuardrailBanner({
             className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300"
           >
             <Lock className="h-3 w-3" aria-hidden="true" />
-            <span>Locked · New entries blocked</span>
+            <span>Locked Â· New entries blocked</span>
           </span>
         )}
         {renderMeter(

@@ -18,6 +18,12 @@ import {
   round2,
 } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
+import {
+  computeBreakevenWinRate,
+  computeNonBeWinRate,
+  formatSignedPct,
+  formatSignedR,
+} from '../utils/formatters';
 
 interface SummaryTabProps {
   trades: Trade[];
@@ -37,16 +43,6 @@ const WEEKDAY_NAMES = [
 ] as const;
 
 const SETUPS: readonly SetupType[] = ['Setup 1', 'Setup 2', 'Setup 3'];
-
-function formatSignedR(val: number): string {
-  const n = Math.abs(val) < 1e-9 ? 0 : val;
-  return `${n > 0 ? '+' : ''}${n.toFixed(2)}R`;
-}
-
-function formatSignedPct(val: number): string {
-  const n = Math.abs(val) < 1e-9 ? 0 : val;
-  return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
-}
 
 interface BucketSummary {
   name: string;
@@ -101,10 +97,8 @@ export function SummaryTab({
     const beCount = quant.beCount;
     const slCount = quant.lossCount;
 
-    const nonBeCount = quant.winCount + quant.lossCount;
-    const nonBeWinRate =
-      nonBeCount > 0 ? (quant.winCount / nonBeCount) * 100 : 0;
-    const breakevenWinRate = (1 / (1 + triggerR)) * 100;
+    const nonBeWinRate = computeNonBeWinRate(quant.winCount, quant.lossCount);
+    const breakevenWinRate = computeBreakevenWinRate(triggerR);
     const breakevenMarginPct = Number(
       (nonBeWinRate - breakevenWinRate).toFixed(1),
     );

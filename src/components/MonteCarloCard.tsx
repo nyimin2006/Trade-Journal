@@ -66,7 +66,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
             aria-label="Simulation Horizon"
             value={horizon}
             onChange={(e) => setHorizon(Number(e.target.value) as 25 | 50 | 100)}
-            className="rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-1 text-xs text-slate-200 outline-none"
+            className="rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs text-slate-200 outline-none"
           >
             <option value={25}>Next 25 Trades</option>
             <option value={50}>Next 50 Trades</option>
@@ -80,7 +80,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               onChange={(e) =>
                 setDdLimitR(Number(e.target.value) as 3 | 5 | 8 | 10)
               }
-              className="rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-1 text-xs text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               <option value={3}>DD Limit: 3R</option>
               <option value={5}>DD Limit: 5R</option>
@@ -94,7 +94,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               onChange={(e) =>
                 setDdLimitPct(Number(e.target.value) as 5 | 8 | 10)
               }
-              className="rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-1 text-xs text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               <option value={5}>DD Limit: 5%</option>
               <option value={8}>DD Limit: 8%</option>
@@ -102,7 +102,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
             </select>
           )}
 
-          <div className="inline-flex rounded-lg border border-slate-800 bg-[#070b14] p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
             <button
               type="button"
               aria-pressed={mode === 'fixed'}
@@ -132,7 +132,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
           <button
             type="button"
             onClick={() => setSeed((s) => s + 17)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-1 text-xs font-medium text-cyan-300 transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs font-medium text-cyan-300 transition hover:bg-slate-800"
           >
             <RefreshCw className="h-3 w-3" />
             <span>Re-run</span>
@@ -141,14 +141,14 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
       </div>
 
       {/* Methodology & Sample Size Disclaimer */}
-      <div className="mb-4 flex items-start gap-2 rounded-xl border border-slate-800 bg-[#070b14] px-3.5 py-2 text-[11px] text-slate-400">
+      <div className="mb-4 flex items-start gap-2 rounded-xl border border-slate-800 bg-[#08080a] px-3.5 py-2 text-[11px] text-slate-400">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
         <span>
           Random resampling with replacement assumes trades are IID (ignoring serial tilt or changing market regimes) and is{' '}
           <strong className="text-slate-200">not a prediction</strong>.{' '}
           {closedTrades.length < 30 && closedTrades.length >= 5 && (
             <span className="text-amber-300">
-              Low sample size ({closedTrades.length} trades — 30+ recommended for stable percentiles).
+              Low sample size ({closedTrades.length} trades â€” 30+ recommended for stable percentiles).
             </span>
           )}
         </span>
@@ -161,7 +161,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3 text-xs">
               <div className="text-[11px] text-slate-400">
                 Median Outcome ({horizon}t)
               </div>
@@ -179,13 +179,13 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               <div className="tabular-nums text-[10px] text-slate-400">
                 P10: {sim.p10EndValue > 0 ? '+' : ''}
                 {sim.p10EndValue}
-                {sim.unit} · P90: {sim.p90EndValue > 0 ? '+' : ''}
+                {sim.unit} Â· P90: {sim.p90EndValue > 0 ? '+' : ''}
                 {sim.p90EndValue}
                 {sim.unit}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3 text-xs">
               <div className="text-[11px] text-slate-400">
                 Probability &gt; 0{sim.unit}
               </div>
@@ -197,7 +197,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3 text-xs">
               <div className="text-[11px] text-slate-400">
                 Median Max DD
               </div>
@@ -217,7 +217,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#070b14] p-3 text-xs">
+            <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3 text-xs">
               <div className="text-[11px] text-slate-400">
                 Prob. Breaching{' '}
                 {mode === 'fixed' ? `${ddLimitR}R` : `${ddLimitPct}%`} DD

@@ -27,6 +27,11 @@ import {
 } from './lib/dbLimits';
 import { hydrateTradesForBackup } from './lib/backupHydration';
 import { resolveAttachmentSource } from './lib/r2Media';
+import {
+  INITIAL_FILTERS,
+  applyDatePresetFilter,
+  applySecondaryFilters,
+} from './utils/tradeFilters';
 import { nextMonotonicIsoTimestamp } from './lib/syncHelpers';
 import { useCloudSync } from './hooks/useCloudSync';
 import {
@@ -53,7 +58,7 @@ import {
   sanitizeUserSettings,
   saveSettings,
 } from './utils/settings';
-import { compareDateTimeStrings, extractDateKey } from './utils/quantMath';
+import { compareDateTimeStrings } from './utils/quantMath';
 import { exportTradesToJson } from './utils/jsonBackup';
 import { exportTradesToCsv } from './utils/csvExport';
 import {
@@ -189,110 +194,11 @@ const cloudMigrationLazy = createRetryableLazy(() =>
 );
 const CloudMigrationModal = cloudMigrationLazy.Component;
 
-const INITIAL_FILTERS: GlobalFilters = {
-  pair: 'All',
-  direction: 'All',
-  session: 'All',
-  setup: 'All',
-  grade: 'All',
-  status: 'All',
-  reached3R: 'All',
-  followedRules: 'All',
-  marketCondition: 'All',
-  htfBias: 'All',
-  tag: 'All',
-  datePreset: 'All',
-  dateFrom: '',
-  dateTo: '',
-};
-
 const M1_SLOTS: AttachmentSlot[] = ['m1_0', 'm1_1', 'm1_2', 'm1_3', 'm1_4'];
 const EMPTY_TRADES: Trade[] = [];
 const EMPTY_NOTES: (DailyNote & { key: string })[] = [];
 const EMPTY_ACCOUNTS: TradingAccount[] = [];
 const EMPTY_ATTACHMENTS: TradeAttachment[] = [];
-
-function toLocalDateStr(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function applySecondaryFilters(
-  list: Trade[],
-  filters: GlobalFilters,
-): Trade[] {
-  return list.filter((t) => {
-    if (filters.pair !== 'All' && t.pair !== filters.pair) return false;
-    if (filters.direction !== 'All' && t.direction !== filters.direction)
-      return false;
-    if (filters.session !== 'All' && t.session !== filters.session)
-      return false;
-    if (filters.setup !== 'All' && t.setup !== filters.setup) return false;
-    if (filters.grade !== 'All' && t.grade !== filters.grade) return false;
-    if (filters.status === '3R + Trailing SL') {
-      if (!(t.status === 'Trailing SL' && t.reached3R)) return false;
-    } else if (filters.status !== 'All' && t.status !== filters.status) {
-      return false;
-    }
-    if (filters.reached3R === 'Yes' && !t.reached3R) return false;
-    if (filters.reached3R === 'No' && t.reached3R) return false;
-    if (filters.followedRules === 'Yes' && !t.followedRules) return false;
-    if (filters.followedRules === 'No' && t.followedRules) return false;
-    if (
-      filters.marketCondition !== 'All' &&
-      t.marketCondition !== filters.marketCondition
-    )
-      return false;
-    if (filters.htfBias !== 'All' && t.htfBias !== filters.htfBias)
-      return false;
-    if (filters.tag !== 'All' && !(t.tags ?? []).includes(filters.tag))
-      return false;
-    return true;
-  });
-}
-
-function applyDatePresetFilter(
-  list: Trade[],
-  filters: GlobalFilters,
-): Trade[] {
-  if (filters.datePreset === 'All') return list;
-
-  const now = new Date();
-  const todayStr = toLocalDateStr(now);
-
-  let presetStart = '';
-  if (filters.datePreset === '7D') {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 6);
-    presetStart = toLocalDateStr(d);
-  } else if (filters.datePreset === '30D') {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 29);
-    presetStart = toLocalDateStr(d);
-  } else if (filters.datePreset === '90D') {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 89);
-    presetStart = toLocalDateStr(d);
-  } else if (filters.datePreset === 'This Month') {
-    presetStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-  } else if (filters.datePreset === 'This Year') {
-    presetStart = `${now.getFullYear()}-01-01`;
-  }
-
-  return list.filter((t) => {
-    const tradeDay = extractDateKey(t.dateTime) || t.dateTime.slice(0, 10);
-    if (filters.datePreset === 'Custom') {
-      if (filters.dateFrom && tradeDay < filters.dateFrom) return false;
-      if (filters.dateTo && tradeDay > filters.dateTo) return false;
-      return true;
-    }
-    if (presetStart && tradeDay < presetStart) return false;
-    if (tradeDay > todayStr) return false;
-    return true;
-  });
-}
 
 export function App() {
   const rawTrades = useLiveQuery(() => db.trades.toArray()) ?? EMPTY_TRADES;
@@ -2986,56 +2892,59 @@ export function App() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
       >
         {activeTab === 'dashboard' && (
-          <DashboardTab
-            trades={filteredTrades}
-            calendarTrades={
-              filters.datePreset === 'This Month' ? reportTrades : filteredTrades
-            }
-            dailyNotes={modeScopedDailyNotes}
-            settings={settings}
-            activeMode={settings.activeMode}
-            scopeLabel={scopeLabel}
-            calendarScopeKey={`${settings.activeMode}:${settings.activeAccountId ?? ''}`}
-            activeLiveAccountCount={accounts.filter((a) => !a.isArchived).length}
-            isCombinedLiveView={isCombinedLiveView}
-            accounts={accounts}
-            accountNameById={accountNameById}
-            onLogTrade={handleOpenNewTrade}
-            onOpenAccountManager={handleOpenAccountManager}
-            onLoadSampleData={async () => {
-              try {
-                await handleLoadSampleData();
-              } catch (err) {
-                showToast(
-                  err instanceof Error
-                    ? err.message
-                    : 'Failed to load sample dataset.',
-                );
+          <ErrorBoundary fallbackTitle="Dashboard failed to render">
+            <DashboardTab
+              trades={filteredTrades}
+              calendarTrades={
+                filters.datePreset === 'This Month' ? reportTrades : filteredTrades
               }
-            }}
-            onOpenImport={handleOpenImport}
-            onInspectTrade={(trade) => {
-              if (trade.id !== undefined) {
-                setDrawerOrderIds(null);
-                setInspectedTradeId(trade.id);
-              } else {
-                setEditingTrade(trade);
-                setTradeModalOpen(true);
-              }
-            }}
-            onViewAllTrades={() => setActiveTab('database')}
-            onSaveNote={handleSaveDailyNote}
-            onDeleteNote={handleDeleteDailyNote}
-            onSelectDay={handleSelectCalendarDay}
-          />
+              dailyNotes={modeScopedDailyNotes}
+              settings={settings}
+              activeMode={settings.activeMode}
+              scopeLabel={scopeLabel}
+              calendarScopeKey={`${settings.activeMode}:${settings.activeAccountId ?? ''}`}
+              activeLiveAccountCount={accounts.filter((a) => !a.isArchived).length}
+              isCombinedLiveView={isCombinedLiveView}
+              accounts={accounts}
+              accountNameById={accountNameById}
+              onLogTrade={handleOpenNewTrade}
+              onOpenAccountManager={handleOpenAccountManager}
+              onLoadSampleData={async () => {
+                try {
+                  await handleLoadSampleData();
+                } catch (err) {
+                  showToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Failed to load sample dataset.',
+                  );
+                }
+              }}
+              onOpenImport={handleOpenImport}
+              onInspectTrade={(trade) => {
+                if (trade.id !== undefined) {
+                  setDrawerOrderIds(null);
+                  setInspectedTradeId(trade.id);
+                } else {
+                  setEditingTrade(trade);
+                  setTradeModalOpen(true);
+                }
+              }}
+              onViewAllTrades={() => setActiveTab('database')}
+              onSaveNote={handleSaveDailyNote}
+              onDeleteNote={handleDeleteDailyNote}
+              onSelectDay={handleSelectCalendarDay}
+            />
+          </ErrorBoundary>
         )}
 
         {activeTab === 'database' && (
           <ErrorBoundary onReset={tradeDatabaseLazy.reset}>
             <Suspense
               fallback={
-                <div className="rounded-2xl border border-slate-800 bg-[#0b1120] p-8 text-center text-xs text-slate-400">
-                  Loading trade database...
+                <div className="space-y-3 rounded-xl border border-[#222228] bg-[#101013] p-6 animate-pulse">
+                  <div className="h-6 w-48 rounded bg-[#18181b]" />
+                  <div className="h-64 w-full rounded-lg bg-[#08080a]" />
                 </div>
               }
             >
@@ -3112,8 +3021,9 @@ export function App() {
           <ErrorBoundary onReset={analyticsLazy.reset}>
             <Suspense
               fallback={
-                <div className="rounded-2xl border border-slate-800 bg-[#0b1120] p-8 text-center text-xs text-slate-400">
-                  Loading analytics...
+                <div className="space-y-3 rounded-xl border border-[#222228] bg-[#101013] p-6 animate-pulse">
+                  <div className="h-6 w-48 rounded bg-[#18181b]" />
+                  <div className="h-64 w-full rounded-lg bg-[#08080a]" />
                 </div>
               }
             >
@@ -3135,8 +3045,9 @@ export function App() {
           <ErrorBoundary onReset={playbookLazy.reset}>
             <Suspense
               fallback={
-                <div className="rounded-2xl border border-slate-800 bg-[#0b1120] p-8 text-center text-xs text-slate-400">
-                  Loading playbook...
+                <div className="space-y-3 rounded-xl border border-[#222228] bg-[#101013] p-6 animate-pulse">
+                  <div className="h-6 w-48 rounded bg-[#18181b]" />
+                  <div className="h-48 w-full rounded-lg bg-[#08080a]" />
                 </div>
               }
             >
@@ -3153,8 +3064,9 @@ export function App() {
           <ErrorBoundary onReset={summaryLazy.reset}>
             <Suspense
               fallback={
-                <div className="rounded-xl border border-[#222228] bg-[#101013] p-8 text-center text-xs text-slate-400">
-                  Loading summary...
+                <div className="space-y-3 rounded-xl border border-[#222228] bg-[#101013] p-6 animate-pulse">
+                  <div className="h-6 w-48 rounded bg-[#18181b]" />
+                  <div className="h-48 w-full rounded-lg bg-[#08080a]" />
                 </div>
               }
             >
