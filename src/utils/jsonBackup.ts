@@ -177,11 +177,7 @@ function sanitizeAccountsWithRemap(raw: unknown): {
   return { accounts: list, idRemap };
 }
 
-export function sanitizeImportedAccounts(raw: unknown): TradingAccount[] {
-  return sanitizeAccountsWithRemap(raw).accounts;
-}
-
-export function sanitizeImportedTrades(
+function sanitizeImportedTrades(
   rawData: unknown,
   accountIdRemap?: ReadonlyMap<string, string>,
 ): Trade[] {

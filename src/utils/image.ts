@@ -89,7 +89,7 @@ export function compressImageToBase64Jpeg(file: Blob): Promise<string> {
           return;
         }
 
-        ctx.fillStyle = '#070b14';
+        ctx.fillStyle = '#08080a';
         ctx.fillRect(0, 0, targetWidth, targetHeight);
         ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 

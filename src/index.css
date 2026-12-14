@@ -78,43 +78,7 @@
     0 1px 2px rgb(0 0 0 / 0.3);
 }
 
-/* Default LuxAlgo Carbon Obsidian remap for existing surfaces (skip inputs for shadows) */
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\],
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/80,
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/70,
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/60 {
-  background-color: #08080a;
-}
-
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/90 {
-  background-color: rgba(8, 8, 10, 0.9);
-}
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/40 {
-  background-color: rgba(8, 8, 10, 0.4);
-}
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#070b14\]\/30 {
-  background-color: rgba(8, 8, 10, 0.3);
-}
-
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#0b1120\] {
-  background-color: #101013;
-}
-html:not([data-theme='light']):not([data-theme='midnight']) div.bg-\[\#0b1120\],
-html:not([data-theme='light']):not([data-theme='midnight']) section.bg-\[\#0b1120\] {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.04),
-    0 1px 2px rgb(0 0 0 / 0.25);
-}
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#0b1120\]\/95 {
-  background-color: rgba(16, 16, 19, 0.95);
-}
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#0b1120\]\/90 {
-  background-color: rgba(16, 16, 19, 0.9);
-}
-html:not([data-theme='light']):not([data-theme='midnight']) .bg-\[\#0b1120\]\/60 {
-  background-color: rgba(16, 16, 19, 0.6);
-}
-
+/* Default LuxAlgo Carbon Obsidian border overrides */
 html:not([data-theme='light']):not([data-theme='midnight']) .border-slate-800,
 html:not([data-theme='light']):not([data-theme='midnight']) .border-slate-800\/90,
 html:not([data-theme='light']):not([data-theme='midnight']) .border-slate-800\/80,
@@ -136,11 +100,7 @@ html[data-theme='midnight'] .bg-\[\#08080a\]\/90,
 html[data-theme='midnight'] .bg-\[\#08080a\]\/80,
 html[data-theme='midnight'] .bg-\[\#08080a\]\/70,
 html[data-theme='midnight'] .bg-\[\#08080a\]\/40,
-html[data-theme='midnight'] .bg-\[\#08080a\]\/35,
-html[data-theme='midnight'] .bg-\[\#070b14\],
-html[data-theme='midnight'] .bg-\[\#070b14\]\/90,
-html[data-theme='midnight'] .bg-\[\#070b14\]\/80,
-html[data-theme='midnight'] .bg-\[\#070b14\]\/70 {
+html[data-theme='midnight'] .bg-\[\#08080a\]\/35 {
   background-color: #0f172a;
 }
 html[data-theme='midnight'] .bg-\[\#08080a\]\/95 {
@@ -148,11 +108,7 @@ html[data-theme='midnight'] .bg-\[\#08080a\]\/95 {
 }
 html[data-theme='midnight'] .bg-\[\#101013\],
 html[data-theme='midnight'] .bg-\[\#101013\]\/95,
-html[data-theme='midnight'] .bg-\[\#101013\]\/60,
-html[data-theme='midnight'] .bg-\[\#0b1120\],
-html[data-theme='midnight'] .bg-\[\#0b1120\]\/95,
-html[data-theme='midnight'] .bg-\[\#0b1120\]\/90,
-html[data-theme='midnight'] .bg-\[\#0b1120\]\/60 {
+html[data-theme='midnight'] .bg-\[\#101013\]\/60 {
   background-color: #162033;
 }
 
@@ -172,24 +128,12 @@ html[data-theme='light'] .bg-\[\#08080a\]\/90,
 html[data-theme='light'] .bg-\[\#08080a\]\/80,
 html[data-theme='light'] .bg-\[\#08080a\]\/70,
 html[data-theme='light'] .bg-\[\#08080a\]\/40,
-html[data-theme='light'] .bg-\[\#08080a\]\/35,
-html[data-theme='light'] .bg-\[\#070b14\],
-html[data-theme='light'] .bg-\[\#070b14\]\/90,
-html[data-theme='light'] .bg-\[\#070b14\]\/80,
-html[data-theme='light'] .bg-\[\#070b14\]\/70,
-html[data-theme='light'] .bg-\[\#070b14\]\/60,
-html[data-theme='light'] .bg-\[\#070b14\]\/40,
-html[data-theme='light'] .bg-\[\#070b14\]\/35,
-html[data-theme='light'] .bg-\[\#070b14\]\/30 {
+html[data-theme='light'] .bg-\[\#08080a\]\/35 {
   background-color: #f0efec !important;
 }
 html[data-theme='light'] .bg-\[\#101013\],
 html[data-theme='light'] .bg-\[\#101013\]\/95,
-html[data-theme='light'] .bg-\[\#101013\]\/60,
-html[data-theme='light'] .bg-\[\#0b1120\],
-html[data-theme='light'] .bg-\[\#0b1120\]\/95,
-html[data-theme='light'] .bg-\[\#0b1120\]\/90,
-html[data-theme='light'] .bg-\[\#0b1120\]\/60 {
+html[data-theme='light'] .bg-\[\#101013\]\/60 {
   background-color: #fcfcfb !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04) !important;
 }

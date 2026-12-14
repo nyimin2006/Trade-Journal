@@ -8,12 +8,12 @@ const WEEK_ORDINALS = [
 ] as const;
 
 export function formatSignedR(val: number): string {
-  const n = Math.abs(val) < 1e-9 ? 0 : val;
+  const n = Math.abs(val) < 0.005 ? 0 : val;
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}R`;
 }
 
 export function formatSignedPct(val: number): string {
-  const n = Math.abs(val) < 1e-9 ? 0 : val;
+  const n = Math.abs(val) < 0.005 ? 0 : val;
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 }
 
