@@ -132,6 +132,11 @@ html[data-theme='midnight'] body {
   background-color: #0b1324;
 }
 html[data-theme='midnight'] .bg-\[\#08080a\],
+html[data-theme='midnight'] .bg-\[\#08080a\]\/90,
+html[data-theme='midnight'] .bg-\[\#08080a\]\/80,
+html[data-theme='midnight'] .bg-\[\#08080a\]\/70,
+html[data-theme='midnight'] .bg-\[\#08080a\]\/40,
+html[data-theme='midnight'] .bg-\[\#08080a\]\/35,
 html[data-theme='midnight'] .bg-\[\#070b14\],
 html[data-theme='midnight'] .bg-\[\#070b14\]\/90,
 html[data-theme='midnight'] .bg-\[\#070b14\]\/80,
@@ -142,6 +147,8 @@ html[data-theme='midnight'] .bg-\[\#08080a\]\/95 {
   background-color: rgba(15, 23, 42, 0.95);
 }
 html[data-theme='midnight'] .bg-\[\#101013\],
+html[data-theme='midnight'] .bg-\[\#101013\]\/95,
+html[data-theme='midnight'] .bg-\[\#101013\]\/60,
 html[data-theme='midnight'] .bg-\[\#0b1120\],
 html[data-theme='midnight'] .bg-\[\#0b1120\]\/95,
 html[data-theme='midnight'] .bg-\[\#0b1120\]\/90,
@@ -161,6 +168,11 @@ html[data-theme='light'] body {
 }
 html[data-theme='light'] .bg-\[\#08080a\],
 html[data-theme='light'] .bg-\[\#08080a\]\/95,
+html[data-theme='light'] .bg-\[\#08080a\]\/90,
+html[data-theme='light'] .bg-\[\#08080a\]\/80,
+html[data-theme='light'] .bg-\[\#08080a\]\/70,
+html[data-theme='light'] .bg-\[\#08080a\]\/40,
+html[data-theme='light'] .bg-\[\#08080a\]\/35,
 html[data-theme='light'] .bg-\[\#070b14\],
 html[data-theme='light'] .bg-\[\#070b14\]\/90,
 html[data-theme='light'] .bg-\[\#070b14\]\/80,
@@ -172,6 +184,8 @@ html[data-theme='light'] .bg-\[\#070b14\]\/30 {
   background-color: #f0efec !important;
 }
 html[data-theme='light'] .bg-\[\#101013\],
+html[data-theme='light'] .bg-\[\#101013\]\/95,
+html[data-theme='light'] .bg-\[\#101013\]\/60,
 html[data-theme='light'] .bg-\[\#0b1120\],
 html[data-theme='light'] .bg-\[\#0b1120\]\/95,
 html[data-theme='light'] .bg-\[\#0b1120\]\/90,

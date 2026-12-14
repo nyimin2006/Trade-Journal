@@ -14,7 +14,7 @@ const SHORTCUTS = [
   { key: '3', desc: 'Switch to Analytics lab view' },
   { key: '4', desc: 'Switch to Visual Playbook view' },
   { key: '5', desc: 'Switch to Plain-English Summary view' },
-  { key: 'â† / â†’', desc: 'Navigate Previous / Next trade in Review Drawer or Lightbox' },
+  { key: '← / ←’', desc: 'Navigate Previous / Next trade in Review Drawer or Lightbox' },
   { key: '?', desc: 'Open or close Keyboard Shortcuts cheat sheet' },
   { key: 'Esc', desc: 'Close active drawer, modal, or lightbox' },
 ] as const;

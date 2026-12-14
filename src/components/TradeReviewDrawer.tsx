@@ -160,7 +160,7 @@ export function TradeReviewDrawer({
               disabled={!hasPrev}
               onClick={onPrev}
               aria-label="Previous trade"
-              title="Previous trade (â†)"
+              title="Previous trade (←)"
               className="rounded-lg border border-slate-700 bg-[#08080a] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -170,7 +170,7 @@ export function TradeReviewDrawer({
               disabled={!hasNext}
               onClick={onNext}
               aria-label="Next trade"
-              title="Next trade (â†’)"
+              title="Next trade (←’)"
               className="rounded-lg border border-slate-700 bg-[#08080a] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

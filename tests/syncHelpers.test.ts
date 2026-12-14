@@ -151,7 +151,7 @@ describe('syncHelpers & R2 URL safety', () => {
     expect(new Set([rrKey, live1, live2]).size).toBe(3);
   });
 
-  test('toRemoteTrade and toLocalTradeFromRemote round-trip maeR, mfeR, and Asia/Sydney sessions', () => {
+  test('toRemoteTrade and toLocalTradeFromRemote round-trip Asia/Sydney sessions', () => {
     const local: Trade = {
       id: 7,
       uuid: 't-7',

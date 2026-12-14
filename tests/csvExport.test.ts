@@ -16,7 +16,7 @@ describe('csvExport security & completeness', () => {
     expect(escapeCsvCell('+2.5', { numeric: true })).toBe('+2.5');
   });
 
-  test('buildCsvContent exports dynamic partial labels, mode, account, MAE/MFE, and neutralized notes', () => {
+  test('buildCsvContent exports dynamic partial labels, mode, account, and neutralized notes', () => {
     const settings = {
       ...DEFAULT_SETTINGS,
       partialTriggerR: 2,

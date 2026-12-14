@@ -124,7 +124,7 @@ describe('quantMath core benchmark', () => {
   });
 });
 
-describe('discipline what-if, rolling edge, MAE/MFE, and mode gap', () => {
+describe('discipline what-if, rolling edge, and mode gap', () => {
   test('computeDisciplineWhatIfSeries tracks rule-break cost and mistake tags', () => {
     const sample: Trade[] = [
       makeTrade({

@@ -68,7 +68,7 @@ describe('jsonBackup & trade fingerprints', () => {
     expect(fpLive1).not.toBe(fpLive2);
   });
 
-  test('parseImportedBackup supports v1, v2, v3, Asia/Sydney sessions, and normalizes maeR/mfeR signs', () => {
+  test('parseImportedBackup supports v1, v2, v3, and Asia/Sydney sessions', () => {
     const v1 = parseImportedBackup([
       { ...sampleTrade, session: 'Sydney' },
     ]);
