@@ -19,62 +19,81 @@ function createMemoryStorage() {
   };
 }
 
-function resetStorage() {
-  (globalThis as unknown as { localStorage: ReturnType<typeof createMemoryStorage> }).localStorage =
-    createMemoryStorage();
+function withMockedStorage(fn: () => void): void {
+  const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: createMemoryStorage(),
+  });
+  try {
+    fn();
+  } finally {
+    if (prevDescriptor) {
+      Object.defineProperty(globalThis, 'localStorage', prevDescriptor);
+    } else {
+      delete (globalThis as Record<string, unknown>).localStorage;
+    }
+  }
 }
 
 describe('useCloudSync pure helpers', () => {
   test('writeSharedDeleteGuard and readSharedDeleteGuard round-trip active guard', () => {
-    resetStorage();
-    const future = Date.now() + 30_000;
-    writeSharedDeleteGuard(future, 'tab-1');
-    expect(readSharedDeleteGuard()).toEqual({ until: future, token: 'tab-1' });
+    withMockedStorage(() => {
+      const future = Date.now() + 30_000;
+      writeSharedDeleteGuard(future, 'tab-1');
+      expect(readSharedDeleteGuard()).toEqual({ until: future, token: 'tab-1' });
+    });
   });
 
   test('readSharedDeleteGuard clears expired or malformed entries', () => {
-    resetStorage();
-    writeSharedDeleteGuard(Date.now() - 1000, 'expired');
-    expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
-    expect(localStorage.getItem('edgejournal_delete_guard_v1')).toBeNull();
+    withMockedStorage(() => {
+      writeSharedDeleteGuard(Date.now() - 1000, 'expired');
+      expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
+      expect(localStorage.getItem('edgejournal_delete_guard_v1')).toBeNull();
 
-    localStorage.setItem('edgejournal_delete_guard_v1', 'not-a-number:tok');
-    expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
-    expect(localStorage.getItem('edgejournal_delete_guard_v1')).toBeNull();
+      localStorage.setItem('edgejournal_delete_guard_v1', 'not-a-number:tok');
+      expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
+      expect(localStorage.getItem('edgejournal_delete_guard_v1')).toBeNull();
+    });
   });
 
   test('clearSharedDeleteGuard respects expectedToken', () => {
-    resetStorage();
-    const future = Date.now() + 30_000;
-    writeSharedDeleteGuard(future, 'tab-a');
+    withMockedStorage(() => {
+      const future = Date.now() + 30_000;
+      writeSharedDeleteGuard(future, 'tab-a');
 
-    clearSharedDeleteGuard('tab-b');
-    expect(readSharedDeleteGuard().token).toBe('tab-a');
+      clearSharedDeleteGuard('tab-b');
+      expect(readSharedDeleteGuard().token).toBe('tab-a');
 
-    clearSharedDeleteGuard('tab-a');
-    expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
+      clearSharedDeleteGuard('tab-a');
+      expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
 
-    writeSharedDeleteGuard(future, 'tab-c');
-    clearSharedDeleteGuard();
-    expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
+      writeSharedDeleteGuard(future, 'tab-c');
+      clearSharedDeleteGuard();
+      expect(readSharedDeleteGuard()).toEqual({ until: 0, token: '' });
+    });
   });
 
   test('createInitialSyncInfo reflects navigator.onLine', () => {
     const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-    Object.defineProperty(globalThis, 'navigator', {
-      configurable: true,
-      value: { onLine: false },
-    });
-    expect(createInitialSyncInfo().state).toBe('offline');
+    try {
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { onLine: false },
+      });
+      expect(createInitialSyncInfo().state).toBe('offline');
 
-    Object.defineProperty(globalThis, 'navigator', {
-      configurable: true,
-      value: { onLine: true },
-    });
-    expect(createInitialSyncInfo().state).toBe('synced');
-
-    if (prevDescriptor) {
-      Object.defineProperty(globalThis, 'navigator', prevDescriptor);
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { onLine: true },
+      });
+      expect(createInitialSyncInfo().state).toBe('synced');
+    } finally {
+      if (prevDescriptor) {
+        Object.defineProperty(globalThis, 'navigator', prevDescriptor);
+      } else {
+        delete (globalThis as Record<string, unknown>).navigator;
+      }
     }
   });
 });
