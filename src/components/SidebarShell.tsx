@@ -142,6 +142,7 @@ export function SidebarShell({
 }: SidebarShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isCloudSynced = Boolean(userEmail) && syncInfo.state === 'synced';
   const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
   useDialogFocus(mobileDrawerRef, mobileOpen);
 
@@ -334,6 +335,22 @@ export function SidebarShell({
             {!isCollapsed && <span>Import JSON</span>}
           </button>
 
+          {isCloudSynced && (
+            <button
+              type="button"
+              aria-label="Export JSON"
+              title="Export Full JSON Backup"
+              onClick={() => {
+                setMobileOpen(false);
+                onExportJson();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-400 transition hover:bg-[#121216] hover:text-slate-200"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span>Export JSON</span>}
+            </button>
+          )}
+
           <button
             type="button"
             aria-label="Export CSV"
@@ -366,78 +383,79 @@ export function SidebarShell({
 
       {/* Bottom Dock: Local Backup Card + Theme + Privacy */}
       <div className="space-y-2 border-t border-[#222228] p-2.5">
-        {!isCollapsed ? (
-          <div
-            className={`rounded-xl border p-2.5 text-xs ${
-              autoSaveFileName
-                ? 'border-emerald-500/30 bg-emerald-500/5'
-                : needsBackup
-                  ? 'border-amber-500/40 bg-amber-500/10'
-                  : 'border-[#222228] bg-[#101013]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-                {autoSaveFileName ? (
-                  <FolderSync className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <CheckCircle2
-                    className={`h-3.5 w-3.5 ${
-                      needsBackup ? 'text-amber-400' : 'text-emerald-400'
-                    }`}
-                  />
-                )}
-                <span className="truncate">
-                  {autoSaveFileName
-                    ? `Sync: ${autoSaveFileName}`
-                    : needsBackup
-                      ? 'Backup Needed'
-                      : 'Backup Saved'}
+        {!isCloudSynced &&
+          (!isCollapsed ? (
+            <div
+              className={`rounded-xl border p-2.5 text-xs ${
+                autoSaveFileName
+                  ? 'border-emerald-500/30 bg-emerald-500/5'
+                  : needsBackup
+                    ? 'border-amber-500/40 bg-amber-500/10'
+                    : 'border-[#222228] bg-[#101013]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                  {autoSaveFileName ? (
+                    <FolderSync className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 ${
+                        needsBackup ? 'text-amber-400' : 'text-emerald-400'
+                      }`}
+                    />
+                  )}
+                  <span className="truncate">
+                    {autoSaveFileName
+                      ? `Sync: ${autoSaveFileName}`
+                      : needsBackup
+                        ? 'Backup Needed'
+                        : 'Backup Saved'}
+                  </span>
                 </span>
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] text-slate-400">
-              Last saved: {formatRelativeTime(lastBackupAt)}
-            </p>
-            <div className="mt-2 flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onExportJson();
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#18181b] px-2 py-1 text-[11px] font-medium text-white transition hover:bg-[#242429]"
-              >
-                <Download className="h-3 w-3" />
-                <span>Save JSON</span>
-              </button>
-              {fileSyncSupported && (
+              </div>
+              <p className="mt-0.5 text-[10px] text-slate-400">
+                Last saved: {formatRelativeTime(lastBackupAt)}
+              </p>
+              <div className="mt-2 flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    onLinkAutoSaveFile();
+                    onExportJson();
                   }}
-                  title="Link a local .json file so every trade save writes directly to disk automatically"
-                  className="inline-flex items-center justify-center rounded-lg border border-[#2c2c34] px-2 py-1 text-[11px] font-medium text-cyan-300 transition hover:bg-[#18181b]"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#18181b] px-2 py-1 text-[11px] font-medium text-white transition hover:bg-[#242429]"
                 >
-                  {autoSaveFileName ? 'Synced' : 'Auto'}
+                  <Download className="h-3 w-3" />
+                  <span>Save JSON</span>
                 </button>
-              )}
+                {fileSyncSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onLinkAutoSaveFile();
+                    }}
+                    title="Link a local .json file so every trade save writes directly to disk automatically"
+                    className="inline-flex items-center justify-center rounded-lg border border-[#2c2c34] px-2 py-1 text-[11px] font-medium text-cyan-300 transition hover:bg-[#18181b]"
+                  >
+                    {autoSaveFileName ? 'Synced' : 'Auto'}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={onExportJson}
-            title="Save JSON Backup"
-            className="flex w-full items-center justify-center rounded-lg border border-[#222228] bg-[#101013] p-2 text-slate-300 hover:text-white"
-          >
-            <Download
-              className={`h-4 w-4 ${needsBackup ? 'text-amber-400' : 'text-emerald-400'}`}
-            />
-          </button>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={onExportJson}
+              title="Save JSON Backup"
+              className="flex w-full items-center justify-center rounded-lg border border-[#222228] bg-[#101013] p-2 text-slate-300 hover:text-white"
+            >
+              <Download
+                className={`h-4 w-4 ${needsBackup ? 'text-amber-400' : 'text-emerald-400'}`}
+              />
+            </button>
+          ))}
 
         <button
           type="button"
@@ -507,12 +525,6 @@ export function SidebarShell({
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-[#1197e2] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
-      >
-        Skip to main content
-      </a>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-[#0c7ec0] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>

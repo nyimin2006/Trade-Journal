@@ -669,7 +669,10 @@ export function App() {
     }
   }, []);
 
+  const isCloudSynced = Boolean(userEmail) && syncInfo.state === 'synced';
+
   const needsBackup =
+    !isCloudSynced &&
     trades.length > 0 &&
     (backupTimestamps.lastBackupAt === 0 ||
       backupTimestamps.lastModifiedAt > backupTimestamps.lastBackupAt);
