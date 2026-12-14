@@ -1,0 +1,679 @@
+import { describe, expect, test } from 'bun:test';
+import type { Trade } from '../src/types/trade';
+import {
+  computeDisciplineWhatIfSeries,
+  computeMaeMfeAnalytics,
+  computeModeComparison,
+  computePartialWhatIfComparison,
+  computeQuantSummary,
+  computeRollingEdgeSeries,
+  computeThreeRWhatIfAnalysis,
+  extractCalendarParts,
+  formatFixed,
+  reconstructUnscaledRunnerR,
+  runMonteCarloSimulation,
+} from '../src/utils/quantMath';
+
+function makeTrade(overrides: Partial<Trade> = {}): Trade {
+  return {
+    id: 1,
+    uuid: 'u-1',
+    mode: 'rr',
+    accountId: null,
+    dateTime: '2026-10-01T10:00',
+    pair: 'EURUSD',
+    direction: 'Long',
+    session: 'NY',
+    setup: 'Setup 1',
+    grade: 'A',
+    followedRules: true,
+    aimedRR: 3,
+    reached3R: true,
+    status: 'TP Hit',
+    actualGrowthR: 3,
+    m15Chart: '',
+    m1Charts: ['', '', '', '', ''],
+    notes: '',
+    ...overrides,
+  };
+}
+
+describe('quantMath core benchmark', () => {
+  const benchTrades: Trade[] = [
+    makeTrade({ id: 1, dateTime: '2026-10-01T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+    makeTrade({ id: 2, dateTime: '2026-10-02T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+    makeTrade({ id: 3, dateTime: '2026-10-03T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+    makeTrade({ id: 4, dateTime: '2026-10-04T10:00', status: 'BE Hit', actualGrowthR: 0 }),
+    makeTrade({ id: 5, dateTime: '2026-10-05T10:00', status: 'SL Hit', actualGrowthR: -1, reached3R: false }),
+    makeTrade({ id: 6, dateTime: '2026-10-06T10:00', status: 'SL Hit', actualGrowthR: -1, reached3R: false }),
+  ];
+
+  test('computes R-based win/loss/BE rates, expectancy CI, PF, and Sharpe/Sortino', () => {
+    const s = computeQuantSummary(benchTrades, 1);
+    expect(s.fullWinRate).toBe(50);
+    expect(s.lossRate).toBeCloseTo(33.3333, 3);
+    expect(s.beRate).toBeCloseTo(16.6667, 3);
+    expect(s.totalGrowthR).toBe(7);
+    expect(s.meanR).toBe(1.17);
+    expect(s.expectancyCiLowR).toBe(-0.98);
+    expect(s.expectancyCiHighR).toBe(3.31);
+    expect(s.profitFactor).toBe(4.5);
+    expect(s.sharpeRatio).toBeCloseTo(0.5715, 3);
+    expect(s.sortinoRatio).toBeCloseTo(2.0207, 3);
+    expect(s.maxDrawdownR).toBe(-2);
+    expect(s.currentDrawdownR).toBe(-2);
+    expect(s.recoveryFactor).toBe(3.5);
+    expect(s.var95R).toBe(-1);
+    expect(s.cvar95R).toBe(-1);
+    expect(s.edgeScore).toBe(93.06);
+  });
+
+  test('Edge Score is invariant to riskPct and Drawdown pillar is 0 when closedCount === 0', () => {
+    const atHalfPct = computeQuantSummary(benchTrades, 0.5);
+    const atFivePct = computeQuantSummary(benchTrades, 5);
+    expect(atHalfPct.edgeScore).toBe(atFivePct.edgeScore);
+    expect(atHalfPct.edgePillars).toEqual(atFivePct.edgePillars);
+
+    const openOnly = computeQuantSummary(
+      [makeTrade({ id: 99, status: 'Running', actualGrowthR: 0 })],
+      1,
+    );
+    expect(openOnly.closedCount).toBe(0);
+    expect(openOnly.edgeScore).toBeNull();
+    const ddPillar = openOnly.edgePillars.find((p) => p.subject === 'Drawdown');
+    expect(ddPillar?.score).toBe(0);
+    expect(ddPillar?.rawLabel).toBe('—');
+  });
+
+  test('tracks currentDrawdownR and daily compDdPct cleanly', () => {
+    const seq: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T10:00', actualGrowthR: 4 }),
+      makeTrade({ id: 2, dateTime: '2026-10-02T10:00', status: 'SL Hit', actualGrowthR: -1, reached3R: false }),
+      makeTrade({ id: 3, dateTime: '2026-10-03T10:00', status: 'TP Hit', actualGrowthR: 0.5, reached3R: false }),
+    ];
+    const s = computeQuantSummary(seq, 2);
+    expect(s.maxDrawdownR).toBe(-1);
+    expect(s.currentDrawdownR).toBe(-0.5);
+    expect(s.dailySeries[1].compDdPct).toBe(-2);
+  });
+
+  test('runs deterministic R-based and compound Monte Carlo simulations', () => {
+    const returnsR = benchTrades.map((t) => t.actualGrowthR);
+    const mcR = runMonteCarloSimulation(returnsR, {
+      horizon: 24,
+      simulations: 1000,
+      riskPct: 1,
+      ddLimitR: 5,
+      ddLimitPct: 10,
+      mode: 'fixed',
+      seed: 42,
+    });
+    expect(mcR.unit).toBe('R');
+    expect(mcR.medianEndValue).toBe(28);
+    expect(mcR.medianMaxDdR).toBe(3);
+
+    const mcPct = runMonteCarloSimulation(returnsR, {
+      horizon: 24,
+      simulations: 1000,
+      riskPct: 1,
+      ddLimitR: 5,
+      ddLimitPct: 10,
+      mode: 'compound',
+      seed: 42,
+    });
+    expect(mcPct.unit).toBe('%');
+    expect(mcPct.medianEndValue).toBe(31.56);
+  });
+});
+
+describe('discipline what-if, rolling edge, MAE/MFE, and mode gap', () => {
+  test('computeDisciplineWhatIfSeries tracks rule-break cost and mistake tags', () => {
+    const sample: Trade[] = [
+      makeTrade({
+        id: 1,
+        dateTime: '2026-10-01T10:00',
+        grade: 'A+',
+        followedRules: true,
+        actualGrowthR: 3,
+      }),
+      makeTrade({
+        id: 2,
+        dateTime: '2026-10-02T10:00',
+        grade: 'C',
+        followedRules: false,
+        status: 'SL Hit',
+        actualGrowthR: -1,
+        tags: ['FOMO Entry', 'Early Entry'],
+      }),
+      makeTrade({
+        id: 3,
+        dateTime: '2026-10-03T10:00',
+        grade: 'B',
+        followedRules: false,
+        status: 'SL Hit',
+        actualGrowthR: -1,
+        tags: ['FOMO Entry'],
+      }),
+    ];
+
+    const res = computeDisciplineWhatIfSeries(sample);
+    expect(res.actualTotalR).toBe(1);
+    expect(res.ruleFollowedTotalR).toBe(3);
+    expect(res.aGradeTotalR).toBe(3);
+    expect(res.ruleBreakCostR).toBe(2);
+    expect(res.ruleBreakCount).toBe(2);
+    expect(res.mistakeCostRanking[0]).toEqual({
+      tag: 'FOMO Entry',
+      count: 2,
+      totalR: -2,
+      avgR: -1,
+    });
+  });
+
+  test('computeRollingEdgeSeries computes rolling window winRate, expectancy, and PF', () => {
+    const sample: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 2, dateTime: '2026-10-02T10:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 3, dateTime: '2026-10-03T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+    ];
+
+    const res = computeRollingEdgeSeries(sample, 2);
+    expect(res.windowSize).toBe(2);
+    expect(res.points).toHaveLength(2);
+    expect(res.points[0].winRatePct).toBe(50);
+    expect(res.points[0].expectancyR).toBe(1);
+    expect(res.points[0].profitFactor).toBe(3);
+    expect(res.points[1].expectancyR).toBe(1);
+  });
+
+  test('computeMaeMfeAnalytics computes winner MAE threshold and MFE capture ratio', () => {
+    const sample: Trade[] = [
+      makeTrade({
+        id: 1,
+        dateTime: '2026-10-01T10:00',
+        status: 'TP Hit',
+        actualGrowthR: 3,
+        maeR: -0.2,
+        mfeR: 4,
+      }),
+      makeTrade({
+        id: 2,
+        dateTime: '2026-10-02T10:00',
+        status: 'TP Hit',
+        actualGrowthR: 2,
+        maeR: -0.6,
+        mfeR: 4,
+      }),
+      makeTrade({
+        id: 3,
+        dateTime: '2026-10-03T10:00',
+        status: 'SL Hit',
+        actualGrowthR: -1,
+        maeR: -1,
+        mfeR: 0.4,
+      }),
+    ];
+
+    const res = computeMaeMfeAnalytics(sample);
+    expect(res.sampleCount).toBe(3);
+    expect(res.avgWinnerMaeR).toBe(-0.4);
+    expect(res.p80WinnerMaeR).toBe(-0.52);
+    expect(res.avgWinnerMfeR).toBe(4);
+    expect(res.avgCaptureRatioPct).toBe(62.5);
+    expect(res.avgLeftOnTableR).toBe(1.5);
+  });
+
+  test('computeMaeMfeAnalytics caps MFE capture at 100% when exit exceeds logged MFE', () => {
+    const anomaly: Trade[] = [
+      makeTrade({
+        id: 21,
+        dateTime: '2026-10-05T10:00',
+        status: 'TP Hit',
+        actualGrowthR: 5,
+        maeR: -0.2,
+        mfeR: 4,
+      }),
+    ];
+    const res = computeMaeMfeAnalytics(anomaly);
+    expect(res.avgCaptureRatioPct).toBe(100);
+    expect(res.avgLeftOnTableR).toBe(0);
+  });
+
+  test('computeModeComparison compares R:R Mode vs Live Accounts and guards non-finite PF deltas', () => {
+    const sample: Trade[] = [
+      makeTrade({ id: 1, mode: 'rr', accountId: null, status: 'TP Hit', actualGrowthR: 3, followedRules: true }),
+      makeTrade({ id: 2, mode: 'live_account', accountId: 'acc-1', status: 'SL Hit', actualGrowthR: -1, followedRules: false }),
+    ];
+
+    const cmp = computeModeComparison(sample, 1);
+    expect(cmp.rr.closedCount).toBe(1);
+    expect(cmp.live.closedCount).toBe(1);
+    expect(cmp.winRateDelta).toBe(-100);
+    expect(cmp.expectancyDeltaR).toBe(-4);
+    expect(cmp.rulesFollowedDeltaPct).toBe(-100);
+    expect(cmp.profitFactorDelta).toBeNull();
+  });
+
+  test('reconstructUnscaledRunnerR & computePartialWhatIfComparison use custom partial settings accurately', () => {
+    // 30% scaled at 2R = 0.6R, remaining 70% stopped at SL (-1R) = -0.7R => net actualGrowthR = -0.1R
+    const customSlAfterPartial = makeTrade({
+      id: 10,
+      status: 'SL Hit',
+      aimedRR: 4,
+      reached3R: true,
+      actualGrowthR: -0.1,
+    });
+    expect(reconstructUnscaledRunnerR(customSlAfterPartial, 2, 30)).toBeCloseTo(
+      -1,
+      5,
+    );
+
+    // Non-partial TP Hit respects stored net actualGrowthR directly
+    const unscaledTp = makeTrade({
+      id: 13,
+      status: 'TP Hit',
+      aimedRR: 2.5,
+      reached3R: false,
+      actualGrowthR: 2.5,
+    });
+    expect(reconstructUnscaledRunnerR(unscaledTp, 3, 50)).toBe(2.5);
+
+    // 100% partial closed with SL Hit status still maps SL runner leg cleanly to -1R
+    const fullPartialSl = makeTrade({
+      id: 14,
+      status: 'SL Hit',
+      aimedRR: 5,
+      reached3R: true,
+      actualGrowthR: 3,
+    });
+    expect(reconstructUnscaledRunnerR(fullPartialSl, 3, 100)).toBe(-1);
+
+    // 50% scaled at 3R = 1.5R, remaining 50% closed at BE (0R) via SL/trailing => net actualGrowthR = 1.5R
+    const defaultPartialBe = makeTrade({
+      id: 11,
+      status: 'Trailing SL',
+      aimedRR: 5,
+      reached3R: true,
+      actualGrowthR: 1.5,
+      closedRR: undefined,
+    });
+    expect(reconstructUnscaledRunnerR(defaultPartialBe, 3, 50)).toBeCloseTo(
+      0,
+      5,
+    );
+
+    const customComparison = computePartialWhatIfComparison(
+      [
+        customSlAfterPartial,
+        makeTrade({
+          id: 12,
+          status: 'TP Hit',
+          aimedRR: 4,
+          reached3R: true,
+          actualGrowthR: 3.4,
+        }),
+      ],
+      { partialTriggerR: 2, partialClosePct: 30 },
+    );
+
+    expect(customComparison[0].strategy).toBe('Actual (30% @ 2R)');
+    expect(customComparison[0].netR).toBe(3.3);
+    expect(customComparison[1].strategy).toBe('Hold 100% to Exit');
+    expect(customComparison[1].netR).toBe(3);
+    expect(customComparison[2].strategy).toBe('Close 100% @ 2R');
+    expect(customComparison[2].netR).toBe(4);
+  });
+
+  test('extractCalendarParts avoids UTC midnight date-shift across ISO formats', () => {
+    // 2026-12-01 is Tuesday (dayOfWeek = 2)
+    expect(extractCalendarParts('2026-12-01')).toEqual({
+      year: '2026',
+      yearMonth: '2026-12',
+      dayOfWeek: 2,
+    });
+    expect(extractCalendarParts('2026-12-01T00:05')).toEqual({
+      year: '2026',
+      yearMonth: '2026-12',
+      dayOfWeek: 2,
+    });
+    expect(extractCalendarParts('2026-12-01T00:05:00Z')).toEqual({
+      year: '2026',
+      yearMonth: '2026-12',
+      dayOfWeek: 2,
+    });
+  });
+
+  test('handles empty, all-win, all-loss, compound ruin, partialClosePct=0, and df>30 t-crit safely', () => {
+    const empty = computeQuantSummary([], 1);
+    expect(empty.closedCount).toBe(0);
+    expect(empty.profitFactor).toBeNull();
+    expect(empty.payoffRatio).toBeNull();
+    expect(empty.expectancyCiLowR).toBeNull();
+    expect(empty.edgeScore).toBeNull();
+
+    const allWin = computeQuantSummary(
+      [
+        makeTrade({ id: 1, status: 'TP Hit', actualGrowthR: 2 }),
+        makeTrade({ id: 2, status: 'TP Hit', actualGrowthR: 3 }),
+      ],
+      1,
+    );
+    expect(allWin.profitFactor).toBe(Infinity);
+    expect(allWin.payoffRatio).toBe(Infinity);
+    expect(allWin.sortinoRatio).toBe(Infinity);
+
+    const allLoss = computeQuantSummary(
+      [
+        makeTrade({ id: 1, status: 'SL Hit', actualGrowthR: -1 }),
+        makeTrade({ id: 2, status: 'SL Hit', actualGrowthR: -1 }),
+      ],
+      100,
+    );
+    expect(allLoss.profitFactor).toBe(0);
+    expect(allLoss.payoffRatio).toBe(0);
+    expect(allLoss.maxDrawdownPctCompound).toBe(-100);
+
+    // 32 identical non-zero trades -> df = 31 uses tail t-crit (~2.04) instead of dropping straight to 1.96
+    const thirtyTwo = Array.from({ length: 32 }, (_, idx) =>
+      makeTrade({
+        id: idx + 1,
+        dateTime: `2026-10-01T${String(idx % 24).padStart(2, '0')}:00`,
+        status: idx % 2 === 0 ? 'TP Hit' : 'SL Hit',
+        actualGrowthR: idx % 2 === 0 ? 3 : -1,
+      }),
+    );
+    const ci32 = computeQuantSummary(thirtyTwo, 1);
+    expect(ci32.expectancyCiLowR).not.toBeNull();
+    expect(ci32.expectancyCiHighR).not.toBeNull();
+
+    // partialClosePct = 0 leaves full runner intact cleanly
+    const slAfterPartial = makeTrade({
+      id: 9,
+      status: 'SL Hit',
+      reached3R: true,
+      actualGrowthR: -1,
+    });
+    expect(reconstructUnscaledRunnerR(slAfterPartial, 3, 0)).toBe(-1);
+
+    // empty/non-positive horizon Monte Carlo safety
+    const zeroMc = runMonteCarloSimulation([], {
+      horizon: 10,
+      simulations: 10,
+      riskPct: 1,
+      ddLimitPct: 10,
+      mode: 'fixed',
+      seed: 1,
+    });
+    expect(zeroMc.probProfitPct).toBe(0);
+
+    // sub-0.005 negative mistake totals round to 0 and must be excluded from net-negative ranking
+    const tinyMistake = computeDisciplineWhatIfSeries([
+      makeTrade({
+        id: 10,
+        status: 'SL Hit',
+        actualGrowthR: -0.004,
+        followedRules: false,
+        tags: ['Micro Slip'],
+      }),
+      makeTrade({
+        id: 11,
+        status: 'SL Hit',
+        actualGrowthR: -0.5,
+        followedRules: false,
+        tags: ['Revenge Trade'],
+      }),
+    ]);
+    expect(tinyMistake.mistakeCostRanking.map((m) => m.tag)).toEqual([
+      'Revenge Trade',
+    ]);
+  });
+
+  test('computes streaks with BE resets, trading day consistency, profit concentration, drawdowns, and floating-point cancellation safely', () => {
+    const sample: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T09:00', status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 2, dateTime: '2026-10-01T14:00', status: 'TP Hit', actualGrowthR: 2 }),
+      makeTrade({ id: 3, dateTime: '2026-10-02T09:00', status: 'BE Hit', actualGrowthR: 0 }),
+      makeTrade({ id: 4, dateTime: '2026-10-03T09:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 5, dateTime: '2026-10-04T09:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 6, dateTime: '2026-10-05T09:00', status: 'TP Hit', actualGrowthR: 4 }),
+    ];
+    const summary = computeQuantSummary(sample, 1);
+    expect(summary.maxWinStreak).toBe(2);
+    expect(summary.maxLossStreak).toBe(2);
+    expect(summary.currentStreak).toEqual({ type: 'W', count: 1 });
+    expect(summary.tradingDays).toBe(5);
+    expect(summary.profitableDays).toBe(2);
+    expect(summary.profitableDaysPct).toBe(40);
+    expect(summary.maxDrawdownPctFixed).toBe(-2);
+    expect(summary.maxRelativeDdPct).toBeLessThan(0);
+    expect(summary.profitConcentration).toBeCloseTo(5 / 9, 4);
+
+    // Floating-point cancellation (0.1 + 0.2 - 0.3 !== 0 in IEEE 754) must round cleanly without -0
+    const cancellation = computeQuantSummary(
+      [
+        makeTrade({ id: 10, dateTime: '2026-10-10T09:00', status: 'TP Hit', actualGrowthR: 0.1 }),
+        makeTrade({ id: 11, dateTime: '2026-10-10T10:00', status: 'TP Hit', actualGrowthR: 0.2 }),
+        makeTrade({ id: 12, dateTime: '2026-10-10T11:00', status: 'SL Hit', actualGrowthR: -0.3 }),
+      ],
+      1,
+    );
+    expect(cancellation.totalGrowthR).toBe(0);
+    expect(Object.is(cancellation.totalGrowthR, -0)).toBe(false);
+    expect(cancellation.currentDrawdownR).toBe(-0.3);
+
+    const recovered = computeQuantSummary(
+      [
+        makeTrade({ id: 13, dateTime: '2026-10-11T09:00', status: 'TP Hit', actualGrowthR: 0.1 }),
+        makeTrade({ id: 14, dateTime: '2026-10-11T10:00', status: 'TP Hit', actualGrowthR: 0.2 }),
+        makeTrade({ id: 15, dateTime: '2026-10-11T11:00', status: 'SL Hit', actualGrowthR: -0.3 }),
+        makeTrade({ id: 16, dateTime: '2026-10-11T12:00', status: 'TP Hit', actualGrowthR: 0.3 }),
+      ],
+      1,
+    );
+    expect(recovered.currentDrawdownR).toBe(0);
+    expect(Object.is(recovered.currentDrawdownR, -0)).toBe(false);
+    expect(formatFixed(-0.004)).toBe('0.00');
+  });
+
+  test('computes SQN, t-stat, p-value, break-even win %, Kelly %, median/skew/kurtosis, Ulcer Index, and 5-loss streak odds', () => {
+    const empty = computeQuantSummary([], 1);
+    expect(empty.sqn).toBeNull();
+    expect(empty.sqnLabel).toBe('Insufficient Data');
+    expect(empty.tStat).toBeNull();
+    expect(empty.pValue).toBeNull();
+    expect(empty.ulcerIndexR).toBe(0);
+    expect(empty.fiveLossStreakProb50).toBe(0);
+
+    const sample = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T09:00', status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 2, dateTime: '2026-10-02T09:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 3, dateTime: '2026-10-03T09:00', status: 'TP Hit', actualGrowthR: 2 }),
+      makeTrade({ id: 4, dateTime: '2026-10-04T09:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 5, dateTime: '2026-10-05T09:00', status: 'TP Hit', actualGrowthR: 4 }),
+      makeTrade({ id: 6, dateTime: '2026-10-06T09:00', status: 'BE Hit', actualGrowthR: 0 }),
+    ];
+    const q = computeQuantSummary(sample, 1);
+    expect(q.sqn).not.toBeNull();
+    expect(q.tStat).toBeGreaterThan(0);
+    expect(q.pValue).toBeGreaterThan(0);
+    expect(q.pValue).toBeLessThan(1);
+    expect(q.breakEvenWinRate).toBe(25); // payoffRatio = 3:1 => 1/(1+3) = 25%
+    expect(q.nonBeWinRate).toBe(60); // 3 wins / 5 decisive
+    expect(q.kellyPct).toBeCloseTo(46.67, 1);
+    expect(q.halfKellyPct).toBeCloseTo(23.34, 1);
+    expect(q.medianR).toBe(1);
+    expect(q.bestTradeR).toBe(4);
+    expect(q.worstTradeR).toBe(-1);
+    expect(q.skewness).not.toBeNull();
+    expect(q.kurtosis).not.toBeNull();
+    expect(q.ulcerIndexR).toBeGreaterThan(0);
+    expect(q.fiveLossStreakProb50).toBeGreaterThan(0);
+    expect(q.fiveLossStreakProb50).toBeLessThan(100);
+  });
+});
+
+describe('quantMath mathematical accuracy', () => {
+  test('maps Van Tharp SQN thresholds accurately', () => {
+    // 10 trades: 5 at +3R, 5 at -1R => mean=1, stdDev=sqrt(40/9)=2.108, sqn=sqrt(10)*1/2.108=1.50 (<1.6)
+    const poorTrades: Trade[] = [
+      ...Array.from({ length: 5 }, (_, i) =>
+        makeTrade({ id: i + 1, dateTime: `2026-10-0${i + 1}T10:00`, status: 'TP Hit', actualGrowthR: 3 }),
+      ),
+      ...Array.from({ length: 5 }, (_, i) =>
+        makeTrade({ id: i + 6, dateTime: `2026-10-1${i}T10:00`, status: 'SL Hit', actualGrowthR: -1, reached3R: false }),
+      ),
+    ];
+    const poor = computeQuantSummary(poorTrades, 1);
+    expect(poor.sqn).toBeLessThan(1.6);
+    expect(poor.sqnLabel).toBe('Poor / Hard to Trade');
+
+    // 16 trades: 12 at +2R, 4 at -1R => mean=1.25, stdDev=1.3416, sqn=4*1.25/1.3416=3.73 (3.0..5.1 => Excellent)
+    const excellentTrades: Trade[] = [
+      ...Array.from({ length: 12 }, (_, i) =>
+        makeTrade({ id: i + 1, dateTime: `2026-10-${String(i + 1).padStart(2, '0')}T10:00`, status: 'TP Hit', actualGrowthR: 2 }),
+      ),
+      ...Array.from({ length: 4 }, (_, i) =>
+        makeTrade({ id: i + 13, dateTime: `2026-10-${String(i + 13).padStart(2, '0')}T10:00`, status: 'SL Hit', actualGrowthR: -1, reached3R: false }),
+      ),
+    ];
+    const excellent = computeQuantSummary(excellentTrades, 1);
+    expect(excellent.sqn).toBeGreaterThanOrEqual(3.0);
+    expect(excellent.sqn).toBeLessThan(5.1);
+    expect(excellent.sqnLabel).toBe('Excellent');
+  });
+
+  test('computes two-sided Student-t pValue accurately at df=9, t≈2.262', () => {
+    // 10 trades with mean=1, stdDev=sqrt(10)/2.262157 ≈ 1.3978 => tStat ≈ 2.262157, pValue ≈ 0.05
+    // Construct 5 at (1 + d) and 5 at (1 - d) where stdDev = d * sqrt(10/9)
+    const d = 1.397897 / Math.sqrt(10 / 9);
+    const trades: Trade[] = [
+      ...Array.from({ length: 5 }, (_, i) =>
+        makeTrade({ id: i + 1, dateTime: `2026-10-0${i + 1}T10:00`, status: 'TP Hit', actualGrowthR: 1 + d }),
+      ),
+      ...Array.from({ length: 5 }, (_, i) =>
+        makeTrade({ id: i + 6, dateTime: `2026-10-1${i}T10:00`, status: 'SL Hit', actualGrowthR: 1 - d, reached3R: false }),
+      ),
+    ];
+    const q = computeQuantSummary(trades, 1);
+    expect(q.tStat).toBeCloseTo(2.26, 1);
+    expect(q.pValue).toBeCloseTo(0.05, 2);
+  });
+
+  test('reports negative tStat and pValue < 0.05 for statistically significant losing edge', () => {
+    const losingTrades: Trade[] = Array.from({ length: 20 }, (_, i) =>
+      makeTrade({
+        id: i + 1,
+        dateTime: `2026-10-${String(i + 1).padStart(2, '0')}T10:00`,
+        status: 'SL Hit',
+        actualGrowthR: i % 2 === 0 ? -1 : -0.8,
+        reached3R: false,
+      }),
+    );
+    const q = computeQuantSummary(losingTrades, 1);
+    expect(q.meanR).toBeLessThan(0);
+    expect(q.tStat).toBeLessThan(0);
+    expect(q.pValue).not.toBeNull();
+    expect(q.pValue!).toBeLessThan(0.05);
+  });
+});
+
+describe('computeThreeRWhatIfAnalysis', () => {
+  test('compares Close 100% @ 3R against Actual and Hold 100%, excluding Running trades', () => {
+    const sample: Trade[] = [
+      // 1. Reached 3R, TP Hit at 6R -> Close @ 3R = 3, Actual = 4.5, Hold = 6
+      makeTrade({
+        id: 1,
+        dateTime: '2026-10-01T09:00',
+        status: 'TP Hit',
+        aimedRR: 6,
+        reached3R: true,
+        actualGrowthR: 4.5,
+      }),
+      // 2. Reached 3R, then BE Hit -> Close @ 3R = 3, Actual = 1.5, Hold = 0
+      makeTrade({
+        id: 2,
+        dateTime: '2026-10-02T09:00',
+        status: 'BE Hit',
+        aimedRR: 6,
+        reached3R: true,
+        actualGrowthR: 1.5,
+      }),
+      // 3. Reached 3R, Trailing SL at 1R -> Close @ 3R = 3, Actual = 2, Hold = 1
+      makeTrade({
+        id: 3,
+        dateTime: '2026-10-03T09:00',
+        status: 'Trailing SL',
+        aimedRR: 5,
+        closedRR: 1,
+        reached3R: true,
+        actualGrowthR: 2,
+      }),
+      // 4. Full SL Hit -> Close @ 3R = -1, Actual = -1, Hold = -1
+      makeTrade({
+        id: 4,
+        dateTime: '2026-10-04T09:00',
+        status: 'SL Hit',
+        aimedRR: 4,
+        reached3R: false,
+        actualGrowthR: -1,
+      }),
+      // 5. Running trade (excluded from closedCount)
+      makeTrade({
+        id: 5,
+        dateTime: '2026-10-05T09:00',
+        status: 'Running',
+        aimedRR: 4,
+        reached3R: false,
+        actualGrowthR: 0,
+      }),
+    ];
+
+    const settings = {
+      partialTriggerR: 3,
+      partialClosePct: 50,
+      riskPercentPerTrade: 1,
+    };
+
+    const res = computeThreeRWhatIfAnalysis(sample, settings);
+    const partialComp = computePartialWhatIfComparison(sample, settings);
+
+    expect(res.closedCount).toBe(4);
+    expect(res.runningCount).toBe(1);
+    expect(res.reached3RCount).toBe(3);
+    expect(res.reached3RRate).toBe(75);
+
+    const close3R = res.strategies.find((s) => s.id === 'close_at_3r')!;
+    const actual = res.strategies.find((s) => s.id === 'actual')!;
+    const hold100 = res.strategies.find((s) => s.id === 'hold_100')!;
+
+    expect(close3R.netR).toBe(8);
+    expect(actual.netR).toBe(7);
+    expect(hold100.netR).toBe(6);
+    expect(close3R.netR).toBe(partialComp[2].netR);
+    expect(actual.netR).toBe(partialComp[0].netR);
+    expect(hold100.netR).toBe(partialComp[1].netR);
+
+    expect(res.strategies[0].id).toBe('close_at_3r');
+    expect(res.bestStrategyId).toBe('close_at_3r');
+    expect(close3R.deltaVsClose3RR).toBe(0);
+    expect(hold100.deltaVsClose3RR).toBe(-2);
+    expect(actual.deltaVsClose3RR).toBe(-1);
+    expect(res.close3RVsActualR).toBe(1);
+    expect(res.close3RVsHoldR).toBe(2);
+    expect(res.holdVsClose3RR).toBe(-2);
+    expect(res.actualVsClose3RR).toBe(-1);
+    expect(res.savedBy3RCount).toBe(2);
+    expect(res.savedBy3RTotalR).toBe(2.5);
+    expect(res.leftOnTableCount).toBe(1);
+    expect(res.leftOnTableTotalR).toBe(1.5);
+    expect(res.protectedBy3RCount).toBe(2);
+    expect(res.protectedBy3RTotalR).toBe(5);
+    expect(res.missedRunnersCount).toBe(1);
+    expect(res.missedRunnersTotalR).toBe(3);
+    expect(close3R.maxDrawdownR).toBe(1);
+    expect(res.equitySeries).toHaveLength(4);
+    expect(res.equitySeries[3].closeAt3RCumR).toBe(8);
+    expect(res.equitySeries[3].actualCumR).toBe(7);
+    expect(res.equitySeries[3].hold100CumR).toBe(6);
+  });
+});

@@ -1,0 +1,246 @@
+import { useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { formatFixed, type QuantSummary } from '../utils/quantMath';
+
+interface DashboardChartsRowProps {
+  quant: QuantSummary;
+}
+
+export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
+  const [cumMode, setCumMode] = useState<'fixed' | 'compound'>('fixed');
+
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      {/* Edge Score v2 Radar */}
+      <div className="card-sheen min-w-0 rounded-xl border border-[#222228] bg-[#101013] p-4 xl:col-span-4">
+        <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Edge Score
+            </h3>
+            <span className="rounded bg-[#17171b] px-1.5 py-0.5 text-[10px] text-slate-400">
+              v{quant.edgeScoreVersion}
+            </span>
+          </div>
+          <div className="tabular-nums">
+            {quant.edgeScore !== null ? (
+              <span className="text-lg font-bold text-[#1197e2]">
+                {quant.edgeScore.toFixed(2)}
+                <span className="text-xs font-normal text-slate-400"> /100</span>
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-400">
+                Need 5+ closed trades ({quant.closedCount}/5)
+              </span>
+            )}
+          </div>
+        </div>
+
+        <ResponsiveContainer width="100%" height={240}>
+          <RadarChart data={quant.edgePillars}>
+            <PolarGrid stroke="#222228" />
+            <PolarAngleAxis
+              dataKey="subject"
+              tick={{ fill: '#9c9ca6', fontSize: 10 }}
+            />
+            <PolarRadiusAxis
+              domain={[0, 100]}
+              tick={false}
+              axisLine={false}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#101013',
+                border: '1px solid #222228',
+                borderRadius: '0.5rem',
+                fontSize: '12px',
+                color: '#f4f4f4',
+              }}
+              formatter={(val) => [`${val} / 100`, 'Score']}
+            />
+            <Radar
+              name="Edge Score"
+              dataKey="score"
+              stroke="#1197e2"
+              fill="#1197e2"
+              fillOpacity={0.28}
+              strokeWidth={2}
+            />
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Daily Net Cumulative P&L + Relative Drawdown Histogram */}
+      <div className="card-sheen flex min-w-0 flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4 xl:col-span-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            {cumMode === 'fixed'
+              ? 'Daily Net Cumulative R'
+              : 'Daily Compounded Return %'}
+          </h3>
+          <div className="inline-flex rounded-md border border-[#222228] bg-[#08080a] p-0.5 text-[10px]">
+            <button
+              type="button"
+              aria-pressed={cumMode === 'fixed'}
+              onClick={() => setCumMode('fixed')}
+              className={`rounded px-2 py-0.5 font-medium ${
+                cumMode === 'fixed'
+                  ? 'bg-[#222228] text-white'
+                  : 'text-slate-400'
+              }`}
+            >
+              R
+            </button>
+            <button
+              type="button"
+              aria-pressed={cumMode === 'compound'}
+              onClick={() => setCumMode('compound')}
+              className={`rounded px-2 py-0.5 font-medium ${
+                cumMode === 'compound'
+                  ? 'bg-[#222228] text-white'
+                  : 'text-slate-400'
+              }`}
+            >
+              Comp %
+            </button>
+          </div>
+        </div>
+
+        <ResponsiveContainer width="100%" height={155}>
+          <AreaChart data={quant.dailySeries}>
+            <defs>
+              <linearGradient id="luxCumGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#1197e2" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#1197e2" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
+            <XAxis dataKey="date" stroke="#686760" fontSize={10} />
+            <YAxis stroke="#686760" fontSize={10} width={40} />
+            <ReferenceLine y={0} stroke="#30303a" />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#101013',
+                border: '1px solid #222228',
+                borderRadius: '0.5rem',
+                fontSize: '11px',
+                color: '#f4f4f4',
+              }}
+              formatter={(val) => [
+                `${Number(val).toFixed(2)}${cumMode === 'fixed' ? 'R' : '%'}`,
+                cumMode === 'fixed' ? 'Cumulative R' : 'Compounded %',
+              ]}
+            />
+            <Area
+              type="monotone"
+              dataKey={cumMode === 'fixed' ? 'cumR' : 'compPct'}
+              stroke="#1197e2"
+              strokeWidth={2}
+              dot={quant.dailySeries.length <= 2 ? { r: 3 } : false}
+              fill="url(#luxCumGrad)"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+
+        <div className="mt-2 border-t border-[#1e1e24] pt-2">
+          <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>
+              {cumMode === 'fixed' ? 'Relative Drawdown' : 'Compound Drawdown'}
+            </span>
+            <span className="tabular-nums text-[#d03b3b]">
+              MAX{' '}
+              {formatFixed(
+                cumMode === 'fixed'
+                  ? quant.maxRelativeDdPct
+                  : quant.maxDrawdownPctCompound,
+                1,
+              )}
+              %
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={70}>
+            <BarChart data={quant.dailySeries}>
+              <XAxis dataKey="date" hide />
+              <YAxis hide domain={['dataMin', 0]} />
+              <ReferenceLine y={0} stroke="#30303a" />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#101013',
+                  border: '1px solid #222228',
+                  borderRadius: '0.5rem',
+                  fontSize: '11px',
+                  color: '#f4f4f4',
+                }}
+                formatter={(val) => [
+                  `${Number(val).toFixed(2)}%`,
+                  cumMode === 'fixed' ? 'Rel DD' : 'Comp DD',
+                ]}
+              />
+              <Bar
+                dataKey={cumMode === 'fixed' ? 'relDdPct' : 'compDdPct'}
+                fill="#d03b3b"
+                radius={[0, 0, 2, 2]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Net Daily P&L */}
+      <div className="card-sheen min-w-0 rounded-xl border border-[#222228] bg-[#101013] p-4 xl:col-span-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Net Daily R
+          </h3>
+          <span className="tabular-nums text-[11px] text-slate-400">
+            {quant.dailySeries.length} day
+            {quant.dailySeries.length === 1 ? '' : 's'}
+          </span>
+        </div>
+        <ResponsiveContainer width="100%" height={245}>
+          <BarChart data={quant.dailySeries}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
+            <XAxis dataKey="date" stroke="#686760" fontSize={10} />
+            <YAxis stroke="#686760" fontSize={10} width={38} />
+            <ReferenceLine y={0} stroke="#30303a" />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#101013',
+                border: '1px solid #222228',
+                borderRadius: '0.5rem',
+                fontSize: '11px',
+                color: '#f4f4f4',
+              }}
+              formatter={(val) => [`${Number(val).toFixed(2)}R`, 'Day P&L']}
+            />
+            <Bar dataKey="dayR" radius={[3, 3, 0, 0]}>
+              {quant.dailySeries.map((d) => (
+                <Cell
+                  key={d.date}
+                  fill={d.dayR >= 0 ? '#0ca30c' : '#d03b3b'}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

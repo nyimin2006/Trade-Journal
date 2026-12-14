@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nyimin2006.github.io/Trade-Journal/sitemap.xml
