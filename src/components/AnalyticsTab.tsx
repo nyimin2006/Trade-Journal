@@ -859,7 +859,7 @@ export function AnalyticsTab({
             ? `Top pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; weakest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`
             : 'Log trades across pairs to compare pair performance.',
           analytics.directionData.length > 0
-            ? `Direction breakdown: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' Â· ')}.`
+            ? `Direction breakdown: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' · ')}.`
             : 'No Long/Short direction tags logged yet.',
         ];
   const monthlyDomains = getAlignedPnlDomains(
@@ -1815,7 +1815,7 @@ export function AnalyticsTab({
           {/* Market Context Breakdown */}
           <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg lg:col-span-2">
             <h3 className="mb-3 text-sm font-semibold text-white">
-              Market Context Performance Breakdown (Condition Â· Bias Â· Liquidity Â· Structure Â· News)
+              Market Context Performance Breakdown (Condition · Bias · Liquidity · Structure · News)
             </h3>
             {analytics.contextData.length === 0 ? (
               <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-800 text-xs text-slate-400">

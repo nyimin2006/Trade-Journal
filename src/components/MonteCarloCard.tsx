@@ -179,7 +179,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               <div className="tabular-nums text-[10px] text-slate-400">
                 P10: {sim.p10EndValue > 0 ? '+' : ''}
                 {sim.p10EndValue}
-                {sim.unit} Â· P90: {sim.p90EndValue > 0 ? '+' : ''}
+                {sim.unit} · P90: {sim.p90EndValue > 0 ? '+' : ''}
                 {sim.p90EndValue}
                 {sim.unit}
               </div>

@@ -124,7 +124,7 @@ export function GuardrailBanner({
             className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300"
           >
             <Lock className="h-3 w-3" aria-hidden="true" />
-            <span>Locked Â· New entries blocked</span>
+            <span>Locked · New entries blocked</span>
           </span>
         )}
         {renderMeter(

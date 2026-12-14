@@ -1181,7 +1181,7 @@ export function TradeModal({
             <span className="text-[11px] text-slate-400">
               Fixed Rule:{' '}
               <strong className="text-slate-200">
-                SL -1R Â· BE 0R Â· TP +{partialTriggerR}R
+                SL -1R · BE 0R · TP +{partialTriggerR}R
               </strong>
             </span>
           </div>

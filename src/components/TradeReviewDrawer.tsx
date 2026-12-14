@@ -313,7 +313,7 @@ export function TradeReviewDrawer({
                     Setup &amp; Session
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-200">
-                    {getSetupLabel(trade.setup, settings)} Â· {trade.session}
+                    {getSetupLabel(trade.setup, settings)} · {trade.session}
                   </div>
                 </div>
                 {trade.status === 'Trailing SL' && (

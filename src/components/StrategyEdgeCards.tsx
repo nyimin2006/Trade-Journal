@@ -163,7 +163,7 @@ export function StrategyEdgeCards({
               </h3>
             </div>
             <span className="text-[11px] text-slate-400">
-              Net R Â· Win% Â· {settings.partialTriggerR}R% Â· Exp
+              Net R · Win% · {settings.partialTriggerR}R% · Exp
             </span>
           </div>
 
@@ -203,12 +203,12 @@ export function StrategyEdgeCards({
                               {cell.netR.toFixed(2)}R
                             </div>
                             <div className="text-[10px] text-slate-300/90">
-                              {cell.winRate}% W Â· {cell.rate3R}%{' '}
+                              {cell.winRate}% W · {cell.rate3R}%{' '}
                               {settings.partialTriggerR}R
                             </div>
                             <div className="text-[10px] text-slate-400">
                               {cell.expectancy > 0 ? '+' : ''}
-                              {cell.expectancy}R/t Â· {cell.count}t
+                              {cell.expectancy}R/t · {cell.count}t
                             </div>
                           </div>
                         )}
@@ -310,7 +310,7 @@ export function StrategyEdgeCards({
                         </strong>
                         {typeof item.count === 'number' && (
                           <span className="ml-2 text-slate-400">
-                            ({item.count}t Â· {item.pct}%)
+                            ({item.count}t · {item.pct}%)
                           </span>
                         )}
                       </div>
@@ -404,7 +404,7 @@ export function StrategyEdgeCards({
                               {cell.netR.toFixed(2)}R
                             </span>
                             <span className="ml-1.5 text-[10px] text-slate-300">
-                              ({cell.winRate}% Â· {cell.count}t)
+                              ({cell.winRate}% · {cell.count}t)
                             </span>
                           </div>
                         )}

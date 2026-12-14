@@ -319,7 +319,7 @@ export function SettingsModal({
                 <span>Fixed 3R Exit Rule &amp; Theoretical % Simulation</span>
               </div>
               <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                SL (-1R) Â· BE (0R) Â· TP (+{partialTriggerRStr || '3'}R)
+                SL (-1R) · BE (0R) · TP (+{partialTriggerRStr || '3'}R)
               </span>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

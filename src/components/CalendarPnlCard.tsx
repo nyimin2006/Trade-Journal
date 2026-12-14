@@ -763,7 +763,7 @@ export function CalendarPnlCard({
               </h4>
               <p className="text-[11px] text-slate-400">
                 {liveCount} closed trade
-                {liveCount === 1 ? '' : 's'} Â·{' '}
+                {liveCount === 1 ? '' : 's'} ·{' '}
                 {liveGrowthR > 0 ? '+' : ''}
                 {formatFixed(liveGrowthR)}R (
                 {liveGrowthPct > 0 ? '+' : ''}

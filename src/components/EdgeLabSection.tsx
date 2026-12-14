@@ -51,7 +51,7 @@ function LabTooltip({
   const firstPayload = payload[0]?.payload;
   const header =
     typeof firstPayload?.pair === 'string' && firstPayload.pair
-      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' ? ` Â· ${firstPayload.date}` : ''}`
+      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' ? ` · ${firstPayload.date}` : ''}`
       : `Trade #${label ?? ''}`;
 
   return (
@@ -450,7 +450,7 @@ export function EdgeLabSection({
             <div className="text-[11px] text-slate-400">MFE Capture / Left</div>
             <div className="tabular-nums mt-1 text-sm font-bold text-white">
               {maeMfe.avgCaptureRatioPct !== null
-                ? `${maeMfe.avgCaptureRatioPct}% Â· ${maeMfe.avgLeftOnTableR ?? 0}R`
+                ? `${maeMfe.avgCaptureRatioPct}% · ${maeMfe.avgLeftOnTableR ?? 0}R`
                 : 'â€”'}
             </div>
           </div>
