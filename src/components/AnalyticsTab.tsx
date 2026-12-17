@@ -598,9 +598,9 @@ export function AnalyticsTab({
       };
     });
 
-    // 12. Day-of-Week Performance (Mon..Sun)
+    // 12. Day-of-Week Performance (Mon..Fri)
     const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-    const dayOrder = [1, 2, 3, 4, 5, 6, 0] as const;
+    const dayOrder = [1, 2, 3, 4, 5] as const;
     const dayBuckets = new Map<number, { growthR: number; trades: number }>();
     closedTrades.forEach((t) => {
       const parts = extractCalendarParts(t.dateTime);
@@ -1394,8 +1394,35 @@ export function AnalyticsTab({
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={analytics.dayOfWeekData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
-                  <XAxis dataKey="day" stroke="#686760" fontSize={11} />
+                  <XAxis
+                    dataKey="day"
+                    stroke="#686760"
+                    tick={(props: { x?: string | number; y?: string | number; payload?: { value?: string } }) => {
+                      const label = String(props.payload?.value ?? '');
+                      const entry = analytics.dayOfWeekData.find((d) => d.day === label);
+                      const fill = !entry || entry.trades === 0
+                        ? '#686760'
+                        : entry.growthR > 0
+                          ? '#10b981'
+                          : entry.growthR < 0
+                            ? '#f43f5e'
+                            : '#eab308';
+                      return (
+                        <text
+                          x={Number(props.x ?? 0)}
+                          y={Number(props.y ?? 0) + 12}
+                          textAnchor="middle"
+                          fill={fill}
+                          fontSize={11}
+                          fontWeight={600}
+                        >
+                          {label}
+                        </text>
+                      );
+                    }}
+                  />
                   <YAxis stroke="#686760" fontSize={11} />
+                  <ReferenceLine y={0} stroke="#475569" />
                   <Tooltip
                     content={
                       <DarkChartTooltip
