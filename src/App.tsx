@@ -218,7 +218,7 @@ export function App() {
       database: 'Trades',
       analytics: 'Analytics',
       playbook: 'Playbook',
-      summary: 'Summary',
+      summary: 'Summary & Suggestions',
     };
     document.title = `${tabLabels[activeTab]} | EdgeJournal`;
   }, [activeTab]);

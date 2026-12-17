@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
   CheckCircle2,
   ClipboardList,
+  Lightbulb,
   ShieldAlert,
   TrendingDown,
   TrendingUp,
@@ -24,6 +25,16 @@ import {
   formatSignedPct,
   formatSignedR,
 } from '../utils/formatters';
+
+type SummarySubTab = 'summary' | 'suggestions';
+
+interface SuggestionItem {
+  id: string;
+  tone: 'positive' | 'warning' | 'danger' | 'info';
+  title: string;
+  detail: string;
+  impact?: string;
+}
 
 interface SummaryTabProps {
   trades: Trade[];
@@ -85,6 +96,7 @@ export function SummaryTab({
   scopeLabel,
   onInspectTrade,
 }: SummaryTabProps) {
+  const [subTab, setSubTab] = useState<SummarySubTab>('summary');
   const triggerR = settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
 
   const summary = useMemo(() => {
@@ -128,7 +140,8 @@ export function SummaryTab({
     const sessionBuckets = summarizeGroup(closed, (t) => t.session || null);
     const weekdayBuckets = summarizeGroup(closed, (t) => {
       const parts = extractCalendarParts(t.dateTime);
-      return parts ? WEEKDAY_NAMES[parts.dayOfWeek] : null;
+      if (!parts || parts.dayOfWeek < 1 || parts.dayOfWeek > 5) return null;
+      return WEEKDAY_NAMES[parts.dayOfWeek];
     });
 
     const pickBest = (list: BucketSummary[]) =>
@@ -156,6 +169,111 @@ export function SummaryTab({
         .reduce((s, t) => s + t.actualGrowthR, 0),
     );
 
+    const bestSetup = pickBest(setupBuckets);
+    const bestPair = pickBest(pairBuckets);
+    const bestSession = pickBest(sessionBuckets);
+    const bestWeekday = pickBest(weekdayBuckets);
+    const worstSetup = pickWorst(setupBuckets);
+    const worstPair = pickWorst(pairBuckets);
+    const worstSession = pickWorst(sessionBuckets);
+    const worstWeekday = pickWorst(weekdayBuckets);
+
+    const suggestions: SuggestionItem[] = [];
+    if (closed.length > 0) {
+      if (discipline.ruleBreakCostR > 0) {
+        const topMistake = discipline.mistakeCostRanking[0];
+        suggestions.push({
+          id: 'rule-leak',
+          tone: 'danger',
+          title: 'Cut Rule-Break Losses',
+          detail: `Breaking your rules on ${discipline.ruleBreakCount} trade${discipline.ruleBreakCount === 1 ? '' : 's'} cost ${discipline.ruleBreakCostR.toFixed(2)}R.${topMistake ? ` Most costly tag: ${topMistake.tag} (${topMistake.totalR}R across ${topMistake.count}t).` : ' Wait for every checklist item before entering.'}`,
+          impact: `-${discipline.ruleBreakCostR.toFixed(2)}R`,
+        });
+      } else if (quant.rulesFollowedRate < 90) {
+        suggestions.push({
+          id: 'rule-adherence',
+          tone: 'warning',
+          title: 'Tighten Checklist Discipline',
+          detail: `Rule adherence is ${quant.rulesFollowedRate.toFixed(0)}%. Aim for 90%+ rule-followed execution to keep variance predictable.`,
+        });
+      }
+
+      if (breakevenMarginPct < 0) {
+        suggestions.push({
+          id: 'be-margin-low',
+          tone: 'warning',
+          title: 'Improve Setup Selectivity',
+          detail: `Your non-BE win rate (${nonBeWinRate.toFixed(1)}%) is ${Math.abs(breakevenMarginPct)}% below the ${breakevenWinRate.toFixed(1)}% needed at ${triggerR}R. Focus strictly on A+ and A setups.`,
+          impact: `${breakevenMarginPct}%`,
+        });
+      } else {
+        suggestions.push({
+          id: 'be-margin-ok',
+          tone: 'positive',
+          title: 'Maintain Positive Win-Rate Margin',
+          detail: `Your non-BE win rate (${nonBeWinRate.toFixed(1)}%) is +${breakevenMarginPct}% above the ${breakevenWinRate.toFixed(1)}% breakeven threshold at ${triggerR}R.`,
+          impact: `+${breakevenMarginPct}%`,
+        });
+      }
+
+      const leaks = [
+        worstSetup ? { kind: 'Setup', item: worstSetup } : null,
+        worstPair ? { kind: 'Pair', item: worstPair } : null,
+        worstSession ? { kind: 'Session', item: worstSession } : null,
+        worstWeekday ? { kind: 'Day', item: worstWeekday } : null,
+      ]
+        .filter((x): x is { kind: string; item: BucketSummary } => x !== null)
+        .sort((a, b) => a.item.netR - b.item.netR);
+
+      if (leaks.length > 0) {
+        const topLeak = leaks[0];
+        suggestions.push({
+          id: 'weakest-leak',
+          tone: 'danger',
+          title: `Review Weakest ${topLeak.kind}: ${topLeak.item.name}`,
+          detail: `${topLeak.item.name} is down ${formatSignedR(topLeak.item.netR)} across ${topLeak.item.count} trade${topLeak.item.count === 1 ? '' : 's'} (${topLeak.item.winRate}% win rate). Consider sizing down or pausing it until reviewed.`,
+          impact: formatSignedR(topLeak.item.netR),
+        });
+      }
+
+      if (bestSetup && bestSetup.netR > 0) {
+        suggestions.push({
+          id: 'strongest-edge',
+          tone: 'positive',
+          title: `Press Your Best Edge: ${bestSetup.name}`,
+          detail: `${bestSetup.name} leads at ${formatSignedR(bestSetup.netR)} (${bestSetup.count}t, ${bestSetup.winRate}% win rate)${bestPair && bestPair.netR > 0 ? `, with ${bestPair.name} as your top pair (${formatSignedR(bestPair.netR)})` : ''}.`,
+          impact: formatSignedR(bestSetup.netR),
+        });
+      }
+
+      const beSharePct = (beCount / closed.length) * 100;
+      if (closed.length >= 5 && beSharePct >= 30) {
+        suggestions.push({
+          id: 'high-be-rate',
+          tone: 'warning',
+          title: 'Check Early Breakeven Moves',
+          detail: `${beSharePct.toFixed(0)}% of closed trades ended at BE (0R). Review whether stops are being moved to breakeven too early before price can reach +${triggerR}R.`,
+        });
+      }
+
+      if (quant.currentDrawdownR <= -3) {
+        suggestions.push({
+          id: 'drawdown-guard',
+          tone: 'danger',
+          title: 'Protect Capital During Drawdown',
+          detail: `You are currently ${quant.currentDrawdownR.toFixed(2)}R below peak. Stick strictly to A+ setups and avoid revenge trades until equity stabilizes.`,
+          impact: `${quant.currentDrawdownR.toFixed(2)}R`,
+        });
+      } else if (closed.length < 30) {
+        suggestions.push({
+          id: 'sample-size',
+          tone: 'info',
+          title: 'Build a 30+ Trade Sample',
+          detail: `You have ${closed.length} closed trade${closed.length === 1 ? '' : 's'} in this view. Keep logging consistent ${triggerR}R trades; 30+ closed trades tighten statistical confidence.`,
+        });
+      }
+    }
+
     return {
       closedCount: closed.length,
       runningCount,
@@ -168,13 +286,15 @@ export function SummaryTab({
       breakevenWinRate: Number(breakevenWinRate.toFixed(1)),
       breakevenMarginPct,
       setupBuckets,
-      bestSetup: pickBest(setupBuckets),
-      bestPair: pickBest(pairBuckets),
-      bestSession: pickBest(sessionBuckets),
-      bestWeekday: pickBest(weekdayBuckets),
-      worstSetup: pickWorst(setupBuckets),
-      worstPair: pickWorst(pairBuckets),
-      worstSession: pickWorst(sessionBuckets),
+      bestSetup,
+      bestPair,
+      bestSession,
+      bestWeekday,
+      worstSetup,
+      worstPair,
+      worstSession,
+      worstWeekday,
+      suggestions,
       recentClosed,
       ruleFollowedNetR,
       ruleBrokenNetR,
@@ -216,10 +336,56 @@ export function SummaryTab({
     Boolean(summary.worstSetup) ||
     Boolean(summary.worstPair) ||
     Boolean(summary.worstSession) ||
+    Boolean(summary.worstWeekday) ||
     summary.discipline.ruleBreakCostR > 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Sub-Tabs Bar (matching AnalyticsTab) */}
+      <div className="card-sheen flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#222228] bg-[#101013] px-4 py-3">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1">
+          {(
+            [
+              { id: 'summary', label: 'Summary' },
+              { id: 'suggestions', label: 'Suggestions' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={subTab === tab.id}
+              onClick={() => setSubTab(tab.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                subTab === tab.id
+                  ? 'bg-[#222228] text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="rounded-lg border border-[#222228] bg-[#08080a] px-2.5 py-1 text-[11px] font-medium text-slate-300">
+            Dataset: <strong className="text-cyan-300">{scopeLabel}</strong>
+          </span>
+          <div className="hidden items-center gap-2 text-slate-300 md:flex">
+            <TrendingUp className="h-3.5 w-3.5 text-[#1197e2]" />
+            <span>Net Return:</span>
+            <strong
+              className={`tabular-nums ${
+                q.totalGrowthR >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              }`}
+            >
+              {formatSignedR(q.totalGrowthR)}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      {subTab === 'summary' && (
+        <div className="space-y-4">
       {/* 1. Plain-English Brief */}
       <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -374,137 +540,7 @@ export function SummaryTab({
         </div>
       </div>
 
-      {/* 3. What's Working vs Watch Out For */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Award className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-white">
-              What&apos;s Working Best
-            </h3>
-          </div>
-          <div className="space-y-2 text-xs">
-            {[
-              { label: 'Best Setup', item: summary.bestSetup },
-              { label: 'Best Pair', item: summary.bestPair },
-              { label: 'Best Session', item: summary.bestSession },
-              { label: 'Best Day', item: summary.bestWeekday },
-            ]
-              .filter(
-                (entry): entry is { label: string; item: BucketSummary } =>
-                  entry.item !== null,
-              )
-              .map(({ label, item }) => (
-                <div
-                  key={label}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2"
-                >
-                  <div>
-                    <span className="text-slate-400">{label}: </span>
-                    <strong className="text-white">{item.name}</strong>
-                    <span className="ml-2 text-[11px] text-slate-400">
-                      ({item.count}t · {item.winRate}% W)
-                    </span>
-                  </div>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      item.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
-                  >
-                    {formatSignedR(item.netR)}
-                  </span>
-                </div>
-              ))}
-          </div>
-        </div>
-
-        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
-          <div className="mb-3 flex items-center gap-2">
-            {hasWatchouts ? (
-              <ShieldAlert className="h-4 w-4 text-amber-400" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            )}
-            <h3 className="text-sm font-semibold text-white">Watch Out For</h3>
-          </div>
-          {!hasWatchouts ? (
-            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 text-xs leading-relaxed text-emerald-200">
-              No negative setups, pairs, sessions, or rule-break leaks detected
-              in this view. Keep executing the {triggerR}R plan consistently.
-            </div>
-          ) : (
-            <div className="space-y-2 text-xs">
-              {summary.worstSetup && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
-                  <div>
-                    <span className="text-slate-400">Weakest Setup: </span>
-                    <strong className="text-white">
-                      {summary.worstSetup.name}
-                    </strong>
-                    <span className="ml-2 text-[11px] text-slate-400">
-                      ({summary.worstSetup.count}t · {summary.worstSetup.winRate}
-                      % W)
-                    </span>
-                  </div>
-                  <span className="font-semibold tabular-nums text-rose-400">
-                    {formatSignedR(summary.worstSetup.netR)}
-                  </span>
-                </div>
-              )}
-              {summary.worstPair && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
-                  <div>
-                    <span className="text-slate-400">Weakest Pair: </span>
-                    <strong className="text-white">
-                      {summary.worstPair.name}
-                    </strong>
-                    <span className="ml-2 text-[11px] text-slate-400">
-                      ({summary.worstPair.count}t · {summary.worstPair.winRate}%
-                      W)
-                    </span>
-                  </div>
-                  <span className="font-semibold tabular-nums text-rose-400">
-                    {formatSignedR(summary.worstPair.netR)}
-                  </span>
-                </div>
-              )}
-              {summary.worstSession && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
-                  <div>
-                    <span className="text-slate-400">Weakest Session: </span>
-                    <strong className="text-white">
-                      {summary.worstSession.name}
-                    </strong>
-                    <span className="ml-2 text-[11px] text-slate-400">
-                      ({summary.worstSession.count}t ·{' '}
-                      {summary.worstSession.winRate}% W)
-                    </span>
-                  </div>
-                  <span className="font-semibold tabular-nums text-rose-400">
-                    {formatSignedR(summary.worstSession.netR)}
-                  </span>
-                </div>
-              )}
-              {summary.discipline.ruleBreakCostR > 0 && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/25 bg-rose-500/5 px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                    <span className="text-slate-200">
-                      Rule-break cost ({summary.discipline.ruleBreakCount} trade
-                      {summary.discipline.ruleBreakCount === 1 ? '' : 's'})
-                    </span>
-                  </div>
-                  <span className="font-semibold tabular-nums text-rose-400">
-                    -{summary.discipline.ruleBreakCostR.toFixed(2)}R
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 4. Setup Summary Table */}
+      {/* 3. Setup Summary Table */}
       <div className="card-sheen overflow-hidden rounded-xl border border-[#222228] bg-[#101013]">
         <div className="border-b border-[#222228] px-5 py-3.5">
           <h3 className="text-sm font-semibold text-white">
@@ -625,6 +661,214 @@ export function SummaryTab({
           ))}
         </div>
       </div>
+        </div>
+      )}
+
+      {subTab === 'suggestions' && (
+        <div className="space-y-4">
+          {/* Actionable Suggestions */}
+          <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 text-amber-400" />
+                <h3 className="text-sm font-semibold text-white">
+                  Actionable Suggestions
+                </h3>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                Based on {totalClosed} closed trade{totalClosed === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {summary.suggestions.map((item) => {
+                const toneClasses =
+                  item.tone === 'positive'
+                    ? 'border-emerald-500/30 bg-emerald-500/5'
+                    : item.tone === 'danger'
+                      ? 'border-rose-500/30 bg-rose-500/5'
+                      : item.tone === 'warning'
+                        ? 'border-amber-500/30 bg-amber-500/5'
+                        : 'border-sky-500/30 bg-sky-500/5';
+                const badgeClasses =
+                  item.tone === 'positive'
+                    ? 'text-emerald-400'
+                    : item.tone === 'danger'
+                      ? 'text-rose-400'
+                      : item.tone === 'warning'
+                        ? 'text-amber-300'
+                        : 'text-sky-300';
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border p-3.5 text-xs ${toneClasses}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-white">
+                        {item.title}
+                      </span>
+                      {item.impact && (
+                        <span className={`font-semibold tabular-nums ${badgeClasses}`}>
+                          {item.impact}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 leading-relaxed text-slate-300">
+                      {item.detail}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* What's Working vs Watch Out For */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <Award className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-semibold text-white">
+                  What&apos;s Working Best
+                </h3>
+              </div>
+              <div className="space-y-2 text-xs">
+                {[
+                  { label: 'Best Setup', item: summary.bestSetup },
+                  { label: 'Best Pair', item: summary.bestPair },
+                  { label: 'Best Session', item: summary.bestSession },
+                  { label: 'Best Day', item: summary.bestWeekday },
+                ]
+                  .filter(
+                    (entry): entry is { label: string; item: BucketSummary } =>
+                      entry.item !== null,
+                  )
+                  .map(({ label, item }) => (
+                    <div
+                      key={label}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2"
+                    >
+                      <div>
+                        <span className="text-slate-400">{label}: </span>
+                        <strong className="text-white">{item.name}</strong>
+                        <span className="ml-2 text-[11px] text-slate-400">
+                          ({item.count}t · {item.winRate}% W)
+                        </span>
+                      </div>
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          item.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {formatSignedR(item.netR)}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+              <div className="mb-3 flex items-center gap-2">
+                {hasWatchouts ? (
+                  <ShieldAlert className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                )}
+                <h3 className="text-sm font-semibold text-white">Watch Out For</h3>
+              </div>
+              {!hasWatchouts ? (
+                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 text-xs leading-relaxed text-emerald-200">
+                  No negative setups, pairs, sessions, or rule-break leaks detected
+                  in this view. Keep executing the {triggerR}R plan consistently.
+                </div>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {summary.worstSetup && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
+                      <div>
+                        <span className="text-slate-400">Weakest Setup: </span>
+                        <strong className="text-white">
+                          {summary.worstSetup.name}
+                        </strong>
+                        <span className="ml-2 text-[11px] text-slate-400">
+                          ({summary.worstSetup.count}t · {summary.worstSetup.winRate}
+                          % W)
+                        </span>
+                      </div>
+                      <span className="font-semibold tabular-nums text-rose-400">
+                        {formatSignedR(summary.worstSetup.netR)}
+                      </span>
+                    </div>
+                  )}
+                  {summary.worstPair && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
+                      <div>
+                        <span className="text-slate-400">Weakest Pair: </span>
+                        <strong className="text-white">
+                          {summary.worstPair.name}
+                        </strong>
+                        <span className="ml-2 text-[11px] text-slate-400">
+                          ({summary.worstPair.count}t · {summary.worstPair.winRate}%
+                          W)
+                        </span>
+                      </div>
+                      <span className="font-semibold tabular-nums text-rose-400">
+                        {formatSignedR(summary.worstPair.netR)}
+                      </span>
+                    </div>
+                  )}
+                  {summary.worstSession && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
+                      <div>
+                        <span className="text-slate-400">Weakest Session: </span>
+                        <strong className="text-white">
+                          {summary.worstSession.name}
+                        </strong>
+                        <span className="ml-2 text-[11px] text-slate-400">
+                          ({summary.worstSession.count}t ·{' '}
+                          {summary.worstSession.winRate}% W)
+                        </span>
+                      </div>
+                      <span className="font-semibold tabular-nums text-rose-400">
+                        {formatSignedR(summary.worstSession.netR)}
+                      </span>
+                    </div>
+                  )}
+                  {summary.worstWeekday && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2">
+                      <div>
+                        <span className="text-slate-400">Weakest Day: </span>
+                        <strong className="text-white">
+                          {summary.worstWeekday.name}
+                        </strong>
+                        <span className="ml-2 text-[11px] text-slate-400">
+                          ({summary.worstWeekday.count}t ·{' '}
+                          {summary.worstWeekday.winRate}% W)
+                        </span>
+                      </div>
+                      <span className="font-semibold tabular-nums text-rose-400">
+                        {formatSignedR(summary.worstWeekday.netR)}
+                      </span>
+                    </div>
+                  )}
+                  {summary.discipline.ruleBreakCostR > 0 && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/25 bg-rose-500/5 px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                        <span className="text-slate-200">
+                          Rule-break cost ({summary.discipline.ruleBreakCount} trade
+                          {summary.discipline.ruleBreakCount === 1 ? '' : 's'})
+                        </span>
+                      </div>
+                      <span className="font-semibold tabular-nums text-rose-400">
+                        -{summary.discipline.ruleBreakCostR.toFixed(2)}R
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

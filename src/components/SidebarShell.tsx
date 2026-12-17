@@ -97,7 +97,7 @@ const TAB_TITLES: Record<ActiveTab, string> = {
   database: 'Trades',
   analytics: 'Analytics',
   playbook: 'Playbook',
-  summary: 'Summary',
+  summary: 'Summary & Suggestions',
 };
 
 export function SidebarShell({
@@ -207,7 +207,7 @@ export function SidebarShell({
     },
     {
       id: 'summary',
-      label: 'Summary',
+      label: 'Summary & Suggestions',
       icon: ClipboardList,
       shortcut: '5',
     },
