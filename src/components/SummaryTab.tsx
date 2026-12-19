@@ -30,6 +30,7 @@ type SummarySubTab = 'summary' | 'suggestions';
 
 interface SuggestionItem {
   id: string;
+  category: 'focus' | 'keep';
   tone: 'positive' | 'warning' | 'danger' | 'info';
   title: string;
   detail: string;
@@ -184,34 +185,38 @@ export function SummaryTab({
         const topMistake = discipline.mistakeCostRanking[0];
         suggestions.push({
           id: 'rule-leak',
+          category: 'focus',
           tone: 'danger',
-          title: 'Cut Rule-Break Losses',
-          detail: `Breaking your rules on ${discipline.ruleBreakCount} trade${discipline.ruleBreakCount === 1 ? '' : 's'} cost ${discipline.ruleBreakCostR.toFixed(2)}R.${topMistake ? ` Most costly tag: ${topMistake.tag} (${topMistake.totalR}R across ${topMistake.count}t).` : ' Wait for every checklist item before entering.'}`,
+          title: 'Stop giving back R on rule breaks',
+          detail: `You broke your rules on ${discipline.ruleBreakCount} trade${discipline.ruleBreakCount === 1 ? '' : 's'}, which cost you ${discipline.ruleBreakCostR.toFixed(2)}R.${topMistake ? ` Your biggest leak was ${topMistake.tag} (${topMistake.totalR}R across ${topMistake.count}t).` : ' Wait for every checklist box before pulling the trigger.'}`,
           impact: `-${discipline.ruleBreakCostR.toFixed(2)}R`,
         });
       } else if (quant.rulesFollowedRate < 90) {
         suggestions.push({
           id: 'rule-adherence',
+          category: 'focus',
           tone: 'warning',
-          title: 'Tighten Checklist Discipline',
-          detail: `Rule adherence is ${quant.rulesFollowedRate.toFixed(0)}%. Aim for 90%+ rule-followed execution to keep variance predictable.`,
+          title: 'Tighten up your checklist',
+          detail: `You followed your rules ${quant.rulesFollowedRate.toFixed(0)}% of the time. Getting above 90% will make your results much steadier.`,
         });
       }
 
       if (breakevenMarginPct < 0) {
         suggestions.push({
           id: 'be-margin-low',
+          category: 'focus',
           tone: 'warning',
-          title: 'Improve Setup Selectivity',
-          detail: `Your non-BE win rate (${nonBeWinRate.toFixed(1)}%) is ${Math.abs(breakevenMarginPct)}% below the ${breakevenWinRate.toFixed(1)}% needed at ${triggerR}R. Focus strictly on A+ and A setups.`,
+          title: 'Be pickier with your entries',
+          detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need at ${triggerR}R. Pass on B/C setups and wait for A+ or A.`,
           impact: `${breakevenMarginPct}%`,
         });
       } else {
         suggestions.push({
           id: 'be-margin-ok',
+          category: 'keep',
           tone: 'positive',
-          title: 'Maintain Positive Win-Rate Margin',
-          detail: `Your non-BE win rate (${nonBeWinRate.toFixed(1)}%) is +${breakevenMarginPct}% above the ${breakevenWinRate.toFixed(1)}% breakeven threshold at ${triggerR}R.`,
+          title: 'Your 3R cushion is healthy',
+          detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, giving you a +${breakevenMarginPct}% cushion above the ${breakevenWinRate.toFixed(1)}% breakeven line at ${triggerR}R.`,
           impact: `+${breakevenMarginPct}%`,
         });
       }
@@ -229,9 +234,10 @@ export function SummaryTab({
         const topLeak = leaks[0];
         suggestions.push({
           id: 'weakest-leak',
+          category: 'focus',
           tone: 'danger',
-          title: `Review Weakest ${topLeak.kind}: ${topLeak.item.name}`,
-          detail: `${topLeak.item.name} is down ${formatSignedR(topLeak.item.netR)} across ${topLeak.item.count} trade${topLeak.item.count === 1 ? '' : 's'} (${topLeak.item.winRate}% win rate). Consider sizing down or pausing it until reviewed.`,
+          title: `Tighten up on ${topLeak.item.name}`,
+          detail: `${topLeak.item.name} (${topLeak.kind}) is down ${formatSignedR(topLeak.item.netR)} over ${topLeak.item.count} trade${topLeak.item.count === 1 ? '' : 's'} (${topLeak.item.winRate}% win rate). Review those screenshots or pause it for a week.`,
           impact: formatSignedR(topLeak.item.netR),
         });
       }
@@ -239,9 +245,10 @@ export function SummaryTab({
       if (bestSetup && bestSetup.netR > 0) {
         suggestions.push({
           id: 'strongest-edge',
+          category: 'keep',
           tone: 'positive',
-          title: `Press Your Best Edge: ${bestSetup.name}`,
-          detail: `${bestSetup.name} leads at ${formatSignedR(bestSetup.netR)} (${bestSetup.count}t, ${bestSetup.winRate}% win rate)${bestPair && bestPair.netR > 0 ? `, with ${bestPair.name} as your top pair (${formatSignedR(bestPair.netR)})` : ''}.`,
+          title: `Lean into ${bestSetup.name}`,
+          detail: `${bestSetup.name} is carrying your book at ${formatSignedR(bestSetup.netR)} (${bestSetup.count}t, ${bestSetup.winRate}% win rate)${bestPair && bestPair.netR > 0 ? `, and ${bestPair.name} is your cleanest pair (${formatSignedR(bestPair.netR)})` : ''}.`,
           impact: formatSignedR(bestSetup.netR),
         });
       }
@@ -250,26 +257,29 @@ export function SummaryTab({
       if (closed.length >= 5 && beSharePct >= 30) {
         suggestions.push({
           id: 'high-be-rate',
+          category: 'focus',
           tone: 'warning',
-          title: 'Check Early Breakeven Moves',
-          detail: `${beSharePct.toFixed(0)}% of closed trades ended at BE (0R). Review whether stops are being moved to breakeven too early before price can reach +${triggerR}R.`,
+          title: "Check if you're moving to BE too soon",
+          detail: `${beSharePct.toFixed(0)}% of your closed trades ended at breakeven (0R). Make sure you're giving price enough room to breathe on its way to +${triggerR}R.`,
         });
       }
 
       if (quant.currentDrawdownR <= -3) {
         suggestions.push({
           id: 'drawdown-guard',
+          category: 'focus',
           tone: 'danger',
-          title: 'Protect Capital During Drawdown',
-          detail: `You are currently ${quant.currentDrawdownR.toFixed(2)}R below peak. Stick strictly to A+ setups and avoid revenge trades until equity stabilizes.`,
+          title: 'Slow down during this drawdown',
+          detail: `You're ${quant.currentDrawdownR.toFixed(2)}R off your peak. Trade only your clearest A+ setups and skip anything borderline until you're back in rhythm.`,
           impact: `${quant.currentDrawdownR.toFixed(2)}R`,
         });
       } else if (closed.length < 30) {
         suggestions.push({
           id: 'sample-size',
+          category: 'keep',
           tone: 'info',
-          title: 'Build a 30+ Trade Sample',
-          detail: `You have ${closed.length} closed trade${closed.length === 1 ? '' : 's'} in this view. Keep logging consistent ${triggerR}R trades; 30+ closed trades tighten statistical confidence.`,
+          title: 'Keep building your sample',
+          detail: `You have ${closed.length} closed trade${closed.length === 1 ? '' : 's'} here. Reaching 30+ closed trades will give you a much clearer read on your true edge.`,
         });
       }
     }
@@ -326,11 +336,13 @@ export function SummaryTab({
   const slPct = (summary.slCount / totalClosed) * 100;
 
   const headline =
-    q.totalGrowthR > 0
-      ? `You are up ${formatSignedR(q.totalGrowthR)} (${formatSignedPct(q.totalGrowthPct)}) across ${totalClosed} closed trade${totalClosed === 1 ? '' : 's'}.`
-      : q.totalGrowthR < 0
-        ? `You are down ${formatSignedR(q.totalGrowthR)} (${formatSignedPct(q.totalGrowthPct)}) across ${totalClosed} closed trade${totalClosed === 1 ? '' : 's'}.`
-        : `You are flat at 0.00R across ${totalClosed} closed trade${totalClosed === 1 ? '' : 's'}.`;
+    q.totalGrowthR > 0 && q.meanR >= 0.4
+      ? `Solid run. You're up ${formatSignedR(q.totalGrowthR)} (${formatSignedPct(q.totalGrowthPct)}) across ${totalClosed} trade${totalClosed === 1 ? '' : 's'}.`
+      : q.totalGrowthR > 0
+        ? `You're ahead by ${formatSignedR(q.totalGrowthR)} (${formatSignedPct(q.totalGrowthPct)}) across ${totalClosed} trade${totalClosed === 1 ? '' : 's'}.`
+        : q.totalGrowthR < 0
+          ? `Tough stretch. You're down ${formatSignedR(q.totalGrowthR)} (${formatSignedPct(q.totalGrowthPct)}) across ${totalClosed} trade${totalClosed === 1 ? '' : 's'}.`
+          : `Dead even at 0.00R across ${totalClosed} trade${totalClosed === 1 ? '' : 's'}.`;
 
   const hasWatchouts =
     Boolean(summary.worstSetup) ||
@@ -355,13 +367,18 @@ export function SummaryTab({
               type="button"
               aria-pressed={subTab === tab.id}
               onClick={() => setSubTab(tab.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 subTab === tab.id
                   ? 'bg-[#222228] text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.id === 'suggestions' && summary.suggestions.length > 0 && (
+                <span className="rounded bg-[#18181b] px-1.5 py-0.5 text-[10px] tabular-nums text-slate-300">
+                  {summary.suggestions.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -391,19 +408,19 @@ export function SummaryTab({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[#222228] bg-[#08080a] px-2.5 py-1 text-[11px] font-medium text-slate-300">
             <ClipboardList className="h-3.5 w-3.5 text-[#1197e2]" />
-            <span>Plain-English Summary · {scopeLabel}</span>
+            <span>Journal Snapshot · {scopeLabel}</span>
           </span>
           <span className="text-[11px] text-slate-400">
-            Fixed {triggerR}R System (SL -1R · BE 0R · TP +{triggerR}R)
+            3R Plan (SL -1R · BE 0R · TP +{triggerR}R)
           </span>
         </div>
 
         <h2 className="text-lg font-bold text-white sm:text-xl">{headline}</h2>
 
-        <div className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-slate-300">
+        <div className="mt-3 space-y-2 text-[13px] leading-6 text-slate-300">
           <p>
-            Out of <strong className="text-white">{totalClosed}</strong> closed
-            trade{totalClosed === 1 ? '' : 's'}, you hit{' '}
+            Across <strong className="text-white">{totalClosed}</strong> closed
+            trade{totalClosed === 1 ? '' : 's'}, you booked{' '}
             <strong className="text-emerald-400">
               {summary.tpCount} TP (+{triggerR}R)
             </strong>
@@ -411,18 +428,18 @@ export function SummaryTab({
             <strong className="text-amber-300">{summary.beCount} BE (0R)</strong>
             , and{' '}
             <strong className="text-rose-400">{summary.slCount} SL (-1R)</strong>
-            . On average, each trade returns{' '}
+            , averaging{' '}
             <strong
               className={q.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'}
             >
               {formatSignedR(q.meanR)}
-            </strong>
-            .
+            </strong>{' '}
+            per trade.
           </p>
           <p>
-            With a {triggerR}R target, you only need to win{' '}
+            At {triggerR}R, you only need to win{' '}
             <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
-            of your non-BE trades to break even. Your actual non-BE win rate is{' '}
+            of your decisive trades to stay flat. You&apos;re winning{' '}
             <strong
               className={
                 summary.breakevenMarginPct >= 0
@@ -437,16 +454,16 @@ export function SummaryTab({
             {summary.breakevenMarginPct >= 0 ? 'above' : 'below'} breakeven).
           </p>
           <p>
-            You followed your rules on{' '}
+            You stuck to your rules on{' '}
             <strong className="text-white">
               {q.rulesFollowedRate.toFixed(0)}%
             </strong>{' '}
             of trades ({q.rulesFollowedCount}/{totalClosed}).
             {summary.discipline.ruleBreakCount > 0
               ? summary.discipline.ruleBreakCostR > 0
-                ? ` Breaking rules on ${summary.discipline.ruleBreakCount} trade${summary.discipline.ruleBreakCount === 1 ? '' : 's'} cost you ${summary.discipline.ruleBreakCostR.toFixed(2)}R.`
+                ? ` Rule breaks on ${summary.discipline.ruleBreakCount} trade${summary.discipline.ruleBreakCount === 1 ? '' : 's'} gave back ${summary.discipline.ruleBreakCostR.toFixed(2)}R.`
                 : ` You broke rules on ${summary.discipline.ruleBreakCount} trade${summary.discipline.ruleBreakCount === 1 ? '' : 's'} (${formatSignedR(summary.ruleBrokenNetR)} net).`
-              : ' Zero rule breaks recorded.'}
+              : ' Clean discipline with zero rule breaks.'}
           </p>
         </div>
       </div>
@@ -565,14 +582,14 @@ export function SummaryTab({
               {summary.setupBuckets.map((row) => {
                 const takeaway =
                   row.count === 0
-                    ? 'No trades'
+                    ? 'No trades yet'
                     : row.netR >= 6
-                      ? 'Strong edge'
+                      ? 'Top performer'
                       : row.netR > 0
-                        ? 'Profitable'
+                        ? 'Working well'
                         : row.netR === 0
-                          ? 'Breakeven'
-                          : 'Needs review';
+                          ? 'Flat'
+                          : 'Dragging results';
                 return (
                   <tr key={row.setup} className="hover:bg-[#18181b]/60">
                     <td className="px-5 py-2.5 font-semibold text-white">
@@ -664,70 +681,93 @@ export function SummaryTab({
         </div>
       )}
 
-      {subTab === 'suggestions' && (
+      {subTab === 'suggestions' && (() => {
+        const focusItems = summary.suggestions.filter((s) => s.category === 'focus');
+        const topFocus = focusItems[0] ?? null;
+        const otherItems = summary.suggestions.filter((s) => s.id !== topFocus?.id);
+        const accentFor = (tone: SuggestionItem['tone']) =>
+          tone === 'positive'
+            ? 'border-l-emerald-400'
+            : tone === 'danger'
+              ? 'border-l-rose-400'
+              : tone === 'warning'
+                ? 'border-l-amber-400'
+                : 'border-l-sky-400';
+        const impactFor = (tone: SuggestionItem['tone']) =>
+          tone === 'positive'
+            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+            : tone === 'danger'
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+              : tone === 'warning'
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                : 'border-sky-500/30 bg-sky-500/10 text-sky-300';
+
+        return (
         <div className="space-y-4">
-          {/* Actionable Suggestions */}
-          <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 text-amber-400" />
-                <h3 className="text-sm font-semibold text-white">
-                  Actionable Suggestions
-                </h3>
+          {topFocus && (
+            <div className={`card-sheen rounded-xl border border-[#222228] border-l-2 ${accentFor(topFocus.tone)} bg-[#101013] p-5`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  <span>What to focus on next</span>
+                </span>
+                {topFocus.impact && (
+                  <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${impactFor(topFocus.tone)}`}>
+                    {topFocus.impact}
+                  </span>
+                )}
               </div>
-              <span className="text-[11px] text-slate-400">
-                Based on {totalClosed} closed trade{totalClosed === 1 ? '' : 's'}
-              </span>
+              <h3 className="mt-2 text-base font-semibold text-white">
+                {topFocus.title}
+              </h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-slate-300">
+                {topFocus.detail}
+              </p>
             </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {summary.suggestions.map((item) => {
-                const toneClasses =
-                  item.tone === 'positive'
-                    ? 'border-emerald-500/30 bg-emerald-500/5'
-                    : item.tone === 'danger'
-                      ? 'border-rose-500/30 bg-rose-500/5'
-                      : item.tone === 'warning'
-                        ? 'border-amber-500/30 bg-amber-500/5'
-                        : 'border-sky-500/30 bg-sky-500/5';
-                const badgeClasses =
-                  item.tone === 'positive'
-                    ? 'text-emerald-400'
-                    : item.tone === 'danger'
-                      ? 'text-rose-400'
-                      : item.tone === 'warning'
-                        ? 'text-amber-300'
-                        : 'text-sky-300';
-                return (
+          )}
+
+          {otherItems.length > 0 && (
+            <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-white">
+                  {topFocus ? 'More Coaching Notes' : 'Coaching Notes'}
+                </h3>
+                <span className="text-[11px] text-slate-400">
+                  Based on {totalClosed} closed trade{totalClosed === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {otherItems.map((item) => (
                   <div
                     key={item.id}
-                    className={`rounded-xl border p-3.5 text-xs ${toneClasses}`}
+                    className={`rounded-xl border border-[#222228] border-l-2 ${accentFor(item.tone)} bg-[#08080a] p-4`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-white">
+                      <span className="text-[13px] font-semibold text-white">
                         {item.title}
                       </span>
                       {item.impact && (
-                        <span className={`font-semibold tabular-nums ${badgeClasses}`}>
+                        <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${impactFor(item.tone)}`}>
                           {item.impact}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 leading-relaxed text-slate-300">
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
                       {item.detail}
                     </p>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* What's Working vs Watch Out For */}
+          {/* Where you're making money vs leaking R */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
               <div className="mb-3 flex items-center gap-2">
                 <Award className="h-4 w-4 text-emerald-400" />
                 <h3 className="text-sm font-semibold text-white">
-                  What&apos;s Working Best
+                  Where you&apos;re making money
                 </h3>
               </div>
               <div className="space-y-2 text-xs">
@@ -772,12 +812,13 @@ export function SummaryTab({
                 ) : (
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 )}
-                <h3 className="text-sm font-semibold text-white">Watch Out For</h3>
+                <h3 className="text-sm font-semibold text-white">
+                  Where you&apos;re leaking R
+                </h3>
               </div>
               {!hasWatchouts ? (
                 <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 text-xs leading-relaxed text-emerald-200">
-                  No negative setups, pairs, sessions, or rule-break leaks detected
-                  in this view. Keep executing the {triggerR}R plan consistently.
+                  Nothing bleeding right now. Every setup, pair, session, and weekday is holding up.
                 </div>
               ) : (
                 <div className="space-y-2 text-xs">
@@ -868,7 +909,8 @@ export function SummaryTab({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -798,12 +798,12 @@ export function AnalyticsTab({
     .sort((a, b) => b.growthR - a.growthR)[0];
   const edgeSummaryPoints =
     q.closedCount === 0
-      ? ['Close at least one trade to generate a Performance & Edge summary.']
+      ? ['Close a trade to see how your edge is holding up.']
       : [
-          `Net return is ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
-          `Your win rate excluding BE is ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L), compared to the ${beThreshold}% needed to break even at ${triggerR}R.`,
+          `You're at ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
+          `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat at ${triggerR}R.`,
           bestSetup
-            ? `Strongest setup: ${bestSetup.name} at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
+            ? `${bestSetup.name} is leading your book at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
             : `Outcome split: ${q.winCount} TP, ${q.beCount} BE, and ${q.lossCount} SL.`,
         ];
 
@@ -815,13 +815,13 @@ export function AnalyticsTab({
     .sort((a, b) => a.growthR - b.growthR)[0];
   const riskSummaryPoints =
     q.closedCount === 0
-      ? ['Close at least one trade to generate a Time & Risk summary.']
+      ? ['Close a trade to see your drawdown and monthly rhythm.']
       : [
-          `Worst peak-to-trough drawdown is ${q.maxDrawdownR < 0 ? `${q.maxDrawdownR.toFixed(2)}R` : '0.00R'}; ${Math.abs(q.currentDrawdownR) < 1e-9 ? 'you are currently at your equity peak.' : `you are currently ${q.currentDrawdownR.toFixed(2)}R below peak.`}`,
-          `Average return is ${signedR(q.meanR)} per trade with a profit factor of ${q.profitFactor === null ? '-' : !Number.isFinite(q.profitFactor) ? 'Infinity' : q.profitFactor.toFixed(2)}.`,
+          `Your deepest pullback was ${q.maxDrawdownR < 0 ? `${q.maxDrawdownR.toFixed(2)}R` : '0.00R'}; ${Math.abs(q.currentDrawdownR) < 1e-9 ? "you're sitting at your equity high." : `you're ${q.currentDrawdownR.toFixed(2)}R below your peak.`}`,
+          `Each trade averages ${signedR(q.meanR)} with a ${q.profitFactor === null ? '-' : !Number.isFinite(q.profitFactor) ? 'Infinity' : q.profitFactor.toFixed(2)} profit factor.`,
           bestMonth
-            ? `Best month: ${bestMonth.month} (${signedR(bestMonth.growthR)})${worstMonth ? `; weakest month: ${worstMonth.month} (${signedR(worstMonth.growthR)}).` : '.'}`
-            : 'No monthly breakdown available yet.',
+            ? `Best month: ${bestMonth.month} (${signedR(bestMonth.growthR)})${worstMonth ? `; toughest month: ${worstMonth.month} (${signedR(worstMonth.growthR)}).` : '.'}`
+            : 'No monthly breakdown yet.',
         ];
 
   const disciplineSeries = useMemo(
@@ -830,17 +830,17 @@ export function AnalyticsTab({
   );
   const edgeLabSummaryPoints =
     q.closedCount === 0
-      ? ['Close at least one trade to generate an Edge Lab summary.']
+      ? ['Close a trade to see whether your edge is statistically real.']
       : [
-          `Expectancy is ${signedR(q.meanR)} per trade (${q.sqnLabel}${q.sqn !== null ? `, SQN ${q.sqn.toFixed(2)}` : ''}).`,
+          `You're averaging ${signedR(q.meanR)} per trade (${q.sqnLabel}${q.sqn !== null ? `, SQN ${q.sqn.toFixed(2)}` : ''}).`,
           q.closedCount < 20
-            ? `Sample size is ${q.closedCount} closed trades; 20+ closed trades tighten statistical confidence.`
+            ? `With ${q.closedCount} closed trades, keep logging; 20+ trades will make this read much clearer.`
             : q.pValue !== null && q.pValue < 0.05 && q.meanR > 0
-              ? `Results are statistically significant (p = ${q.pValue.toFixed(3)}), supporting a real positive edge.`
-              : `Statistical p-value is ${q.pValue !== null ? q.pValue.toFixed(3) : '-'}; keep logging consistent setups to confirm edge.`,
+              ? `Your results are statistically significant (p = ${q.pValue.toFixed(3)}), pointing to a real edge.`
+              : `p-value is ${q.pValue !== null ? q.pValue.toFixed(3) : '-'}; keep executing your plan consistently to confirm edge.`,
           disciplineSeries.ruleBreakCount > 0
             ? `Breaking rules on ${disciplineSeries.ruleBreakCount} trade${disciplineSeries.ruleBreakCount === 1 ? '' : 's'} had a net impact of ${disciplineSeries.ruleBreakCostR > 0 ? `-${disciplineSeries.ruleBreakCostR.toFixed(2)}R` : signedR(-disciplineSeries.ruleBreakCostR)}.`
-            : 'Zero rule breaks recorded in this view.',
+            : 'Clean discipline with zero rule breaks in this view.',
         ];
 
   const rulesYes = analytics.rulesData.find((r) => r.name === 'Followed Rules');
@@ -853,14 +853,14 @@ export function AnalyticsTab({
     .sort((a, b) => a.growthR - b.growthR)[0];
   const disciplineSummaryPoints =
     q.closedCount === 0
-      ? ['Close at least one trade to generate a Discipline & Psychology summary.']
+      ? ['Close a trade to see how discipline and pairs are shaping your results.']
       : [
-          `You followed your rules on ${q.rulesFollowedRate.toFixed(0)}% of trades (${rulesYes ? signedR(rulesYes.growthR) : '0.00R'} when following rules${rulesNo && rulesNo.trades > 0 ? ` vs ${signedR(rulesNo.growthR)} when breaking rules` : ''}).`,
+          `You stuck to your rules on ${q.rulesFollowedRate.toFixed(0)}% of trades (${rulesYes ? signedR(rulesYes.growthR) : '0.00R'} when disciplined${rulesNo && rulesNo.trades > 0 ? ` vs ${signedR(rulesNo.growthR)} when breaking rules` : ''}).`,
           bestPair
-            ? `Top pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; weakest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`
+            ? `Best pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; toughest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`
             : 'Log trades across pairs to compare pair performance.',
           analytics.directionData.length > 0
-            ? `Direction breakdown: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' · ')}.`
+            ? `Direction split: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' · ')}.`
             : 'No Long/Short direction tags logged yet.',
         ];
   const monthlyDomains = getAlignedPnlDomains(
@@ -1124,7 +1124,7 @@ export function AnalyticsTab({
           </div>
 
           <SubTabSummaryCard
-            title="Plain-English Summary: Performance & Edge"
+            title="Quick Takeaway: Performance & Edge"
             points={edgeSummaryPoints}
           />
         </div>
@@ -1519,7 +1519,7 @@ export function AnalyticsTab({
           />
 
           <SubTabSummaryCard
-            title="Plain-English Summary: Time, Risk & Monte Carlo"
+            title="Quick Takeaway: Time, Risk & Monte Carlo"
             points={riskSummaryPoints}
           />
         </div>
@@ -1536,7 +1536,7 @@ export function AnalyticsTab({
             closedCount={q.closedCount}
           />
           <SubTabSummaryCard
-            title="Plain-English Summary: Edge Lab"
+            title="Quick Takeaway: Edge Lab"
             points={edgeLabSummaryPoints}
           />
         </div>
@@ -1941,7 +1941,7 @@ export function AnalyticsTab({
 
           <div className="lg:col-span-2">
             <SubTabSummaryCard
-              title="Plain-English Summary: Discipline & Psychology"
+              title="Quick Takeaway: Discipline & Psychology"
               points={disciplineSummaryPoints}
             />
           </div>
