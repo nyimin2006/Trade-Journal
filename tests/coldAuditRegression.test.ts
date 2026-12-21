@@ -1085,6 +1085,20 @@ describe('cold-audit regression fixes', () => {
         expect(tag.length).toBeLessThanOrEqual(DB_MAX_TAG_LEN);
       }
       if (t.m15Chart) expect(isValidBase64DataImage(t.m15Chart)).toBe(true);
+      const dow = new Date(`${t.dateTime.slice(0, 10)}T00:00:00`).getDay();
+      expect(dow).not.toBe(0);
+      expect(dow).not.toBe(6);
+      expect(t.closedRR).toBeUndefined();
+      if (t.status === 'TP Hit') {
+        expect(t.actualGrowthR).toBe(3);
+        expect(t.reached3R).toBe(true);
+      } else if (t.status === 'BE Hit' || t.status === 'Running') {
+        expect(t.actualGrowthR).toBe(0);
+        expect(t.reached3R).toBe(false);
+      } else if (t.status === 'SL Hit') {
+        expect(t.actualGrowthR).toBe(-1);
+        expect(t.reached3R).toBe(false);
+      }
       for (const chart of t.m1Charts) {
         if (chart) expect(isValidBase64DataImage(chart)).toBe(true);
       }

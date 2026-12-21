@@ -36,12 +36,7 @@ import {
   TRADE_GRADES,
   type AttachmentSlot,
   type ChartSlide,
-  type HtfBias,
-  type LiquidityState,
   type M1ChartsTuple,
-  type MarketCondition,
-  type MarketStructure,
-  type NewsImpact,
   type OperatingMode,
   type SessionType,
   type SetupType,
@@ -231,21 +226,6 @@ export function TradeModal({
   );
   const [notes, setNotes] = useState<string>(initialTrade?.notes ?? '');
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
-  const [marketCondition] = useState<MarketCondition | ''>(
-    initialTrade?.marketCondition ?? '',
-  );
-  const [htfBias] = useState<HtfBias | ''>(
-    initialTrade?.htfBias ?? '',
-  );
-  const [liquidityState] = useState<LiquidityState | ''>(
-    initialTrade?.liquidityState ?? '',
-  );
-  const [marketStructure] = useState<MarketStructure | ''>(
-    initialTrade?.marketStructure ?? '',
-  );
-  const [newsImpact] = useState<NewsImpact | ''>(
-    initialTrade?.newsImpact ?? '',
-  );
   const [tags, setTags] = useState<string[]>(initialTrade?.tags ?? []);
   const [customTagInput, setCustomTagInput] = useState('');
   const [activeSlot, setActiveSlot] = useState<PasteTarget>(null);
@@ -493,11 +473,6 @@ export function TradeModal({
     m15Chart,
     m1Charts,
     notes,
-    marketCondition,
-    htfBias,
-    liquidityState,
-    marketStructure,
-    newsImpact,
     tags,
     customTagInput,
     replaceUrlDrafts: Object.values(replaceUrlDrafts).filter((v) => v.trim()),
@@ -669,11 +644,11 @@ export function TradeModal({
           actualGrowthR: round2(parseFloat(actualGrowthStr) || 0),
           m15Chart: sanitizedM15,
           m1Charts: sanitizedM1s as M1ChartsTuple,
-          marketCondition: marketCondition || undefined,
-          htfBias: htfBias || undefined,
-          liquidityState: liquidityState || undefined,
-          marketStructure: marketStructure || undefined,
-          newsImpact: newsImpact || undefined,
+          marketCondition: initialTrade?.marketCondition || undefined,
+          htfBias: initialTrade?.htfBias || undefined,
+          liquidityState: initialTrade?.liquidityState || undefined,
+          marketStructure: initialTrade?.marketStructure || undefined,
+          newsImpact: initialTrade?.newsImpact || undefined,
           tags: finalTags.length > 0 ? finalTags : undefined,
           notes: clampText(notes.trim(), DB_MAX_NOTE_LEN),
         },
