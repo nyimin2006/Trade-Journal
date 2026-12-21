@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
 import { ConfirmDialog } from './ConfirmDialog';
-import { normalizeRiskPct } from '../utils/quantMath';
+import { normalizeRiskPct, round2 } from '../utils/quantMath';
+import { formatSignedR } from '../utils/formatters';
 import {
   clampText,
   DB_MAX_EXTERNAL_URL_LEN,
@@ -66,11 +67,6 @@ import {
 } from '../utils/image';
 import { extractDateKey, formatFixed } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
-
-function roundClean2(value: number): number {
-  const rounded = Number(value.toFixed(2));
-  return Object.is(rounded, -0) ? 0 : rounded;
-}
 
 interface TradeModalProps {
   initialTrade?: Trade | null;
@@ -343,7 +339,9 @@ export function TradeModal({
     isValidSignedNumber(actualGrowthStr) &&
     (status === 'Running' || actualGrowthStr.trim() !== '');
   const isClosedRRValid = isValidSignedNumber(closedRRStr);
-  const isAimedRRValid = isValidSignedNumber(aimedRRStr);
+  const isAimedRRValid =
+    isValidSignedNumber(aimedRRStr) &&
+    (aimedRRStr.trim() === '' || Number(aimedRRStr) >= 0);
 
   const parsedActualR = parseFloat(actualGrowthStr) || 0;
   const rawPct = parsedActualR * normalizeRiskPct(settings.riskPercentPerTrade);
@@ -661,14 +659,14 @@ export function TradeModal({
           grade,
           followedRules: forceRuleBreak ? false : followedRules,
           checklist: cleanedChecklist,
-          aimedRR: roundClean2(parseFloat(aimedRRStr) || 0),
+          aimedRR: Math.max(0, round2(parseFloat(aimedRRStr) || 0)),
           closedRR:
             closedRRStr.trim() !== '' && Number.isFinite(parseFloat(closedRRStr))
-              ? roundClean2(parseFloat(closedRRStr))
+              ? round2(parseFloat(closedRRStr))
               : undefined,
           reached3R,
           status,
-          actualGrowthR: roundClean2(parseFloat(actualGrowthStr) || 0),
+          actualGrowthR: round2(parseFloat(actualGrowthStr) || 0),
           m15Chart: sanitizedM15,
           m1Charts: sanitizedM1s as M1ChartsTuple,
           marketCondition: marketCondition || undefined,
@@ -1408,8 +1406,7 @@ export function TradeModal({
                         : 'bg-slate-800 text-slate-300'
                   }`}
                 >
-                  {parsedActualR > 0 ? '+' : ''}
-                  {parsedActualR}R ({parsedActualR > 0 ? '+' : ''}
+                  {formatSignedR(parsedActualR)} ({parsedActualR > 0 ? '+' : ''}
                   {equivalentPct}%)
                 </span>
               </div>

@@ -64,8 +64,8 @@ export function sanitizeChartSource(input: string): string {
 }
 
 /**
- * Compresses an image File/Blob into a Base64 JPEG Data URL via an offscreen canvas.
- * Avoids image/webp (iOS Safari fallback) and raw Blob objects (JSON.stringify -> {}).
+ * Compresses an image File/Blob into a Base64 Data URL via an offscreen canvas.
+ * Encodes as image/webp first and falls back to image/jpeg if WebP is unsupported.
  */
 export function compressImageToBase64Jpeg(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

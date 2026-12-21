@@ -19,7 +19,8 @@ import type { ChartSlide, OperatingMode, Trade, UserSettings } from '../types/tr
 import { ConfirmDialog } from './ConfirmDialog';
 import { buildChartSlides } from '../utils/image';
 import { getSetupLabel } from '../utils/settings';
-import { compareDateTimeStrings, formatFixed } from '../utils/quantMath';
+import { compareDateTimeStrings, formatFixed, normalizeRiskPct } from '../utils/quantMath';
+import { formatSignedR } from '../utils/formatters';
 
 interface TradeDatabaseTabProps {
   trades: Trade[];
@@ -551,7 +552,8 @@ export function TradeDatabaseTab({
               ) : (
                 displayedTrades.map((trade, rowIdx) => {
                   const rawPct =
-                    trade.actualGrowthR * settings.riskPercentPerTrade;
+                    trade.actualGrowthR *
+                    normalizeRiskPct(settings.riskPercentPerTrade);
                   const pct = formatFixed(Math.abs(rawPct) < 1e-9 ? 0 : rawPct);
                   const chartsLabel = formatChartsBadge(trade);
                   const slideKey = String(
@@ -700,8 +702,7 @@ export function TradeDatabaseTab({
                                 : 'text-slate-300'
                           }
                         >
-                          {trade.actualGrowthR > 0 ? '+' : ''}
-                          {trade.actualGrowthR}R (
+                          {formatSignedR(trade.actualGrowthR)} (
                           {!pct.startsWith('-') && Number.parseFloat(pct) > 0
                             ? '+'
                             : ''}

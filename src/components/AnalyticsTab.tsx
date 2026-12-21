@@ -399,7 +399,14 @@ export function AnalyticsTab({
     const { closedTrades, closedCount, sortedChrono } = quant;
 
     // 2. Session Performance Comparison
-    const sessionData = (['London', 'NY'] as const).map((sess) => {
+    const activeSessions = [
+      'London',
+      'NY',
+      ...(['Asia', 'Sydney'] as const).filter((s) =>
+        closedTrades.some((t) => t.session === s),
+      ),
+    ];
+    const sessionData = activeSessions.map((sess) => {
       const sessClosed = closedTrades.filter((t) => t.session === sess);
       const count = sessClosed.length;
       const growthR = sessClosed.reduce((s, t) => s + t.actualGrowthR, 0);
@@ -1887,16 +1894,12 @@ export function AnalyticsTab({
           </div>
 
           {/* Market Context Breakdown */}
+          {analytics.contextData.length > 0 && (
           <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg lg:col-span-2">
             <h3 className="mb-3 text-sm font-semibold text-white">
               Market Context Performance Breakdown (Condition · Bias · Liquidity · Structure · News)
             </h3>
-            {analytics.contextData.length === 0 ? (
-              <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-800 text-xs text-slate-400">
-                Log optional Market Context tags on trades to analyze performance by condition, bias, liquidity, and news impact.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
+            <div className="overflow-x-auto">
                 <table className="tabular-nums w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
@@ -1936,8 +1939,8 @@ export function AnalyticsTab({
                   </tbody>
                 </table>
               </div>
-            )}
           </div>
+          )}
 
           <div className="lg:col-span-2">
             <SubTabSummaryCard

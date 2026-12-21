@@ -59,13 +59,19 @@ export function StrategyEdgeCards({
   trades,
   settings,
 }: StrategyEdgeCardsProps) {
-  const { matrixRows, isFullClose, whatIfSummary, whatIfChartData, pairSetupRows } =
+  const { activeSessions, matrixRows, isFullClose, whatIfSummary, whatIfChartData, pairSetupRows } =
     useMemo(() => {
       const closed = trades.filter((t) => t.status !== 'Running');
+      const activeSessions = [
+        ...ACTIVE_SESSIONS,
+        ...(['Asia', 'Sydney'] as const).filter((s) =>
+          closed.some((t) => t.session === s),
+        ),
+      ];
 
       // 1. Setup x Session Heatmap Matrix
       const setupRows = SETUPS.map((setup) => {
-        const sessionCells = ACTIVE_SESSIONS.map((sess) =>
+        const sessionCells = activeSessions.map((sess) =>
           computeBucketStats(
             closed.filter((t) => t.setup === setup && t.session === sess),
           ),
@@ -74,7 +80,7 @@ export function StrategyEdgeCards({
           closed.filter(
             (t) =>
               t.setup === setup &&
-              (ACTIVE_SESSIONS as readonly string[]).includes(t.session),
+              (activeSessions as readonly string[]).includes(t.session),
           ),
         );
         return {
@@ -134,6 +140,7 @@ export function StrategyEdgeCards({
         .sort((a, b) => b.total.netR - a.total.netR);
 
       return {
+        activeSessions,
         matrixRows: setupRows,
         isFullClose,
         whatIfSummary: {
@@ -172,7 +179,7 @@ export function StrategyEdgeCards({
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-slate-400">
                   <th className="py-1 text-left">Setup</th>
-                  {ACTIVE_SESSIONS.map((sess) => (
+                  {activeSessions.map((sess) => (
                     <th key={sess} className="py-1 text-center">
                       {sess}
                     </th>

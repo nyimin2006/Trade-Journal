@@ -3110,6 +3110,7 @@ export function App() {
         >
           <Suspense fallback={null}>
             <TradeModal
+              key={resolvedEditingTrade?.id ?? resolvedEditingTrade?.uuid ?? 'new'}
               initialTrade={resolvedEditingTrade}
               slotStatuses={editingTradeSlotStatuses}
               lightboxOpen={lightboxState !== null}
