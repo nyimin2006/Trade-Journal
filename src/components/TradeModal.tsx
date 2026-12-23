@@ -921,9 +921,19 @@ export function TradeModal({
                   <button
                     key={g}
                     type="button"
-                    onClick={() =>
-                      setGrade((prev) => (prev === g ? undefined : g))
-                    }
+                    onClick={() => {
+                      const nextGrade = grade === g ? undefined : g;
+                      setGrade(nextGrade);
+                      setTags((prev) => {
+                        if (nextGrade === 'A+') {
+                          return prev.includes('A+ Setup') ||
+                            prev.length >= DB_MAX_TAGS_COUNT
+                            ? prev
+                            : [...prev, 'A+ Setup'];
+                        }
+                        return prev.filter((t) => t !== 'A+ Setup');
+                      });
+                    }}
                     className={`rounded-md py-1.5 text-xs font-bold transition ${
                       grade === g
                         ? g === 'A+'
@@ -1227,15 +1237,22 @@ export function TradeModal({
                   <button
                     key={tag}
                     type="button"
-                    onClick={() =>
-                      setTags((prev) =>
-                        prev.includes(tag)
-                          ? prev.filter((t) => t !== tag)
-                          : prev.length < DB_MAX_TAGS_COUNT
-                            ? [...prev, tag]
-                            : prev,
-                      )
-                    }
+                    onClick={() => {
+                      const removing = tags.includes(tag);
+                      if (removing) {
+                        setTags((prev) => prev.filter((t) => t !== tag));
+                        if (tag === 'A+ Setup') {
+                          setGrade((prev) => (prev === 'A+' ? undefined : prev));
+                        }
+                      } else if (tags.length < DB_MAX_TAGS_COUNT) {
+                        setTags((prev) =>
+                          prev.includes(tag) ? prev : [...prev, tag],
+                        );
+                        if (tag === 'A+ Setup') {
+                          setGrade('A+');
+                        }
+                      }
+                    }}
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                       active
                         ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'

@@ -239,6 +239,7 @@ export const DEFAULT_PAIRS = [
 ] as const;
 
 export const DEFAULT_TAGS = [
+  'A+ Setup',
   'Early Entry',
   'Late Entry',
   'Premature Exit',
