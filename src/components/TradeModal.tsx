@@ -817,9 +817,9 @@ export function TradeModal({
                     className={`rounded-md py-1 text-[11px] font-semibold transition ${
                       session === s
                         ? s === 'London'
-                          ? 'bg-blue-500/20 text-blue-300'
+                          ? 'bg-emerald-500/20 text-emerald-300'
                           : s === 'NY'
-                            ? 'bg-sky-500/20 text-sky-300'
+                            ? 'bg-blue-500/20 text-blue-300'
                             : s === 'Asia'
                               ? 'bg-amber-500/20 text-amber-300'
                               : 'bg-teal-500/20 text-teal-300'

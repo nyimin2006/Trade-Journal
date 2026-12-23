@@ -643,9 +643,9 @@ export function TradeDatabaseTab({
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             trade.session === 'London'
-                              ? 'bg-blue-500/15 text-blue-300'
+                              ? 'bg-emerald-500/15 text-emerald-300'
                               : trade.session === 'NY'
-                                ? 'bg-sky-500/15 text-sky-300'
+                                ? 'bg-blue-500/15 text-blue-300'
                                 : trade.session === 'Asia'
                                   ? 'bg-amber-500/15 text-amber-300'
                                   : 'bg-teal-500/15 text-teal-300'
