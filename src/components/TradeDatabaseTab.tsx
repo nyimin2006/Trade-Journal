@@ -37,6 +37,10 @@ interface TradeDatabaseTabProps {
   onResetFilters?: () => void;
   onInspectTrade: (trade: Trade, orderedTrades?: Trade[]) => void;
   onEditTrade: (trade: Trade) => void;
+  onQuickCloseTrade?: (
+    trade: Trade,
+    outcome: 'TP Hit' | 'BE Hit' | 'SL Hit',
+  ) => Promise<void>;
   onDuplicateTrade: (trade: Trade) => void;
   onDeleteTrade: (id: number) => void;
   onBulkDelete: (ids: number[]) => Promise<boolean | void>;
@@ -124,6 +128,7 @@ export function TradeDatabaseTab({
   onResetFilters,
   onInspectTrade,
   onEditTrade,
+  onQuickCloseTrade,
   onDuplicateTrade,
   onDeleteTrade,
   onBulkDelete,
@@ -137,6 +142,7 @@ export function TradeDatabaseTab({
   const [sortField, setSortField] = useState<SortField>('dateTime');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [closingTradeId, setClosingTradeId] = useState<number | null>(null);
   const [bulkTag, setBulkTag] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -682,14 +688,70 @@ export function TradeDatabaseTab({
                               : `${settings.partialTriggerR}R + Trailing SL`}
                           </span>
                         ) : (
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyles[trade.status]}`}
-                          >
-                            {trade.status === 'Trailing SL' &&
-                            trade.closedRR !== undefined
-                              ? `Trailing SL (${trade.closedRR}R)`
-                              : trade.status}
-                          </span>
+                          <div className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyles[trade.status]}`}
+                            >
+                              {trade.status === 'Trailing SL' &&
+                              trade.closedRR !== undefined
+                                ? `Trailing SL (${trade.closedRR}R)`
+                                : trade.status}
+                            </span>
+                            {trade.status === 'Running' &&
+                              trade.id !== undefined &&
+                              onQuickCloseTrade && (
+                                <div className="inline-flex items-center gap-1">
+                                  {(
+                                    [
+                                      {
+                                        outcome: 'TP Hit',
+                                        label: 'TP',
+                                        cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25',
+                                      },
+                                      {
+                                        outcome: 'BE Hit',
+                                        label: 'BE',
+                                        cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25',
+                                      },
+                                      {
+                                        outcome: 'SL Hit',
+                                        label: 'SL',
+                                        cls: 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25',
+                                      },
+                                    ] as const
+                                  ).map((btn) => (
+                                    <button
+                                      key={btn.outcome}
+                                      type="button"
+                                      disabled={closingTradeId === trade.id}
+                                      title={`Close as ${btn.outcome}`}
+                                      aria-label={`Close ${trade.pair} as ${btn.outcome}`}
+                                      onClick={async (e) => {
+                                        e.stopPropagation();
+                                        if (
+                                          trade.id === undefined ||
+                                          !onQuickCloseTrade
+                                        ) {
+                                          return;
+                                        }
+                                        setClosingTradeId(trade.id);
+                                        try {
+                                          await onQuickCloseTrade(
+                                            trade,
+                                            btn.outcome,
+                                          );
+                                        } finally {
+                                          setClosingTradeId(null);
+                                        }
+                                      }}
+                                      className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${btn.cls}`}
+                                    >
+                                      {btn.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                          </div>
                         )}
                       </td>
                       <td className="tabular-nums whitespace-nowrap px-3 py-3 font-semibold">

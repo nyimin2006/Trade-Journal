@@ -40,6 +40,7 @@ import {
 } from '../types/trade';
 import type { SyncStatusInfo } from '../lib/cloudSync';
 import { formatRelativeTime } from '../utils/localFileSync';
+import { SessionClockPill } from './SessionClockPill';
 
 interface SidebarShellProps {
   activeTab: ActiveTab;
@@ -687,6 +688,8 @@ export function SidebarShell({
               >
                 {scopeLabel}
               </span>
+
+              <SessionClockPill />
 
               {/* Cloud Sync Pill */}
               <button

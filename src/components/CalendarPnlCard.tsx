@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  ImageDown,
   NotebookPen,
   Save,
   Trash2,
@@ -23,6 +24,10 @@ import {
 } from '../utils/quantMath';
 import { clampText, DB_MAX_NOTE_LEN } from '../lib/dbLimits';
 import { formatWeekOrdinal } from '../utils/formatters';
+import {
+  exportMonthlyCalendarPng,
+  exportWeeklyRecapPng,
+} from '../utils/shareCardPng';
 
 interface CalendarPnlCardProps {
   trades: Trade[];
@@ -31,6 +36,9 @@ interface CalendarPnlCardProps {
   scopeKey?: string;
   isCombinedLiveView?: boolean;
   accounts?: TradingAccount[];
+  brandName?: string;
+  scopeLabel?: string;
+  partialTriggerR?: number;
   onSaveNote: (note: DailyNote) => Promise<boolean | void>;
   onDeleteNote: (
     date: string,
@@ -79,6 +87,9 @@ export function CalendarPnlCard({
   scopeKey = 'default',
   isCombinedLiveView = false,
   accounts = [],
+  brandName = 'EdgeJournal',
+  scopeLabel = 'R:R Mode',
+  partialTriggerR = 3,
   onSaveNote,
   onDeleteNote,
   onSelectDay,
@@ -151,6 +162,9 @@ export function CalendarPnlCard({
     undefined,
   );
   const [savingNote, setSavingNote] = useState(false);
+  const [exportingPng, setExportingPng] = useState<'month' | 'week' | null>(
+    null,
+  );
 
   const selectableAccounts = useMemo(() => {
     const base = [...liveAccountOptions];
@@ -493,6 +507,34 @@ export function CalendarPnlCard({
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+
+          <button
+            type="button"
+            disabled={exportingPng !== null}
+            title="Download monthly calendar recap as PNG"
+            onClick={async () => {
+              setExportingPng('month');
+              try {
+                await exportMonthlyCalendarPng({
+                  trades,
+                  viewMonth,
+                  monthLabel: monthLabel || viewMonth,
+                  riskPercentPerTrade: safeRiskPct,
+                  partialTriggerR,
+                  brandName,
+                  scopeLabel,
+                });
+              } finally {
+                setExportingPng(null);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#08080a] px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-white disabled:opacity-40"
+          >
+            <ImageDown className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">
+              {exportingPng === 'month' ? 'Exporting...' : 'Share PNG'}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -772,6 +814,38 @@ export function CalendarPnlCard({
             </div>
 
             <div className="flex items-center gap-2">
+              {isWeek && (
+                <button
+                  type="button"
+                  disabled={exportingPng !== null}
+                  title="Download weekly recap as PNG"
+                  onClick={async () => {
+                    setExportingPng('week');
+                    try {
+                      await exportWeeklyRecapPng({
+                        trades,
+                        weekStartKey: selectedReviewTarget.key.slice(5),
+                        weekLabel: selectedReviewTarget.label.replace(
+                          /^Weekly Review:\s*/,
+                          '',
+                        ),
+                        riskPercentPerTrade: safeRiskPct,
+                        partialTriggerR,
+                        brandName,
+                        scopeLabel,
+                      });
+                    } finally {
+                      setExportingPng(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#101013] px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/40 hover:text-white disabled:opacity-40"
+                >
+                  <ImageDown className="h-3 w-3 text-cyan-400" />
+                  <span>
+                    {exportingPng === 'week' ? 'Exporting...' : 'Week PNG'}
+                  </span>
+                </button>
+              )}
               {liveFilterDate && onSelectDay && (
                 <button
                   type="button"

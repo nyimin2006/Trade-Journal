@@ -1851,6 +1851,88 @@ export function App() {
     await onJournalMutated();
   };
 
+  const handleQuickCloseTrade = async (
+    trade: Trade,
+    outcome: 'TP Hit' | 'BE Hit' | 'SL Hit',
+  ) => {
+    if (isVerifyingUserScope) {
+      showToast('Verifying account workspace...');
+      return;
+    }
+    if (trade.id === undefined || trade.status !== 'Running') return;
+    const tradeId = trade.id;
+    const startScopeEpoch = getLocalScopeEpoch();
+    const startExpectedUserId = userId;
+    const triggerR =
+      settingsRef.current.partialTriggerR > 0
+        ? settingsRef.current.partialTriggerR
+        : 3;
+
+    let saved = false;
+    await runWithLocalDbSyncLock(async () => {
+      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
+        return;
+      }
+      const existing = await db.trades.get(tradeId);
+      if (
+        !existing ||
+        existing.deletedAt ||
+        existing.status !== 'Running' ||
+        !(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))
+      ) {
+        return;
+      }
+
+      const outcomeFields =
+        outcome === 'TP Hit'
+          ? {
+              actualGrowthR: Number(triggerR.toFixed(2)),
+              reached3R: true,
+              aimedRR: Number(triggerR.toFixed(2)),
+              closedRR: undefined,
+            }
+          : outcome === 'BE Hit'
+            ? {
+                actualGrowthR: 0,
+                reached3R: false,
+                closedRR: undefined,
+              }
+            : {
+                actualGrowthR: -1,
+                reached3R: false,
+                closedRR: undefined,
+              };
+
+      const updated: Trade = {
+        ...existing,
+        status: outcome,
+        ...outcomeFields,
+        version: (existing.version ?? 0) + 1,
+        updatedAt: nextMonotonicIsoTimestamp(existing.updatedAt),
+        syncStatus: 'pending',
+      };
+      updated.importFingerprint = computeTradeFingerprint(updated);
+
+      await db.transaction('rw', db.trades, async () => {
+        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
+          return;
+        }
+        await db.trades.put(updated);
+        saved = true;
+      });
+    });
+
+    if (!saved || getLocalScopeEpoch() !== startScopeEpoch) return;
+    const label =
+      outcome === 'TP Hit'
+        ? `TP (+${triggerR}R)`
+        : outcome === 'BE Hit'
+          ? 'BE (0R)'
+          : 'SL (-1R)';
+    showToast(`Closed ${trade.pair} as ${label}.`);
+    await onJournalMutated();
+  };
+
   const handleDuplicateTrade = (trade: Trade) => {
     if (isVerifyingUserScope) {
       showToast('Verifying account workspace...');
@@ -2922,6 +3004,7 @@ export function App() {
               onSaveNote={handleSaveDailyNote}
               onDeleteNote={handleDeleteDailyNote}
               onSelectDay={handleSelectCalendarDay}
+              onQuickCloseTrade={handleQuickCloseTrade}
             />
           </ErrorBoundary>
         )}
@@ -2971,6 +3054,7 @@ export function App() {
                   setEditingTrade(trade);
                   setTradeModalOpen(true);
                 }}
+                onQuickCloseTrade={handleQuickCloseTrade}
                 onDuplicateTrade={handleDuplicateTrade}
                 onDeleteTrade={handleDeleteTrade}
                 onBulkDelete={handleBulkDeleteTrades}

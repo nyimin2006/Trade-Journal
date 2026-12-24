@@ -1,4 +1,5 @@
-import { RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Bookmark, Plus, RotateCcw, X } from 'lucide-react';
 import {
   HTF_BIASES,
   MARKET_CONDITIONS,
@@ -6,6 +7,14 @@ import {
   type GlobalFilters,
   type UserSettings,
 } from '../types/trade';
+import {
+  deleteFilterView,
+  filtersMatchView,
+  loadSavedFilterViews,
+  MAX_VIEW_NAME_LEN,
+  saveFilterView,
+  type SavedFilterView,
+} from '../utils/savedFilterViews';
 
 interface FilterBarProps {
   open: boolean;
@@ -26,6 +35,12 @@ export function FilterBar({
   onChange,
   onReset,
 }: FilterBarProps) {
+  const [savedViews, setSavedViews] = useState<SavedFilterView[]>(() =>
+    loadSavedFilterViews(),
+  );
+  const [namingView, setNamingView] = useState(false);
+  const [viewNameDraft, setViewNameDraft] = useState('');
+
   if (!open) return null;
 
   const invertedCustomDates =
@@ -306,6 +321,119 @@ export function FilterBar({
           </button>
         )}
       </div>
+
+      {(savedViews.length > 0 || hasAny) && (
+        <div className="mx-auto mt-2 flex max-w-[1600px] flex-wrap items-center gap-1.5 border-t border-[#18181d] pt-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+            <Bookmark className="h-3 w-3 text-slate-500" />
+            <span>Views:</span>
+          </span>
+
+          {savedViews.map((view) => {
+            const active = filtersMatchView(filters, view.filters);
+            return (
+              <div
+                key={view.id}
+                className={`inline-flex items-center rounded-md border text-[11px] transition ${
+                  active
+                    ? 'border-[#1197e2]/50 bg-[#1197e2]/15 text-sky-300'
+                    : 'border-[#222228] bg-[#101013] text-slate-300 hover:border-[#32323a]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onChange(view.filters)}
+                  className="px-2 py-1 font-medium"
+                >
+                  {view.name}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete saved view ${view.name}`}
+                  title={`Delete ${view.name}`}
+                  onClick={() =>
+                    setSavedViews((prev) => deleteFilterView(prev, view.id))
+                  }
+                  className="border-l border-[#222228] px-1.5 py-1 text-slate-500 hover:text-rose-400"
+                >
+                  <X className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            );
+          })}
+
+          {hasAny && !namingView && (
+            <button
+              type="button"
+              onClick={() => {
+                setViewNameDraft('');
+                setNamingView(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#2c2c34] px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:border-[#1197e2]/50 hover:text-sky-300"
+            >
+              <Plus className="h-3 w-3" />
+              <span>Save View</span>
+            </button>
+          )}
+
+          {namingView && (
+            <div className="inline-flex items-center gap-1">
+              <input
+                type="text"
+                autoFocus
+                maxLength={MAX_VIEW_NAME_LEN}
+                aria-label="Saved view name"
+                placeholder="e.g. London A+"
+                value={viewNameDraft}
+                onChange={(e) => setViewNameDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const clean = viewNameDraft.trim();
+                    if (clean) {
+                      setSavedViews((prev) =>
+                        saveFilterView(prev, clean, filters),
+                      );
+                    }
+                    setNamingView(false);
+                    setViewNameDraft('');
+                  } else if (e.key === 'Escape') {
+                    setNamingView(false);
+                    setViewNameDraft('');
+                  }
+                }}
+                className="w-32 rounded-md border border-[#2c2c34] bg-[#101013] px-2 py-1 text-[11px] text-white outline-none focus:border-[#1197e2]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const clean = viewNameDraft.trim();
+                  if (clean) {
+                    setSavedViews((prev) =>
+                      saveFilterView(prev, clean, filters),
+                    );
+                  }
+                  setNamingView(false);
+                  setViewNameDraft('');
+                }}
+                className="rounded-md bg-[#0a74b3] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#085f93]"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNamingView(false);
+                  setViewNameDraft('');
+                }}
+                className="rounded-md border border-[#222228] px-2 py-1 text-[11px] text-slate-400 hover:text-white"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

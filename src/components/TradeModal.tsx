@@ -57,6 +57,7 @@ import {
 } from '../utils/image';
 import { extractDateKey, formatFixed } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
+import { detectSessionFromLocalDateTime } from '../utils/marketSessions';
 
 interface TradeModalProps {
   initialTrade?: Trade | null;
@@ -140,16 +141,21 @@ export function TradeModal({
       : '';
 
   const [accountId, setAccountId] = useState<string>(defaultLiveAccountId);
-  const [dateTime, setDateTime] = useState(() =>
+  const [initialDateTime] = useState(() =>
     toDateTimeLocalValue(initialTrade?.dateTime),
   );
+  const [dateTime, setDateTime] = useState(initialDateTime);
   const [pair, setPair] = useState(initialTrade?.pair ?? 'XAUUSD');
   const [direction, setDirection] = useState<TradeDirection>(
     initialTrade?.direction ?? 'Long',
   );
   const [session, setSession] = useState<SessionType>(
-    initialTrade?.session ?? 'London',
+    () =>
+      initialTrade?.session ??
+      detectSessionFromLocalDateTime(initialDateTime).session,
   );
+  const manualSessionOverrideRef = useRef(Boolean(initialTrade));
+  const nycInfo = detectSessionFromLocalDateTime(dateTime);
   const [setup, setSetup] = useState<SetupType>(
     initialTrade?.setup ?? 'Setup 1',
   );
@@ -750,7 +756,13 @@ export function TradeModal({
                 type="datetime-local"
                 required
                 value={dateTime}
-                onChange={(e) => setDateTime(e.target.value)}
+                onChange={(e) => {
+                  const nextDt = e.target.value;
+                  setDateTime(nextDt);
+                  if (!manualSessionOverrideRef.current && nextDt) {
+                    setSession(detectSessionFromLocalDateTime(nextDt).session);
+                  }
+                }}
                 className="w-full rounded-lg border border-slate-700 bg-[#08080a] px-3 py-2 text-xs text-white outline-none focus:border-cyan-500"
               />
             </div>
@@ -801,9 +813,17 @@ export function TradeModal({
             </div>
 
             <div className="lg:col-span-2">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">
-                Session
-              </span>
+              <div className="mb-1.5 flex items-center justify-between gap-1">
+                <span className="text-xs font-medium text-slate-300">
+                  Session
+                </span>
+                <span
+                  title="Local trade time converted to New York (NYC) time"
+                  className="tabular-nums text-[10px] font-medium text-slate-400"
+                >
+                  NYC {nycInfo.nycTime}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#08080a] p-1">
                 {(session === 'Asia' || session === 'Sydney'
                   ? (['London', 'NY', session] as const)
@@ -813,7 +833,10 @@ export function TradeModal({
                     key={s}
                     type="button"
                     aria-pressed={session === s}
-                    onClick={() => setSession(s)}
+                    onClick={() => {
+                      manualSessionOverrideRef.current = true;
+                      setSession(s);
+                    }}
                     className={`rounded-md py-1 text-[11px] font-semibold transition ${
                       session === s
                         ? s === 'London'

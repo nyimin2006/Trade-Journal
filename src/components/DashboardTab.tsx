@@ -58,6 +58,10 @@ interface DashboardTabProps {
     accountId?: string | null,
   ) => Promise<boolean | void>;
   onSelectDay?: (dateStr: string) => void;
+  onQuickCloseTrade?: (
+    trade: Trade,
+    outcome: 'TP Hit' | 'BE Hit' | 'SL Hit',
+  ) => Promise<void>;
 }
 
 function SemiCircleGauge({
@@ -120,8 +124,10 @@ export function DashboardTab({
   onSaveNote,
   onDeleteNote,
   onSelectDay,
+  onQuickCloseTrade,
 }: DashboardTabProps) {
   const [activityTab, setActivityTab] = useState<'recent' | 'open'>('recent');
+  const [closingTradeId, setClosingTradeId] = useState<number | null>(null);
 
   const quant = useMemo(
     () => computeQuantSummary(trades, settings.riskPercentPerTrade),
@@ -444,6 +450,9 @@ export function DashboardTab({
             scopeKey={calendarScopeKey}
             isCombinedLiveView={isCombinedLiveView}
             accounts={accounts}
+            brandName={settings.brandName}
+            scopeLabel={scopeLabel}
+            partialTriggerR={settings.partialTriggerR}
             onSaveNote={onSaveNote}
             onDeleteNote={onDeleteNote}
             onSelectDay={onSelectDay}
@@ -515,14 +524,21 @@ export function DashboardTab({
                             ? 'bg-[#d03b3b]/15 text-[#d03b3b]'
                             : 'bg-amber-500/15 text-amber-300';
 
+                    const canQuickClose =
+                      t.status === 'Running' &&
+                      t.id !== undefined &&
+                      Boolean(onQuickCloseTrade);
+
                     return (
-                      <button
+                      <div
                         key={t.id ?? `${t.dateTime}-${t.pair}`}
-                        type="button"
-                        onClick={() => onInspectTrade(t)}
-                        className="flex w-full items-center justify-between gap-2 py-2.5 text-left transition hover:bg-[#17171b]/60"
+                        className="flex w-full items-center justify-between gap-2 py-2.5 transition hover:bg-[#17171b]/60"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => onInspectTrade(t)}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        >
                           <span
                             className={`w-11 shrink-0 rounded py-0.5 text-center text-[10px] font-bold ${badgeTone}`}
                           >
@@ -539,46 +555,96 @@ export function DashboardTab({
                                 : ''}
                             </div>
                           </div>
-                        </div>
+                        </button>
 
-                        <div className="tabular-nums text-right">
-                          <div
-                            className={`text-xs font-bold ${
-                              t.status === 'Running'
-                                ? 'text-slate-400'
-                                : isWin
-                                  ? 'text-[#0ca30c]'
-                                  : isLoss
-                                    ? 'text-[#d03b3b]'
-                                    : 'text-slate-300'
-                            }`}
-                          >
-                            {t.status === 'Running'
-                              ? 'Running'
-                              : (() => {
-                                  const cleanR =
-                                    Math.abs(t.actualGrowthR) < 1e-9
-                                      ? 0
-                                      : t.actualGrowthR;
-                                  const formattedR = formatFixed(cleanR);
-                                  return `${formattedR !== '0.00' && cleanR > 0 ? '+' : ''}${formattedR}R`;
-                                })()}
+                        {canQuickClose ? (
+                          <div className="flex shrink-0 items-center gap-1">
+                            {(
+                              [
+                                {
+                                  outcome: 'TP Hit',
+                                  label: 'TP',
+                                  cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25',
+                                },
+                                {
+                                  outcome: 'BE Hit',
+                                  label: 'BE',
+                                  cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25',
+                                },
+                                {
+                                  outcome: 'SL Hit',
+                                  label: 'SL',
+                                  cls: 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25',
+                                },
+                              ] as const
+                            ).map((btn) => (
+                              <button
+                                key={btn.outcome}
+                                type="button"
+                                disabled={closingTradeId === t.id}
+                                title={`Close ${t.pair} as ${btn.outcome}`}
+                                aria-label={`Close ${t.pair} as ${btn.outcome}`}
+                                onClick={async () => {
+                                  if (t.id === undefined || !onQuickCloseTrade) {
+                                    return;
+                                  }
+                                  setClosingTradeId(t.id);
+                                  try {
+                                    await onQuickCloseTrade(t, btn.outcome);
+                                  } finally {
+                                    setClosingTradeId(null);
+                                  }
+                                }}
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${btn.cls}`}
+                              >
+                                {btn.label}
+                              </button>
+                            ))}
                           </div>
-                          {t.status !== 'Running' && (
-                            <div className="text-[10px] text-slate-500">
-                              {(() => {
-                                const pct =
-                                  t.actualGrowthR *
-                                  normalizeRiskPct(settings.riskPercentPerTrade);
-                                const clean =
-                                  Math.abs(pct) < 1e-9 ? 0 : pct;
-                                const formatted = formatFixed(clean);
-                                return `${formatted !== '0.00' && clean > 0 ? '+' : ''}${formatted}%`;
-                              })()}
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onInspectTrade(t)}
+                            className="tabular-nums text-right"
+                          >
+                            <div
+                              className={`text-xs font-bold ${
+                                t.status === 'Running'
+                                  ? 'text-slate-400'
+                                  : isWin
+                                    ? 'text-[#0ca30c]'
+                                    : isLoss
+                                      ? 'text-[#d03b3b]'
+                                      : 'text-slate-300'
+                              }`}
+                            >
+                              {t.status === 'Running'
+                                ? 'Running'
+                                : (() => {
+                                    const cleanR =
+                                      Math.abs(t.actualGrowthR) < 1e-9
+                                        ? 0
+                                        : t.actualGrowthR;
+                                    const formattedR = formatFixed(cleanR);
+                                    return `${formattedR !== '0.00' && cleanR > 0 ? '+' : ''}${formattedR}R`;
+                                  })()}
                             </div>
-                          )}
-                        </div>
-                      </button>
+                            {t.status !== 'Running' && (
+                              <div className="text-[10px] text-slate-500">
+                                {(() => {
+                                  const pct =
+                                    t.actualGrowthR *
+                                    normalizeRiskPct(settings.riskPercentPerTrade);
+                                  const clean =
+                                    Math.abs(pct) < 1e-9 ? 0 : pct;
+                                  const formatted = formatFixed(clean);
+                                  return `${formatted !== '0.00' && clean > 0 ? '+' : ''}${formatted}%`;
+                                })()}
+                              </div>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     );
                   },
                 )
