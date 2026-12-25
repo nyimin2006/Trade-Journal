@@ -31,7 +31,7 @@ describe('formatters', () => {
 
   test('computeNonBeWinRate and computeBreakevenWinRate handle normal and zero inputs', () => {
     expect(computeNonBeWinRate(3, 1)).toBe(75);
-    expect(computeNonBeWinRate(0, 0)).toBe(0);
+    expect(computeNonBeWinRate(0, 0)).toBeNull();
 
     expect(computeBreakevenWinRate(3)).toBe(25);
     expect(computeBreakevenWinRate(2)).toBe(33.3);

@@ -1,6 +1,7 @@
 import type { Trade, UserSettings } from '../types/trade';
 import { getSetupLabel } from './settings';
 import { formatFixed } from './quantMath';
+import { formatLocalDateKey } from './formatters';
 import { isSafeHttpUrl } from './image';
 
 function stripUnsafeControlChars(input: string): string {
@@ -142,8 +143,7 @@ export function exportTradesToCsv(
   const csvContent = buildCsvContent(trades, settings, accountNameById);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const now = new Date();
-  const dateStamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const dateStamp = formatLocalDateKey(new Date());
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `trade-journal-${dateStamp}.csv`;

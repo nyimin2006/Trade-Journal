@@ -8,20 +8,24 @@ import {
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { LeaveBackupModal } from './components/LeaveBackupModal';
-import { buildDailyNoteScopeKey, db, generateUuid } from './db/database';
+import { db } from './db/database';
 import {
   bulkAddTagToTrades,
+  bulkDeleteTradesAndNotes,
   createTradingAccount,
+  deleteDemoOnlyNotes,
   deleteScopedDailyNote,
+  loadSampleDatasetToDb,
   quickCloseRunningTrade,
+  restoreSoftDeletedTradesAndNotes,
   saveScopedDailyNote,
+  saveTradeWithAttachments,
+  softDeleteTrade,
   toggleArchiveTradingAccount,
   updateTradingAccount,
 } from './lib/journalMutations';
 import { hasActiveDialog } from './hooks/useDialogFocus';
 import {
-  computePreparedAttachmentsForTrade,
-  computeTradeFingerprint,
   getLocalScopeEpoch,
   isLocalDbUserScopeMatching,
   runWithLocalDbSyncLock,
@@ -63,7 +67,6 @@ import { compareDateTimeStrings } from './utils/quantMath';
 import { exportTradesToJson } from './utils/jsonBackup';
 import { exportTradesToCsv } from './utils/csvExport';
 import {
-  buildSampleDataset,
   DEMO_NOTE_MARKER,
   DEMO_TAG,
 } from './utils/sampleTrades';
@@ -1718,65 +1721,14 @@ export function App() {
         );
       }
     }
-    let saved = false;
-    await runWithLocalDbSyncLock(async () => {
-      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-        return;
-      }
-      const existing =
-        existingId !== undefined ? await db.trades.get(existingId) : undefined;
-      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-        return;
-      }
-      const nowIso = nextMonotonicIsoTimestamp(existing?.updatedAt);
-      const tradeUuid = existing?.uuid ?? generateUuid();
-
-      const baseTrade: Trade = {
-        ...tradeData,
-        id: existingId,
-        uuid: tradeUuid,
-        mode: resolvedMode,
-        accountId: resolvedAccountId,
-        version: (existing?.version ?? 0) + 1,
-        updatedAt: nowIso,
-        deletedAt: null,
-        syncStatus: 'pending',
-      };
-
-      baseTrade.importFingerprint = computeTradeFingerprint(baseTrade);
-      const existingAtts = await db.attachments
-        .where('tradeUuid')
-        .equals(tradeUuid)
-        .toArray();
-      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-        return;
-      }
-      const prepared = await computePreparedAttachmentsForTrade(
-        baseTrade,
-        existingAtts,
-        signedUrls,
-        {
-          shouldCancel: () => getLocalScopeEpoch() !== startScopeEpoch,
-        },
-      );
-      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-        return;
-      }
-
-      await db.transaction('rw', db.trades, db.attachments, db.appMeta, async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        if (prepared.attachmentsToPut.length > 0) {
-          await db.attachments.bulkPut(prepared.attachmentsToPut);
-        }
-        if (existingId !== undefined) {
-          await db.trades.put({ ...prepared.trade, id: existingId });
-        } else {
-          await db.trades.add(prepared.trade);
-        }
-        saved = true;
-      });
+    const saved = await saveTradeWithAttachments({
+      tradeData,
+      existingId,
+      resolvedMode,
+      resolvedAccountId,
+      signedUrls,
+      startScopeEpoch,
+      expectedUserId: startExpectedUserId,
     });
 
     if (!saved || getLocalScopeEpoch() !== startScopeEpoch) return;
@@ -1898,78 +1850,16 @@ export function App() {
     expectedUserId: string | null = userId,
   ) => {
     const startScopeEpoch = getLocalScopeEpoch();
-    let restoredCount = 0;
-    let restoredNotesCount = 0;
-    let scopeMatched = false;
     try {
-      await runWithLocalDbSyncLock(async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, expectedUserId))) {
-          return;
-        }
-        await db.transaction(
-          'rw',
-          db.trades,
-          db.attachments,
-          db.scopedDailyNotes,
-          db.appMeta,
-          async () => {
-            if (!(await isMutationScopeActive(startScopeEpoch, expectedUserId))) {
-              return;
-            }
-            scopeMatched = true;
-            for (const id of tradeIds) {
-              const current = await db.trades.get(id);
-              if (current) {
-                restoredCount += 1;
-                await db.trades.update(id, {
-                  deletedAt: null,
-                  updatedAt: nextMonotonicIsoTimestamp(
-                    current.updatedAt,
-                    deletedAtStamp,
-                  ),
-                  version: (current.version ?? 1) + 1,
-                  syncStatus: 'pending',
-                });
-              }
-            }
-            for (const uuid of tradeUuids) {
-              const atts = await db.attachments
-                .where('tradeUuid')
-                .equals(uuid)
-                .toArray();
-              for (const att of atts) {
-                if (att.deletedAt === deletedAtStamp) {
-                  await db.attachments.update(att.id, {
-                    deletedAt: null,
-                    updatedAt: nextMonotonicIsoTimestamp(
-                      att.updatedAt,
-                      deletedAtStamp,
-                    ),
-                    uploadStatus: 'pending',
-                  });
-                }
-              }
-            }
-            if (extraDeletedNotes && extraDeletedNotes.keys.length > 0) {
-              for (const noteKey of extraDeletedNotes.keys) {
-                const note = await db.scopedDailyNotes.get(noteKey);
-                if (note && note.deletedAt === extraDeletedNotes.deletedAt) {
-                  restoredNotesCount += 1;
-                  await db.scopedDailyNotes.put({
-                    ...note,
-                    deletedAt: null,
-                    updatedAt: nextMonotonicIsoTimestamp(
-                      note.updatedAt,
-                      extraDeletedNotes.deletedAt,
-                    ),
-                    syncStatus: 'pending',
-                  });
-                }
-              }
-            }
-          },
-        );
-      });
+      const { scopeMatched, restoredCount, restoredNotesCount } =
+        await restoreSoftDeletedTradesAndNotes({
+          tradeIds,
+          tradeUuids,
+          deletedAtStamp,
+          extraDeletedNotes,
+          startScopeEpoch,
+          expectedUserId,
+        });
       if (!scopeMatched || getLocalScopeEpoch() !== startScopeEpoch) return;
       if (restoredCount === 0 && restoredNotesCount === 0) {
         showToast('Trades could not be restored (already purged).');
@@ -2001,54 +1891,16 @@ export function App() {
     const startExpectedUserId = userId;
     const deleteGuardToken = armDeleteGuard(6500);
     try {
-      let nowIso = nextMonotonicIsoTimestamp();
-      let softDeleted = false;
-      let deletedUuid: string | undefined;
-      let foundTrade = false;
-      let deletedInScope = false;
-      await runWithLocalDbSyncLock(async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        await db.transaction('rw', db.trades, db.attachments, db.appMeta, async () => {
-          if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-            return;
-          }
-          deletedInScope = true;
-          const existing = await db.trades.get(id);
-          if (!existing) return;
-          foundTrade = true;
-          deletedUuid = existing.uuid;
-          const existingAtts = existing.uuid
-            ? await db.attachments
-                .where('tradeUuid')
-                .equals(existing.uuid)
-                .toArray()
-            : [];
-          nowIso = nextMonotonicIsoTimestamp(
-            existing.updatedAt,
-            ...existingAtts.map((a) => a.updatedAt),
-          );
-          if (existing.uuid) {
-            softDeleted = true;
-            await db.trades.update(id, {
-              deletedAt: nowIso,
-              updatedAt: nowIso,
-              version: (existing.version ?? 1) + 1,
-              syncStatus: 'pending',
-            });
-            for (const att of existingAtts) {
-              if (!att.deletedAt) {
-                await db.attachments.update(att.id, {
-                  deletedAt: nowIso,
-                  updatedAt: nowIso,
-                });
-              }
-            }
-          } else {
-            await db.trades.delete(id);
-          }
-        });
+      const {
+        deletedInScope,
+        foundTrade,
+        softDeleted,
+        deletedUuid,
+        deletedAtStamp: nowIso,
+      } = await softDeleteTrade({
+        id,
+        startScopeEpoch,
+        expectedUserId: startExpectedUserId,
       });
       if (!deletedInScope || getLocalScopeEpoch() !== startScopeEpoch) {
         clearDeleteGuard({ keepPendingTimer: true, token: deleteGuardToken });
@@ -2097,106 +1949,26 @@ export function App() {
     const startScopeEpoch = getLocalScopeEpoch();
     const startExpectedUserId = userId;
     try {
-      let nowIso = nextMonotonicIsoTimestamp();
-      const deletedIds: number[] = [];
-      const deletedUuids: string[] = [];
-      const softDeletedNoteKeys: string[] = [];
-      let deletedInScope = false;
       const deleteGuardToken = armDeleteGuard(6500);
+      let result: Awaited<ReturnType<typeof bulkDeleteTradesAndNotes>>;
       try {
-        await runWithLocalDbSyncLock(async () => {
-          if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-            return;
-          }
-          await db.transaction(
-            'rw',
-            db.trades,
-            db.attachments,
-            db.scopedDailyNotes,
-            db.appMeta,
-            async () => {
-              if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-                return;
-              }
-              deletedInScope = true;
-              const prevTimestamps: Array<string | null | undefined> = [];
-              const tradeSnapshots = new Map<number, Trade>();
-              const freshNotes: DailyNote[] = [];
-              for (const id of ids) {
-                const existing = await db.trades.get(id);
-                if (!existing) continue;
-                tradeSnapshots.set(id, existing);
-                prevTimestamps.push(existing.updatedAt);
-                if (existing.uuid) {
-                  const atts = await db.attachments
-                    .where('tradeUuid')
-                    .equals(existing.uuid)
-                    .toArray();
-                  atts.forEach((a) => prevTimestamps.push(a.updatedAt));
-                }
-              }
-              if (notesToDelete && notesToDelete.length > 0) {
-                for (const n of notesToDelete) {
-                  const scopeKey =
-                    n.key ?? buildDailyNoteScopeKey(n.mode, n.accountId, n.date);
-                  const fresh = await db.scopedDailyNotes.get(scopeKey);
-                  if (fresh && !fresh.deletedAt) {
-                    freshNotes.push({ ...fresh, key: scopeKey });
-                    prevTimestamps.push(fresh.updatedAt);
-                  }
-                }
-              }
-              nowIso = nextMonotonicIsoTimestamp(...prevTimestamps);
-              for (const id of ids) {
-                const existing = tradeSnapshots.get(id);
-                if (!existing) continue;
-                if (existing.uuid) {
-                  deletedIds.push(id);
-                  deletedUuids.push(existing.uuid);
-                  await db.trades.update(id, {
-                    deletedAt: nowIso,
-                    updatedAt: nowIso,
-                    version: (existing.version ?? 1) + 1,
-                    syncStatus: 'pending',
-                  });
-                  const atts = await db.attachments
-                    .where('tradeUuid')
-                    .equals(existing.uuid)
-                    .toArray();
-                  for (const att of atts) {
-                    if (!att.deletedAt) {
-                      await db.attachments.update(att.id, {
-                        deletedAt: nowIso,
-                        updatedAt: nowIso,
-                      });
-                    }
-                  }
-                } else {
-                  await db.trades.delete(id);
-                }
-              }
-              for (const n of freshNotes) {
-                const scopeKey = n.key!;
-                if (n.uuid) {
-                  softDeletedNoteKeys.push(scopeKey);
-                  await db.scopedDailyNotes.put({
-                    ...n,
-                    key: scopeKey,
-                    deletedAt: nowIso,
-                    updatedAt: nowIso,
-                    syncStatus: 'pending',
-                  });
-                } else {
-                  await db.scopedDailyNotes.delete(scopeKey);
-                }
-              }
-            },
-          );
+        result = await bulkDeleteTradesAndNotes({
+          ids,
+          notesToDelete,
+          startScopeEpoch,
+          expectedUserId: startExpectedUserId,
         });
       } catch (innerErr) {
         clearDeleteGuard({ keepPendingTimer: true, token: deleteGuardToken });
         throw innerErr;
       }
+      const {
+        deletedInScope,
+        deletedIds,
+        deletedUuids,
+        softDeletedNoteKeys,
+        deletedAtStamp: nowIso,
+      } = result;
       if (!deletedInScope || getLocalScopeEpoch() !== startScopeEpoch) {
         clearDeleteGuard({ keepPendingTimer: true, token: deleteGuardToken });
         return false;
@@ -2440,89 +2212,15 @@ export function App() {
       getLocalScopeEpoch() !== startScopeEpoch ||
       backupScopeEpochRef.current !== startBackupEpoch;
     try {
-      const sample = buildSampleDataset();
-      const nowIso = new Date().toISOString();
-      const preparedTrades: Trade[] = [];
-      const preparedAtts: TradeAttachment[] = [];
-      for (const t of sample.trades) {
-        if (isCancelled()) return;
-        const candidate: Trade = {
-          ...t,
-          uuid: generateUuid(),
-          mode: 'rr',
-          accountId: null,
-          version: 1,
-          updatedAt: nowIso,
-          deletedAt: null,
-          syncStatus: 'pending',
-        };
-        candidate.importFingerprint = computeTradeFingerprint(candidate);
-        const prepared = await computePreparedAttachmentsForTrade(
-          candidate,
-          [],
-          undefined,
-          { shouldCancel: isCancelled },
-        );
-        if (isCancelled()) return;
-        preparedTrades.push(prepared.trade);
-        preparedAtts.push(...prepared.attachmentsToPut);
-      }
-      if (isCancelled()) return;
-      const preparedNotes = sample.dailyNotes.map((n) => ({
-        ...n,
-        key: buildDailyNoteScopeKey('rr', null, n.date),
-        uuid: generateUuid(),
-        mode: 'rr' as const,
-        accountId: null,
-        deletedAt: null,
-        syncStatus: 'pending' as const,
-      }));
-
-      let loadedSample = false;
-      await runWithLocalDbSyncLock(async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId)) || isCancelled()) {
-          return;
-        }
-        await db.transaction(
-          'rw',
-          db.trades,
-          db.attachments,
-          db.scopedDailyNotes,
-          db.appMeta,
-          async () => {
-            if (
-              !(await isMutationScopeActive(startScopeEpoch, startExpectedUserId)) ||
-              isCancelled()
-            ) {
-              return;
-            }
-            await db.trades.bulkAdd(preparedTrades);
-            if (preparedAtts.length > 0) {
-              await db.attachments.bulkPut(preparedAtts);
-            }
-            for (const n of preparedNotes) {
-              const existing = await db.scopedDailyNotes.get(n.key);
-              if (!existing) {
-                await db.scopedDailyNotes.put(n);
-              } else if (existing.deletedAt) {
-                await db.scopedDailyNotes.put({
-                  ...n,
-                  uuid: existing.uuid ?? n.uuid,
-                  updatedAt: nextMonotonicIsoTimestamp(
-                    existing.updatedAt,
-                    n.updatedAt,
-                  ),
-                });
-              }
-            }
-            loadedSample = true;
-          },
-        );
+      const loadedCount = await loadSampleDatasetToDb({
+        startScopeEpoch,
+        expectedUserId: startExpectedUserId,
+        isCancelled,
       });
-      if (!loadedSample || isCancelled()) return;
+      if (!loadedCount || isCancelled()) return;
       await onJournalMutated();
       if (isCancelled()) return;
-      showToast(`Loaded ${preparedTrades.length} sample trades in R:R Mode.`);
+      showToast(`Loaded ${loadedCount} sample trades in R:R Mode.`);
     } catch (err) {
       if (!isCancelled()) {
         showToast(
@@ -2559,41 +2257,16 @@ export function App() {
       );
       if (demoIds.length === 0) {
         if (demoNotes.length > 0) {
-          const nowIso = nextMonotonicIsoTimestamp(
-            ...demoNotes.map((n) => n.updatedAt),
-          );
-          const softDeletedNoteKeys: string[] = [];
           const deleteGuardToken = armDeleteGuard(6500);
-          let clearedInScope = false;
           try {
-            await runWithLocalDbSyncLock(async () => {
-              if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-                return;
-              }
-              await db.transaction('rw', db.scopedDailyNotes, db.appMeta, async () => {
-                if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-                  return;
-                }
-                clearedInScope = true;
-                for (const n of demoNotes) {
-                  const scopeKey =
-                    n.key ?? buildDailyNoteScopeKey(n.mode, n.accountId, n.date);
-                  const fresh = await db.scopedDailyNotes.get(scopeKey);
-                  if (!fresh || fresh.deletedAt) continue;
-                  if (fresh.uuid) {
-                    softDeletedNoteKeys.push(scopeKey);
-                    await db.scopedDailyNotes.put({
-                      ...fresh,
-                      key: scopeKey,
-                      deletedAt: nowIso,
-                      updatedAt: nowIso,
-                      syncStatus: 'pending',
-                    });
-                  } else {
-                    await db.scopedDailyNotes.delete(scopeKey);
-                  }
-                }
-              });
+            const {
+              clearedInScope,
+              softDeletedNoteKeys,
+              deletedAtStamp: nowIso,
+            } = await deleteDemoOnlyNotes({
+              demoNotes,
+              startScopeEpoch,
+              expectedUserId: startExpectedUserId,
             });
             if (!clearedInScope || getLocalScopeEpoch() !== startScopeEpoch) {
               clearDeleteGuard({

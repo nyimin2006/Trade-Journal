@@ -625,6 +625,10 @@ export function TradeModal({
       const finalTags = (
         pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags
       ).slice(0, DB_MAX_TAGS_COUNT);
+      const finalGrade =
+        pendingTag === 'A+ Setup' && finalTags.includes('A+ Setup')
+          ? 'A+'
+          : grade;
 
       await onSave(
         {
@@ -635,7 +639,7 @@ export function TradeModal({
           direction,
           session,
           setup,
-          grade,
+          grade: finalGrade,
           followedRules: forceRuleBreak ? false : followedRules,
           checklist: cleanedChecklist,
           aimedRR: Math.max(0, round2(parseFloat(aimedRRStr) || 0)),
@@ -1291,49 +1295,54 @@ export function TradeModal({
               })}
 
               <div className="inline-flex items-center gap-1">
-                <input
-                  type="text"
-                  aria-label="Add custom tag"
-                  maxLength={DB_MAX_TAG_LEN}
-                  value={customTagInput}
-                  onChange={(e) => setCustomTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const clean = clampText(customTagInput.trim(), DB_MAX_TAG_LEN);
-                      if (
-                        clean &&
-                        !tags.includes(clean) &&
-                        tags.length < DB_MAX_TAGS_COUNT
-                      ) {
-                        setTags((prev) => [...prev, clean]);
+                {(() => {
+                  const handleAddCustomTag = () => {
+                    const clean = clampText(
+                      customTagInput.trim(),
+                      DB_MAX_TAG_LEN,
+                    );
+                    if (
+                      clean &&
+                      !tags.includes(clean) &&
+                      tags.length < DB_MAX_TAGS_COUNT
+                    ) {
+                      setTags((prev) => [...prev, clean]);
+                      if (clean === 'A+ Setup') {
+                        setGrade('A+');
                       }
-                      setCustomTagInput('');
                     }
-                  }}
-                  placeholder="+ Custom tag..."
-                  className="w-28 rounded-lg border border-slate-700 bg-[#08080a] px-2 py-1 text-[11px] text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-                />
-                {customTagInput.trim() && (
-                  <button
-                    type="button"
-                    disabled={tags.length >= DB_MAX_TAGS_COUNT}
-                    onClick={() => {
-                      const clean = clampText(customTagInput.trim(), DB_MAX_TAG_LEN);
-                      if (
-                        clean &&
-                        !tags.includes(clean) &&
-                        tags.length < DB_MAX_TAGS_COUNT
-                      ) {
-                        setTags((prev) => [...prev, clean]);
-                      }
-                      setCustomTagInput('');
-                    }}
-                    className="rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-cyan-300 hover:bg-slate-700"
-                  >
-                    Add
-                  </button>
-                )}
+                    setCustomTagInput('');
+                  };
+                  return (
+                    <>
+                      <input
+                        type="text"
+                        aria-label="Add custom tag"
+                        maxLength={DB_MAX_TAG_LEN}
+                        value={customTagInput}
+                        onChange={(e) => setCustomTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomTag();
+                          }
+                        }}
+                        placeholder="+ Custom tag..."
+                        className="w-28 rounded-lg border border-slate-700 bg-[#08080a] px-2 py-1 text-[11px] text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                      />
+                      {customTagInput.trim() && (
+                        <button
+                          type="button"
+                          disabled={tags.length >= DB_MAX_TAGS_COUNT}
+                          onClick={handleAddCustomTag}
+                          className="rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-cyan-300 hover:bg-slate-700"
+                        >
+                          Add
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>

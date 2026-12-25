@@ -306,9 +306,9 @@ export function DashboardTab({
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div>
-              <SemiCircleGauge pct={winRateExclBe} color="#0ca30c" />
+              <SemiCircleGauge pct={winRateExclBe ?? 0} color="#0ca30c" />
               <div className="tabular-nums -mt-1 text-lg font-bold text-white">
-                {winRateExclBe.toFixed(1)}%
+                {winRateExclBe !== null ? `${winRateExclBe.toFixed(1)}%` : '-'}
               </div>
             </div>
             <div className="tabular-nums space-y-0.5 text-right text-[11px] text-slate-400">

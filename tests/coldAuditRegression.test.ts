@@ -19,7 +19,6 @@ import {
   invalidateLocalScopeEpoch,
   isLocalDbUserScopeMatching,
   runCloudSync,
-  syncLocalAttachmentsForTrade,
 } from '../src/lib/cloudSync';
 import {
   deleteRowsInChunksDetailed,
@@ -242,7 +241,7 @@ describe('cold-audit regression fixes', () => {
     expect(bundle.trades[0].updatedAt).toBe('2026-01-15T08:30:00.000Z');
   });
 
-  test('syncLocalAttachmentsForTrade throws cleanly before writes when cancelled', async () => {
+  test('computePreparedAttachmentsForTrade throws cleanly before writes when cancelled', async () => {
     const attWhereSpy = spyOn(db.attachments, 'where');
     const trade: Trade = {
       uuid: 't-cancel',
@@ -263,7 +262,7 @@ describe('cold-audit regression fixes', () => {
     };
     try {
       await expect(
-        syncLocalAttachmentsForTrade(trade, undefined, {
+        computePreparedAttachmentsForTrade(trade, [], undefined, {
           shouldCancel: () => true,
         }),
       ).rejects.toThrow();

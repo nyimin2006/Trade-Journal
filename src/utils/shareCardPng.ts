@@ -116,8 +116,7 @@ export function computeRecapCardStats(
 
   const netR = round2(rawNetR);
   const netPct = round2(rawNetR * safeRiskPct);
-  const winRateExclBe =
-    tpCount + slCount > 0 ? computeNonBeWinRate(tpCount, slCount) : null;
+  const winRateExclBe = computeNonBeWinRate(tpCount, slCount);
   const rulesFollowedPct =
     closed.length > 0 ? round2((rulesYes / closed.length) * 100) : null;
 

@@ -3,10 +3,14 @@ import { buildDailyNoteScopeKey, db } from '../src/db/database';
 import { getLocalScopeEpoch } from '../src/lib/cloudSync';
 import {
   bulkAddTagToTrades,
+  bulkDeleteTradesAndNotes,
   createTradingAccount,
   deleteScopedDailyNote,
   quickCloseRunningTrade,
+  restoreSoftDeletedTradesAndNotes,
   saveScopedDailyNote,
+  saveTradeWithAttachments,
+  softDeleteTrade,
   toggleArchiveTradingAccount,
   updateTradingAccount,
 } from '../src/lib/journalMutations';
@@ -431,6 +435,133 @@ describe('bulkAddTagToTrades & scopedDailyNote mutations', () => {
       getSpy.mockRestore();
       putSpy.mockRestore();
       deleteSpy.mockRestore();
+      metaGetSpy.mockRestore();
+    }
+  });
+});
+
+describe('trade save, delete, bulk-delete & restore mutations', () => {
+  test('saveTradeWithAttachments includes db.appMeta and writes trade + attachments atomically', async () => {
+    const txTables: unknown[][] = [];
+    const addedTrades: Trade[] = [];
+    const txSpy = spyOn(db, 'transaction').mockImplementation(
+      (async (...args: unknown[]) => {
+        txTables.push(args.slice(1, -1));
+        const fn = args[args.length - 1] as () => Promise<unknown>;
+        return fn();
+      }) as typeof db.transaction,
+    );
+    const attWhereSpy = spyOn(db.attachments, 'where').mockImplementation(
+      (() => ({
+        equals: () => ({ toArray: async () => [] }),
+      })) as unknown as typeof db.attachments.where,
+    );
+    const addSpy = spyOn(db.trades, 'add').mockImplementation(
+      (async (t: Trade) => {
+        addedTrades.push(t);
+        return 101;
+      }) as unknown as typeof db.trades.add,
+    );
+    const metaGetSpy = spyOn(db.appMeta, 'get').mockResolvedValue(undefined);
+
+    try {
+      const epoch = getLocalScopeEpoch();
+      const { id: _id, ...tradeData } = makeRunningTrade();
+      const saved = await saveTradeWithAttachments({
+        tradeData,
+        resolvedMode: 'rr',
+        resolvedAccountId: null,
+        signedUrls: {},
+        startScopeEpoch: epoch,
+        expectedUserId: null,
+      });
+      expect(saved).toBe(true);
+      expect(addedTrades).toHaveLength(1);
+      expect(txTables[0]).toContain(db.trades);
+      expect(txTables[0]).toContain(db.attachments);
+      expect(txTables[0]).toContain(db.appMeta);
+
+      const stale = await saveTradeWithAttachments({
+        tradeData,
+        resolvedMode: 'rr',
+        resolvedAccountId: null,
+        signedUrls: {},
+        startScopeEpoch: epoch - 1,
+        expectedUserId: null,
+      });
+      expect(stale).toBe(false);
+      expect(addedTrades).toHaveLength(1);
+    } finally {
+      txSpy.mockRestore();
+      attWhereSpy.mockRestore();
+      addSpy.mockRestore();
+      metaGetSpy.mockRestore();
+    }
+  });
+
+  test('softDeleteTrade, bulkDeleteTradesAndNotes, and restoreSoftDeletedTradesAndNotes include db.appMeta', async () => {
+    const txTables: unknown[][] = [];
+    const trade = makeRunningTrade({ id: 55, uuid: 'uuid-55', deletedAt: null });
+    const txSpy = spyOn(db, 'transaction').mockImplementation(
+      (async (...args: unknown[]) => {
+        txTables.push(args.slice(1, -1));
+        const fn = args[args.length - 1] as () => Promise<unknown>;
+        return fn();
+      }) as typeof db.transaction,
+    );
+    const getSpy = spyOn(db.trades, 'get').mockImplementation(
+      (async (id: number) =>
+        id === 55 ? trade : undefined) as unknown as typeof db.trades.get,
+    );
+    const updateSpy = spyOn(db.trades, 'update').mockImplementation(
+      (async (_id: number, changes: Partial<Trade>) => {
+        Object.assign(trade, changes);
+        return 1;
+      }) as unknown as typeof db.trades.update,
+    );
+    const attWhereSpy = spyOn(db.attachments, 'where').mockImplementation(
+      (() => ({
+        equals: () => ({ toArray: async () => [] }),
+      })) as unknown as typeof db.attachments.where,
+    );
+    const metaGetSpy = spyOn(db.appMeta, 'get').mockResolvedValue(undefined);
+
+    try {
+      const epoch = getLocalScopeEpoch();
+      const del = await softDeleteTrade({
+        id: 55,
+        startScopeEpoch: epoch,
+        expectedUserId: null,
+      });
+      expect(del.deletedInScope).toBe(true);
+      expect(del.softDeleted).toBe(true);
+      expect(trade.deletedAt).toBeTruthy();
+      expect(txTables[0]).toContain(db.appMeta);
+
+      const restored = await restoreSoftDeletedTradesAndNotes({
+        tradeIds: [55],
+        tradeUuids: ['uuid-55'],
+        deletedAtStamp: del.deletedAtStamp,
+        startScopeEpoch: epoch,
+        expectedUserId: null,
+      });
+      expect(restored.scopeMatched).toBe(true);
+      expect(restored.restoredCount).toBe(1);
+      expect(trade.deletedAt).toBeNull();
+
+      const bulk = await bulkDeleteTradesAndNotes({
+        ids: [55],
+        startScopeEpoch: epoch,
+        expectedUserId: null,
+      });
+      expect(bulk.deletedInScope).toBe(true);
+      expect(bulk.deletedIds).toEqual([55]);
+      expect(txTables[2]).toContain(db.appMeta);
+    } finally {
+      txSpy.mockRestore();
+      getSpy.mockRestore();
+      updateSpy.mockRestore();
+      attWhereSpy.mockRestore();
       metaGetSpy.mockRestore();
     }
   });

@@ -474,6 +474,11 @@ export function AnalyticsTab({
     showCombinedLiveTable,
   ]);
 
+  const disciplineSeries = useMemo(
+    () => computeDisciplineWhatIfSeries(trades),
+    [trades],
+  );
+
   if (trades.length === 0) {
     return (
       <div className="card-sheen rounded-xl border border-dashed border-[#222228] bg-[#101013] px-6 py-20 text-center">
@@ -501,7 +506,9 @@ export function AnalyticsTab({
       ? ['Close a trade to see how your edge is holding up.']
       : [
           `You're at ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
-          `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat at ${triggerR}R.`,
+          nonBeWinRate !== null
+            ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat at ${triggerR}R.`
+            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold}% needed at ${triggerR}R).`,
           bestSetup
             ? `${bestSetup.name} is leading your book at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
             : `Outcome split: ${q.winCount} TP, ${q.beCount} BE, and ${q.lossCount} SL.`,
@@ -524,10 +531,6 @@ export function AnalyticsTab({
             : 'No monthly breakdown yet.',
         ];
 
-  const disciplineSeries = useMemo(
-    () => computeDisciplineWhatIfSeries(trades),
-    [trades],
-  );
   const edgeLabSummaryPoints =
     q.closedCount === 0
       ? ['Close a trade to see whether your edge is statistically real.']

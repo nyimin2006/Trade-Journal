@@ -112,9 +112,10 @@ export function SummaryTab({
 
     const nonBeWinRate = computeNonBeWinRate(quant.winCount, quant.lossCount);
     const breakevenWinRate = computeBreakevenWinRate(triggerR);
-    const breakevenMarginPct = Number(
-      (nonBeWinRate - breakevenWinRate).toFixed(1),
-    );
+    const breakevenMarginPct =
+      nonBeWinRate !== null
+        ? Number((nonBeWinRate - breakevenWinRate).toFixed(1))
+        : null;
 
     const setupBuckets = SETUPS.map((s) => {
       const sub = closed.filter((t) => t.setup === s);
@@ -201,24 +202,26 @@ export function SummaryTab({
         });
       }
 
-      if (breakevenMarginPct < 0) {
-        suggestions.push({
-          id: 'be-margin-low',
-          category: 'focus',
-          tone: 'warning',
-          title: 'Be pickier with your entries',
-          detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need at ${triggerR}R. Pass on B/C setups and wait for A+ or A.`,
-          impact: `${breakevenMarginPct}%`,
-        });
-      } else {
-        suggestions.push({
-          id: 'be-margin-ok',
-          category: 'keep',
-          tone: 'positive',
-          title: 'Your 3R cushion is healthy',
-          detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, giving you a +${breakevenMarginPct}% cushion above the ${breakevenWinRate.toFixed(1)}% breakeven line at ${triggerR}R.`,
-          impact: `+${breakevenMarginPct}%`,
-        });
+      if (nonBeWinRate !== null && breakevenMarginPct !== null) {
+        if (breakevenMarginPct < 0) {
+          suggestions.push({
+            id: 'be-margin-low',
+            category: 'focus',
+            tone: 'warning',
+            title: 'Be pickier with your entries',
+            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need at ${triggerR}R. Pass on B/C setups and wait for A+ or A.`,
+            impact: `${breakevenMarginPct}%`,
+          });
+        } else {
+          suggestions.push({
+            id: 'be-margin-ok',
+            category: 'keep',
+            tone: 'positive',
+            title: `Your ${triggerR}R cushion is healthy`,
+            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, giving you a +${breakevenMarginPct}% cushion above the ${breakevenWinRate.toFixed(1)}% breakeven line at ${triggerR}R.`,
+            impact: `+${breakevenMarginPct}%`,
+          });
+        }
       }
 
       const leaks = [
@@ -292,7 +295,8 @@ export function SummaryTab({
       tpCount,
       beCount,
       slCount,
-      nonBeWinRate: Number(nonBeWinRate.toFixed(1)),
+      nonBeWinRate:
+        nonBeWinRate !== null ? Number(nonBeWinRate.toFixed(1)) : null,
       breakevenWinRate: Number(breakevenWinRate.toFixed(1)),
       breakevenMarginPct,
       setupBuckets,
@@ -411,7 +415,7 @@ export function SummaryTab({
             <span>Journal Snapshot · {scopeLabel}</span>
           </span>
           <span className="text-[11px] text-slate-400">
-            3R Plan (SL -1R · BE 0R · TP +{triggerR}R)
+            {triggerR}R Plan (SL -1R · BE 0R · TP +{triggerR}R)
           </span>
         </div>
 
@@ -436,23 +440,34 @@ export function SummaryTab({
             </strong>{' '}
             per trade.
           </p>
-          <p>
-            At {triggerR}R, you only need to win{' '}
-            <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
-            of your decisive trades to stay flat. You&apos;re winning{' '}
-            <strong
-              className={
-                summary.breakevenMarginPct >= 0
-                  ? 'text-emerald-400'
-                  : 'text-rose-400'
-              }
-            >
-              {summary.nonBeWinRate}%
-            </strong>{' '}
-            ({summary.breakevenMarginPct >= 0 ? '+' : ''}
-            {summary.breakevenMarginPct}%{' '}
-            {summary.breakevenMarginPct >= 0 ? 'above' : 'below'} breakeven).
-          </p>
+          {summary.nonBeWinRate !== null &&
+          summary.breakevenMarginPct !== null ? (
+            <p>
+              At {triggerR}R, you only need to win{' '}
+              <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
+              of your decisive trades to stay flat. You&apos;re winning{' '}
+              <strong
+                className={
+                  summary.breakevenMarginPct >= 0
+                    ? 'text-emerald-400'
+                    : 'text-rose-400'
+                }
+              >
+                {summary.nonBeWinRate}%
+              </strong>{' '}
+              ({summary.breakevenMarginPct >= 0 ? '+' : ''}
+              {summary.breakevenMarginPct}%{' '}
+              {summary.breakevenMarginPct >= 0 ? 'above' : 'below'} breakeven).
+            </p>
+          ) : (
+            <p>
+              At {triggerR}R, you need to win{' '}
+              <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
+              of decisive trades to stay flat. No TP or SL trades have closed
+              yet (all {summary.beCount} closed{' '}
+              {summary.beCount === 1 ? 'trade' : 'trades'} ended at breakeven).
+            </p>
+          )}
           <p>
             You stuck to your rules on{' '}
             <strong className="text-white">
@@ -511,20 +526,35 @@ export function SummaryTab({
           <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
             Breakeven Margin
           </div>
-          <div
-            className={`mt-2 text-2xl font-bold tabular-nums ${
-              summary.breakevenMarginPct >= 0
-                ? 'text-emerald-400'
-                : 'text-rose-400'
-            }`}
-          >
-            {summary.breakevenMarginPct >= 0 ? '+' : ''}
-            {summary.breakevenMarginPct}%
-          </div>
-          <p className="mt-2 text-[11px] text-slate-400">
-            {summary.nonBeWinRate}% actual vs {summary.breakevenWinRate}% needed
-            (excl. BE)
-          </p>
+          {summary.breakevenMarginPct !== null &&
+          summary.nonBeWinRate !== null ? (
+            <>
+              <div
+                className={`mt-2 text-2xl font-bold tabular-nums ${
+                  summary.breakevenMarginPct >= 0
+                    ? 'text-emerald-400'
+                    : 'text-rose-400'
+                }`}
+              >
+                {summary.breakevenMarginPct >= 0 ? '+' : ''}
+                {summary.breakevenMarginPct}%
+              </div>
+              <p className="mt-2 text-[11px] text-slate-400">
+                {summary.nonBeWinRate}% actual vs {summary.breakevenWinRate}%
+                needed (excl. BE)
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="mt-2 text-2xl font-bold tabular-nums text-slate-300">
+                -
+              </div>
+              <p className="mt-2 text-[11px] text-slate-400">
+                No decisive trades yet ({summary.breakevenWinRate}% needed excl.
+                BE)
+              </p>
+            </>
+          )}
         </div>
 
         {/* Drawdown Check */}

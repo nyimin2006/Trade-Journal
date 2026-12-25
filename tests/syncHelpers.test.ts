@@ -5,7 +5,7 @@ import {
   clearLocalJournalData,
   ensureLocalUserScope,
   runCloudSync,
-  syncLocalAttachmentsForTrade,
+  computePreparedAttachmentsForTrade,
 } from '../src/lib/cloudSync';
 import * as r2MediaModule from '../src/lib/r2Media';
 import * as supabaseModule from '../src/lib/supabaseClient';
@@ -841,11 +841,9 @@ describe('syncHelpers & R2 URL safety', () => {
     }
   });
 
-  test('syncLocalAttachmentsForTrade marks newly created or un-deleted r2:// attachments as pending', async () => {
+  test('computePreparedAttachmentsForTrade marks newly created or un-deleted r2:// attachments as pending', async () => {
     const tradeUuid = '550e8400-e29b-41d4-a716-446655440777';
     const r2Key = `users/u1/trades/${tradeUuid}/m15_att1.jpg`;
-    const putCalls: TradeAttachment[] = [];
-    let callIdx = 0;
 
     const existingSoftDeleted: TradeAttachment = {
       id: 'att-soft-deleted',
@@ -861,18 +859,6 @@ describe('syncHelpers & R2 URL safety', () => {
       updatedAt: '2026-10-01T00:00:00Z',
       deletedAt: '2026-10-02T00:00:00Z',
     };
-
-    const attWhereSpy = spyOn(db.attachments, 'where').mockImplementation((() => ({
-      equals: () => ({
-        toArray: async () => (callIdx++ === 0 ? [] : [existingSoftDeleted]),
-      }),
-    })) as unknown as typeof db.attachments.where);
-    const attPutSpy = spyOn(db.attachments, 'put').mockImplementation((async (
-      item: TradeAttachment,
-    ) => {
-      putCalls.push(item);
-      return item.id;
-    }) as typeof db.attachments.put);
 
     const baseTrade: Trade = {
       uuid: tradeUuid,
@@ -892,20 +878,18 @@ describe('syncHelpers & R2 URL safety', () => {
       notes: '',
     };
 
-    try {
-      await syncLocalAttachmentsForTrade(baseTrade);
-      await syncLocalAttachmentsForTrade(baseTrade);
+    const created = await computePreparedAttachmentsForTrade(baseTrade, []);
+    const resurrected = await computePreparedAttachmentsForTrade(baseTrade, [
+      existingSoftDeleted,
+    ]);
 
-      expect(putCalls).toHaveLength(2);
-      expect(putCalls[0].sourceType).toBe('r2');
-      expect(putCalls[0].uploadStatus).toBe('pending');
-      expect(putCalls[1].id).toBe('att-soft-deleted');
-      expect(putCalls[1].deletedAt).toBeNull();
-      expect(putCalls[1].uploadStatus).toBe('pending');
-    } finally {
-      attWhereSpy.mockRestore();
-      attPutSpy.mockRestore();
-    }
+    expect(created.attachmentsToPut).toHaveLength(1);
+    expect(created.attachmentsToPut[0].sourceType).toBe('r2');
+    expect(created.attachmentsToPut[0].uploadStatus).toBe('pending');
+    expect(resurrected.attachmentsToPut).toHaveLength(1);
+    expect(resurrected.attachmentsToPut[0].id).toBe('att-soft-deleted');
+    expect(resurrected.attachmentsToPut[0].deletedAt).toBeNull();
+    expect(resurrected.attachmentsToPut[0].uploadStatus).toBe('pending');
   });
 
   test('runCloudSync aborts before mutating local cache when clearLocalJournalData invalidates epoch mid-flight', async () => {

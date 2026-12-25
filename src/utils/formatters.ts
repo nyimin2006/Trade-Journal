@@ -24,11 +24,11 @@ export function formatWeekOrdinal(weekNum: number): string {
 export function computeNonBeWinRate(
   winCount: number,
   lossCount: number,
-): number {
+): number | null {
   const nonBeCount = winCount + lossCount;
   return nonBeCount > 0
     ? Number(((winCount / nonBeCount) * 100).toFixed(1))
-    : 0;
+    : null;
 }
 
 export function formatLocalDateKey(date: Date): string {

@@ -512,3 +512,64 @@ export function reconcileAttachmentSlotConflict(
     extraOrphanR2Keys,
   };
 }
+
+export interface UpsertedTimestampRow {
+  id?: unknown;
+  user_id?: unknown;
+  updated_at?: string;
+}
+
+export async function awaitUpsertWithServerTimestamps(
+  upsertQuery: unknown,
+  selectColumns = 'id, updated_at',
+): Promise<{
+  data: UpsertedTimestampRow[] | null;
+  error: unknown;
+}> {
+  const query = upsertQuery as {
+    select?: (
+      columns: string,
+    ) => Promise<{ data?: UpsertedTimestampRow[] | null; error: unknown }>;
+  };
+  if (query && typeof query.select === 'function') {
+    const res = await query.select(selectColumns);
+    return {
+      data: Array.isArray(res?.data) ? res.data : null,
+      error: res?.error ?? null,
+    };
+  }
+  const res = (await (upsertQuery as Promise<{
+    data?: UpsertedTimestampRow[] | null;
+    error: unknown;
+  }>)) ?? { error: null };
+  return {
+    data: Array.isArray(res.data) ? res.data : null,
+    error: res.error ?? null,
+  };
+}
+
+export function buildServerTimestampMap(
+  rows: UpsertedTimestampRow[] | null,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!rows) return map;
+  for (const row of rows) {
+    const key = row.id ?? row.user_id;
+    if (key != null && typeof row.updated_at === 'string' && row.updated_at) {
+      map.set(String(key), row.updated_at);
+    }
+  }
+  return map;
+}
+
+export function isOwnedR2Key(
+  r2Key: string | null | undefined,
+  userId: string,
+): r2Key is string {
+  return Boolean(
+    r2Key &&
+      r2Key.startsWith(`users/${userId}/`) &&
+      !r2Key.includes('..') &&
+      !r2Key.includes('//'),
+  );
+}

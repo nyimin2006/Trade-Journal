@@ -37,6 +37,7 @@ import {
   type UserSettings,
 } from '../types/trade';
 import { sanitizeChartSource } from './image';
+import { formatLocalDateKey } from './formatters';
 import {
   clampText,
   DB_MAX_ACCOUNT_DESC_LEN,
@@ -603,7 +604,7 @@ export function exportTradesToJson(
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = formatLocalDateKey(new Date());
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = `edgejournal-backup-${dateStamp}.json`;

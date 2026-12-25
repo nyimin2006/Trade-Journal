@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "bun test",
-    "lint": "oxlint",
+    "lint": "oxlint && oxlint --react-plugin -A all -D react-hooks/rules-of-hooks src/",
     "preview": "vite preview"
   },
   "dependencies": {
