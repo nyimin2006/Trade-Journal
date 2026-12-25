@@ -42,7 +42,15 @@ function matchInAppCache(request) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(
+        APP_SHELL.map((url) =>
+          url === './' || url === './index.html'
+            ? new Request(url, { cache: 'no-cache' })
+            : url,
+        ),
+      ),
+    ),
   );
 });
 
@@ -77,8 +85,15 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     let navCachePromise = Promise.resolve();
-    const responsePromise = fetch(req)
+    const responsePromise = fetch(req.url, {
+      cache: 'no-cache',
+      credentials: 'same-origin',
+      redirect: 'follow',
+    })
       .then((res) => {
+        if (res.redirected) {
+          return Response.redirect(res.url, 302);
+        }
         if (isCacheableSameOriginResponse(res)) {
           const contentType = (
             res.headers.get('content-type') || ''

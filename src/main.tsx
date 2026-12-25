@@ -36,7 +36,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     };
 
     void navigator.serviceWorker
-      .register('./sw.js')
+      .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
         // Activate a previously waiting update immediately on fresh page load/refresh
         if (reg.waiting && navigator.serviceWorker.controller) {

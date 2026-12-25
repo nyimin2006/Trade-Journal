@@ -575,7 +575,9 @@ export function AuthModal({
               await onSyncNow();
               setWipeConfirmOpen(false);
               setNotice(
-                `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
+                res.failedR2Count > 0
+                  ? `Wiped cloud database and ${res.deletedR2Count} R2 file(s) (${res.failedR2Count} R2 deletion(s) failed).`
+                  : `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
               );
             } catch (err) {
               setWipeConfirmOpen(false);

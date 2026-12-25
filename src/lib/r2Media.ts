@@ -343,6 +343,7 @@ export async function mergeDuplicateR2Files(): Promise<{
 
 export async function purgeAllCloudData(): Promise<{
   deletedR2Count: number;
+  failedR2Count: number;
 }> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('Supabase not configured');
@@ -353,8 +354,11 @@ export async function purgeAllCloudData(): Promise<{
     throw new Error('Failed to wipe cloud data and R2 storage.');
   }
   clearR2ReadUrlCache();
-  const res = data as { deletedR2Count?: number };
-  return { deletedR2Count: Number(res.deletedR2Count ?? 0) };
+  const res = data as { deletedR2Count?: number; failedR2Count?: number };
+  return {
+    deletedR2Count: Number(res.deletedR2Count ?? 0),
+    failedR2Count: Number(res.failedR2Count ?? 0),
+  };
 }
 
 export function extractR2KeyFromSignedUrl(url: string): string | null {

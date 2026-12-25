@@ -290,8 +290,6 @@ export function toRemoteTrade(
     reached_3r: t.reached3R,
     status: t.status,
     actual_growth_r: t.actualGrowthR,
-    mae_r: null,
-    mfe_r: null,
     market_condition: t.marketCondition ?? null,
     htf_bias: t.htfBias ?? null,
     liquidity_state: t.liquidityState ?? null,
