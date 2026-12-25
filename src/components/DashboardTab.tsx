@@ -13,6 +13,14 @@ import {
 } from 'lucide-react';
 import { createRetryableLazy } from '../utils/retryableLazy';
 import { computeNonBeWinRate } from '../utils/formatters';
+import {
+  drawdownRTier,
+  higherIsBetterTier,
+  kpiHexColor,
+  kpiTextClass,
+  netRTier,
+  winExclBeTier,
+} from '../utils/kpiColors';
 import { normalizeRiskPct } from '../utils/quantMath';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -262,13 +270,9 @@ export function DashboardTab({
             <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.totalGrowthR > 0
-                ? 'text-[#0ca30c]'
-                : quant.totalGrowthR < 0
-                  ? 'text-[#d03b3b]'
-                  : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              netRTier(quant.totalGrowthR, quant.closedCount),
+            )}`}
           >
             {quant.totalGrowthR > 0 ? '+' : ''}
             {quant.totalGrowthR.toFixed(2)}R
@@ -292,8 +296,25 @@ export function DashboardTab({
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div>
-              <SemiCircleGauge pct={quant.fullWinRate} color="#1197e2" />
-              <div className="tabular-nums -mt-1 text-lg font-bold text-white">
+              <SemiCircleGauge
+                pct={quant.fullWinRate}
+                color={kpiHexColor(
+                  higherIsBetterTier(
+                    quant.closedCount > 0 ? quant.fullWinRate : null,
+                    35,
+                    20,
+                  ),
+                )}
+              />
+              <div
+                className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(
+                  higherIsBetterTier(
+                    quant.closedCount > 0 ? quant.fullWinRate : null,
+                    35,
+                    20,
+                  ),
+                )}`}
+              >
                 {quant.fullWinRate.toFixed(1)}%
               </div>
             </div>
@@ -313,8 +334,17 @@ export function DashboardTab({
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div>
-              <SemiCircleGauge pct={winRateExclBe ?? 0} color="#0ca30c" />
-              <div className="tabular-nums -mt-1 text-lg font-bold text-white">
+              <SemiCircleGauge
+                pct={winRateExclBe ?? 0}
+                color={kpiHexColor(
+                  winExclBeTier(winRateExclBe, quant.breakEvenWinRate),
+                )}
+              />
+              <div
+                className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(
+                  winExclBeTier(winRateExclBe, quant.breakEvenWinRate),
+                )}`}
+              >
                 {winRateExclBe !== null ? `${winRateExclBe.toFixed(1)}%` : '-'}
               </div>
             </div>
@@ -331,7 +361,11 @@ export function DashboardTab({
             <span>Profit Factor</span>
             <Scale className="h-3.5 w-3.5 text-slate-500" />
           </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-white">
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.profitFactor, 1.75, 1.0),
+            )}`}
+          >
             {quant.profitFactor === null
               ? '-'
               : quant.profitFactor === Infinity
@@ -352,13 +386,13 @@ export function DashboardTab({
             <Sparkles className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.meanR > 0
-                ? 'text-[#0ca30c]'
-                : quant.meanR < 0
-                  ? 'text-[#d03b3b]'
-                  : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(
+                quant.closedCount > 0 ? quant.meanR : null,
+                0.25,
+                0,
+              ),
+            )}`}
           >
             {quant.meanR > 0 ? '+' : ''}
             {quant.meanR.toFixed(2)}R
@@ -382,8 +416,25 @@ export function DashboardTab({
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div>
-              <SemiCircleGauge pct={quant.profitableDaysPct} color="#1197e2" />
-              <div className="tabular-nums -mt-1 text-lg font-bold text-white">
+              <SemiCircleGauge
+                pct={quant.profitableDaysPct}
+                color={kpiHexColor(
+                  higherIsBetterTier(
+                    quant.tradingDays > 0 ? quant.profitableDaysPct : null,
+                    55,
+                    40,
+                  ),
+                )}
+              />
+              <div
+                className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(
+                  higherIsBetterTier(
+                    quant.tradingDays > 0 ? quant.profitableDaysPct : null,
+                    55,
+                    40,
+                  ),
+                )}`}
+              >
                 {quant.profitableDaysPct.toFixed(1)}%
               </div>
             </div>
@@ -399,7 +450,11 @@ export function DashboardTab({
             <span>Avg Win / Loss</span>
             <span className="text-[10px] text-slate-500">R Ratio</span>
           </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-white">
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.payoffRatio, 2.0, 1.0),
+            )}`}
+          >
             {quant.payoffRatio === null
               ? '-'
               : quant.payoffRatio === Infinity
@@ -441,19 +496,9 @@ export function DashboardTab({
             <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.sqn === null
-                ? 'text-white'
-                : quant.sqn >= 3.0
-                  ? 'text-[#0ca30c]'
-                  : quant.sqn >= 1.6
-                    ? 'text-cyan-300'
-                    : quant.sqn > 0
-                      ? 'text-amber-300'
-                      : quant.sqn < 0
-                        ? 'text-[#d03b3b]'
-                        : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sqn, 2.5, 1.6),
+            )}`}
           >
             {quant.sqn !== null ? quant.sqn.toFixed(2) : '-'}
           </div>
@@ -473,17 +518,9 @@ export function DashboardTab({
             <Activity className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.sqnPerTrade === null
-                ? 'text-white'
-                : quant.sqnPerTrade > 0.25
-                  ? 'text-[#0ca30c]'
-                  : quant.sqnPerTrade > 0
-                    ? 'text-amber-300'
-                    : quant.sqnPerTrade < 0
-                      ? 'text-[#d03b3b]'
-                      : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sqnPerTrade, 0.25, 0),
+            )}`}
           >
             {quant.sqnPerTrade !== null ? formatFixed(quant.sqnPerTrade) : '-'}
           </div>
@@ -503,19 +540,9 @@ export function DashboardTab({
             <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.sharpeRatio === null
-                ? 'text-white'
-                : quant.sharpeRatio >= 2
-                  ? 'text-[#0ca30c]'
-                  : quant.sharpeRatio >= 1
-                    ? 'text-cyan-300'
-                    : quant.sharpeRatio > 0
-                      ? 'text-amber-300'
-                      : quant.sharpeRatio < 0
-                        ? 'text-[#d03b3b]'
-                        : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sharpeRatio, 2.0, 0.01),
+            )}`}
           >
             {quant.sharpeRatio !== null ? formatFixed(quant.sharpeRatio) : '-'}
           </div>
@@ -539,9 +566,9 @@ export function DashboardTab({
             <Scale className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.maxDrawdownR < 0 ? 'text-[#d03b3b]' : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              drawdownRTier(quant.maxDrawdownR, quant.closedCount),
+            )}`}
           >
             {quant.closedCount > 0 ? `${quant.maxDrawdownR.toFixed(2)}R` : '-'}
           </div>
@@ -561,17 +588,9 @@ export function DashboardTab({
             <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
-            className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.sortinoRatio === null
-                ? 'text-white'
-                : quant.sortinoRatio === Infinity || quant.sortinoRatio > 0.5
-                  ? 'text-[#0ca30c]'
-                  : quant.sortinoRatio > 0
-                    ? 'text-amber-300'
-                    : quant.sortinoRatio < 0
-                      ? 'text-[#d03b3b]'
-                      : 'text-white'
-            }`}
+            className={`tabular-nums mt-2 text-2xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sortinoRatio, 1.5, 0.01),
+            )}`}
           >
             {quant.sortinoRatio === null
               ? '-'

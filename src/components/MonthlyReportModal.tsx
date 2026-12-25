@@ -13,6 +13,12 @@ import {
 } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
 import { formatWeekOrdinal } from '../utils/formatters';
+import {
+  drawdownRTier,
+  higherIsBetterTier,
+  kpiTextClass,
+  netRTier,
+} from '../utils/kpiColors';
 
 type ReportPeriod = 'monthly' | 'yearly';
 
@@ -340,6 +346,7 @@ export function MonthlyReportModal({
       rate3R: Number(quant.partial3RRate.toFixed(1)),
       expectancy: round2(quant.meanR),
       profitFactor: pfStr,
+      profitFactorRaw: quant.profitFactor,
       sharpe: sharpeStr,
       sqnPerTrade: sqnPerTradeStr,
       riskFreeRatePct: quant.riskFreeRatePct,
@@ -495,9 +502,9 @@ export function MonthlyReportModal({
             <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3">
               <div className="text-[11px] text-slate-400">Net Growth</div>
               <div
-                className={`tabular-nums mt-1 text-base font-bold ${
-                  report.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  netRTier(report.netR, report.count),
+                )}`}
               >
                 {report.netR > 0 ? '+' : ''}
                 {formatFixed(report.netR)}R
@@ -513,9 +520,9 @@ export function MonthlyReportModal({
                 Compounded Return
               </div>
               <div
-                className={`tabular-nums mt-1 text-base font-bold ${
-                  report.compoundPct >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  netRTier(report.compoundPct, report.count),
+                )}`}
               >
                 {report.compoundPct > 0 ? '+' : ''}
                 {formatFixed(report.compoundPct)}%
@@ -527,7 +534,15 @@ export function MonthlyReportModal({
             </div>
             <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3">
               <div className="text-[11px] text-slate-400">Win Rate</div>
-              <div className="tabular-nums mt-1 text-base font-bold text-white">
+              <div
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  higherIsBetterTier(
+                    report.count > 0 ? report.winRate : null,
+                    35,
+                    20,
+                  ),
+                )}`}
+              >
                 {report.winRate}%
               </div>
             </div>
@@ -535,13 +550,25 @@ export function MonthlyReportModal({
               <div className="text-[11px] text-slate-400">
                 {settings.partialTriggerR}R Hit Rate
               </div>
-              <div className="tabular-nums mt-1 text-base font-bold text-cyan-300">
+              <div
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  higherIsBetterTier(
+                    report.count > 0 ? report.rate3R : null,
+                    35,
+                    20,
+                  ),
+                )}`}
+              >
                 {report.rate3R}%
               </div>
             </div>
             <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3">
               <div className="text-[11px] text-slate-400">Profit Factor</div>
-              <div className="tabular-nums mt-1 text-base font-bold text-white">
+              <div
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  higherIsBetterTier(report.profitFactorRaw, 1.75, 1.0),
+                )}`}
+              >
                 {report.profitFactor}
               </div>
               <div className="tabular-nums text-[11px] text-slate-400">
@@ -550,7 +577,11 @@ export function MonthlyReportModal({
             </div>
             <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3">
               <div className="text-[11px] text-slate-400">Max Drawdown</div>
-              <div className="tabular-nums mt-1 text-base font-bold text-rose-400">
+              <div
+                className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                  drawdownRTier(report.maxDd, report.count),
+                )}`}
+              >
                 {report.maxDd}R
               </div>
               <div className="tabular-nums text-[11px] text-slate-400">

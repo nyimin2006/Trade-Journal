@@ -25,6 +25,11 @@ import {
   formatSignedPct,
   formatSignedR,
 } from '../utils/formatters';
+import {
+  drawdownRTier,
+  higherIsBetterTier,
+  kpiTextClass,
+} from '../utils/kpiColors';
 
 type SummarySubTab = 'summary' | 'suggestions';
 
@@ -534,11 +539,9 @@ export function SummaryTab({
           summary.nonBeWinRate !== null ? (
             <>
               <div
-                className={`mt-2 text-2xl font-bold tabular-nums ${
-                  summary.breakevenMarginPct >= 0
-                    ? 'text-emerald-400'
-                    : 'text-rose-400'
-                }`}
+                className={`mt-2 text-2xl font-bold tabular-nums ${kpiTextClass(
+                  higherIsBetterTier(summary.breakevenMarginPct, 5, 0),
+                )}`}
               >
                 {summary.breakevenMarginPct >= 0 ? '+' : ''}
                 {summary.breakevenMarginPct}%
@@ -566,7 +569,11 @@ export function SummaryTab({
           <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
             Drawdown Check
           </div>
-          <div className="mt-2 text-2xl font-bold tabular-nums text-rose-400">
+          <div
+            className={`mt-2 text-2xl font-bold tabular-nums ${kpiTextClass(
+              drawdownRTier(q.maxDrawdownR, totalClosed),
+            )}`}
+          >
             {q.maxDrawdownR < 0 ? `${q.maxDrawdownR.toFixed(2)}R` : '0.00R'}
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
@@ -581,7 +588,11 @@ export function SummaryTab({
           <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
             Rule Discipline
           </div>
-          <div className="mt-2 text-2xl font-bold tabular-nums text-white">
+          <div
+            className={`mt-2 text-2xl font-bold tabular-nums ${kpiTextClass(
+              higherIsBetterTier(q.rulesFollowedRate, 90, 75),
+            )}`}
+          >
             {q.rulesFollowedRate.toFixed(0)}%
           </div>
           <p className="mt-2 text-[11px] tabular-nums text-slate-400">

@@ -23,6 +23,14 @@ import {
 } from 'lucide-react';
 import type { QuantSummary } from '../utils/quantMath';
 import { formatFixed } from '../utils/quantMath';
+import {
+  higherIsBetterTier,
+  kpiTextClass,
+  lowerIsBetterTier,
+  netRTier,
+  pValueTier,
+  winExclBeTier,
+} from '../utils/kpiColors';
 
 interface QuantEdgeOverviewProps {
   quant: QuantSummary;
@@ -83,9 +91,13 @@ export function QuantEdgeOverview({
             <Award className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           </div>
           <div
-            className={`tabular-nums mt-1.5 text-xl font-bold ${
-              quant.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-            }`}
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(
+                quant.closedCount > 0 ? quant.meanR : null,
+                0.25,
+                0,
+              ),
+            )}`}
           >
             {quant.meanR > 0 ? '+' : ''}
             {quant.meanR.toFixed(2)}R
@@ -101,7 +113,11 @@ export function QuantEdgeOverview({
             <span>Payoff Ratio</span>
             <Target className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+          <div
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.payoffRatio, 2.0, 1.0),
+            )}`}
+          >
             {quant.payoffRatio === null
               ? '-'
               : quant.payoffRatio === Infinity
@@ -120,26 +136,18 @@ export function QuantEdgeOverview({
             <span>Win % vs. Breakeven</span>
             <Percent className="h-4 w-4 text-amber-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+          <div className="tabular-nums mt-1.5 text-xl font-bold">
             <span
-              className={
-                quant.nonBeWinRate === null
-                  ? 'text-slate-300'
-                  : quant.breakEvenWinRate === null
-                    ? quant.nonBeWinRate > 0
-                      ? 'text-emerald-400'
-                      : 'text-slate-300'
-                    : quant.nonBeWinRate >= quant.breakEvenWinRate
-                      ? 'text-emerald-400'
-                      : 'text-rose-400'
-              }
+              className={kpiTextClass(
+                winExclBeTier(quant.nonBeWinRate, quant.breakEvenWinRate),
+              )}
             >
               {quant.nonBeWinRate !== null
                 ? `${quant.nonBeWinRate.toFixed(1)}%`
                 : '-'}
             </span>{' '}
             <span className="text-sm font-normal text-slate-400">vs</span>{' '}
-            <span className="text-base font-semibold text-slate-200">
+            <span className="text-base font-semibold text-sky-300">
               {quant.breakEvenWinRate !== null
                 ? `${quant.breakEvenWinRate.toFixed(1)}%`
                 : '-'}
@@ -155,7 +163,15 @@ export function QuantEdgeOverview({
             <span>Profitable Days</span>
             <CalendarCheck className="h-4 w-4 text-sky-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+          <div
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(
+                quant.tradingDays > 0 ? quant.profitableDaysPct : null,
+                55,
+                40,
+              ),
+            )}`}
+          >
             {quant.profitableDaysPct.toFixed(1)}%
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
@@ -172,7 +188,11 @@ export function QuantEdgeOverview({
             <ShieldCheck className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
           <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white">
+            <span
+              className={`text-xl font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.sqn, 2.5, 1.6),
+              )}`}
+            >
               {quant.sqn !== null ? quant.sqn.toFixed(2) : '-'}
             </span>
             <span className="rounded bg-[#18181b] px-2 py-0.5 text-[11px] font-medium text-cyan-300">
@@ -191,15 +211,9 @@ export function QuantEdgeOverview({
           </div>
           <div
             title="SQN-per-Trade (Expectancy ÷ Trade StdDev, pure R efficiency without risk-free rate) — aim > 0.25"
-            className={`tabular-nums mt-1.5 text-xl font-bold ${
-              quant.sqnPerTrade === null
-                ? 'text-slate-400'
-                : quant.sqnPerTrade > 0.25
-                  ? 'text-emerald-400'
-                  : quant.sqnPerTrade > 0
-                    ? 'text-amber-300'
-                    : 'text-rose-400'
-            }`}
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sqnPerTrade, 0.25, 0),
+            )}`}
           >
             {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
           </div>
@@ -215,17 +229,9 @@ export function QuantEdgeOverview({
           </div>
           <div
             title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days; Rf auto-synced to NY Fed EFFR)"
-            className={`tabular-nums mt-1.5 text-xl font-bold ${
-              quant.sharpeRatio === null
-                ? 'text-slate-400'
-                : quant.sharpeRatio >= 2
-                  ? 'text-emerald-400'
-                  : quant.sharpeRatio >= 1
-                    ? 'text-cyan-300'
-                    : quant.sharpeRatio > 0
-                      ? 'text-amber-300'
-                      : 'text-rose-400'
-            }`}
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sharpeRatio, 2.0, 0.01),
+            )}`}
           >
             {formatRatio(quant.sharpeRatio)}
           </div>
@@ -242,7 +248,11 @@ export function QuantEdgeOverview({
             <span>Sortino Ratio</span>
             <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+          <div
+            className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
+              higherIsBetterTier(quant.sortinoRatio, 1.5, 0.01),
+            )}`}
+          >
             {formatRatio(quant.sortinoRatio)}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
@@ -257,13 +267,9 @@ export function QuantEdgeOverview({
           </div>
           <div
             title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
-            className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${
-              quant.pValue === null
-                ? 'text-slate-400'
-                : isStatisticallySignificant
-                  ? 'text-emerald-400'
-                  : 'text-amber-300'
-            }`}
+            className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${kpiTextClass(
+              pValueTier(quant.pValue, quant.meanR),
+            )}`}
           >
             {quant.pValue !== null ? `p = ${quant.pValue.toFixed(3)}` : '-'}
           </div>
@@ -289,7 +295,11 @@ export function QuantEdgeOverview({
               <span>VaR (95%)</span>
               <Gauge className="h-3.5 w-3.5 text-sky-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.var95R, 0, -1.05),
+              )}`}
+            >
               {quant.var95R !== null ? `${quant.var95R.toFixed(2)}R` : '-'}
             </div>
             <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
@@ -302,7 +312,11 @@ export function QuantEdgeOverview({
               <span>CVaR (95%)</span>
               <Gauge className="h-3.5 w-3.5 text-rose-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.cvar95R, 0, -1.05),
+              )}`}
+            >
               {quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : '-'}
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
@@ -315,7 +329,11 @@ export function QuantEdgeOverview({
               <span>Full Kelly %</span>
               <Activity className="h-3.5 w-3.5 text-cyan-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-white">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.kellyPct, 10, 0.01),
+              )}`}
+            >
               {quant.kellyPct !== null ? `${quant.kellyPct.toFixed(1)}%` : '-'}
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
@@ -328,7 +346,11 @@ export function QuantEdgeOverview({
               <span>Half-Kelly %</span>
               <Activity className="h-3.5 w-3.5 text-emerald-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-cyan-300">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.halfKellyPct, 10, 0.01),
+              )}`}
+            >
               {quant.halfKellyPct !== null
                 ? `${quant.halfKellyPct.toFixed(1)}%`
                 : '-'}
@@ -343,7 +365,11 @@ export function QuantEdgeOverview({
               <span>Median Trade</span>
               <BarChart3 className="h-3.5 w-3.5 text-cyan-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-white">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.medianR, 0.01, 0),
+              )}`}
+            >
               {quant.medianR !== null
                 ? `${quant.medianR >= 0 ? '+' : ''}${quant.medianR.toFixed(2)}R`
                 : '-'}
@@ -365,7 +391,11 @@ export function QuantEdgeOverview({
               <span>Return Skewness</span>
               <BarChart3 className="h-3.5 w-3.5 text-sky-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-white">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(quant.skewness, 0.5, -0.5),
+              )}`}
+            >
               {quant.skewness !== null ? quant.skewness.toFixed(2) : '-'}
             </div>
             <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
@@ -378,7 +408,15 @@ export function QuantEdgeOverview({
               <span>Ulcer Index</span>
               <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-white">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                lowerIsBetterTier(
+                  quant.closedCount > 0 ? quant.ulcerIndexR : null,
+                  2.0,
+                  5.0,
+                ),
+              )}`}
+            >
               {quant.ulcerIndexR.toFixed(2)}R
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
@@ -391,7 +429,15 @@ export function QuantEdgeOverview({
               <span>5-Loss Streak Odds</span>
               <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
             </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-amber-300">
+            <div
+              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                lowerIsBetterTier(
+                  quant.closedCount > 0 ? quant.fiveLossStreakProb50 : null,
+                  25,
+                  55,
+                ),
+              )}`}
+            >
               {quant.fiveLossStreakProb50.toFixed(1)}%
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
@@ -419,7 +465,11 @@ export function QuantEdgeOverview({
               <span className="text-xs text-cyan-200">
                 Edge v{quant.edgeScoreVersion}
               </span>
-              <span className="text-lg font-bold text-white">
+              <span
+                className={`text-lg font-bold ${kpiTextClass(
+                  higherIsBetterTier(quant.edgeScore, 70, 50),
+                )}`}
+              >
                 {quant.edgeScore !== null ? quant.edgeScore.toFixed(2) : '-'}
                 <span className="text-xs font-normal text-slate-400">/100</span>
               </span>
@@ -511,9 +561,9 @@ export function QuantEdgeOverview({
               <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3">
                 <div className="text-[11px] text-slate-400">Net Return (R)</div>
                 <div
-                  className={`tabular-nums mt-1 text-base font-bold ${
-                    quant.totalGrowthR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
+                  className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                    netRTier(quant.totalGrowthR, quant.closedCount),
+                  )}`}
                 >
                   {quant.totalGrowthR > 0 ? '+' : ''}
                   {quant.totalGrowthR.toFixed(2)}R
@@ -530,9 +580,13 @@ export function QuantEdgeOverview({
                   Expectancy (95% CI)
                 </div>
                 <div
-                  className={`tabular-nums mt-1 text-base font-bold ${
-                    quant.meanR >= 0 ? 'text-white' : 'text-rose-400'
-                  }`}
+                  className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
+                    higherIsBetterTier(
+                      quant.closedCount > 0 ? quant.meanR : null,
+                      0.25,
+                      0,
+                    ),
+                  )}`}
                 >
                   {quant.meanR > 0 ? '+' : ''}
                   {quant.meanR.toFixed(2)}R
@@ -552,7 +606,11 @@ export function QuantEdgeOverview({
                   <div className="text-[11px] text-slate-400">
                     Recovery Factor
                   </div>
-                  <div className="tabular-nums mt-1 text-sm font-semibold text-white">
+                  <div
+                    className={`tabular-nums mt-1 text-sm font-semibold ${kpiTextClass(
+                      higherIsBetterTier(quant.recoveryFactor, 2.0, 1.0),
+                    )}`}
+                  >
                     {formatRatio(quant.recoveryFactor, 'x')}
                   </div>
                 </div>
@@ -560,7 +618,17 @@ export function QuantEdgeOverview({
                   <div className="text-[11px] text-slate-400">
                     Best-Day Concentration
                   </div>
-                  <div className="tabular-nums mt-1 text-sm font-semibold text-white">
+                  <div
+                    className={`tabular-nums mt-1 text-sm font-semibold ${kpiTextClass(
+                      lowerIsBetterTier(
+                        quant.profitConcentration !== null
+                          ? quant.profitConcentration * 100
+                          : null,
+                        25,
+                        50,
+                      ),
+                    )}`}
+                  >
                     {quant.profitConcentration !== null
                       ? `${Math.round(quant.profitConcentration * 100)}%`
                       : '-'}
