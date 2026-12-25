@@ -29,6 +29,7 @@ import {
   drawdownRTier,
   higherIsBetterTier,
   kpiTextClass,
+  netRTier,
 } from '../utils/kpiColors';
 
 type SummarySubTab = 'summary' | 'suggestions';
@@ -401,12 +402,10 @@ export function SummaryTab({
             Dataset: <strong className="text-cyan-300">{scopeLabel}</strong>
           </span>
           <div className="hidden items-center gap-2 text-slate-300 md:flex">
-            <TrendingUp className="h-3.5 w-3.5 text-[#1197e2]" />
+            <TrendingUp className={`h-3.5 w-3.5 ${kpiTextClass(netRTier(q.totalGrowthR, totalClosed))}`} />
             <span>Net Return:</span>
             <strong
-              className={`tabular-nums ${
-                q.totalGrowthR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
+              className={`tabular-nums ${kpiTextClass(netRTier(q.totalGrowthR, totalClosed))}`}
             >
               {formatSignedR(q.totalGrowthR)}
             </strong>
@@ -513,15 +512,15 @@ export function SummaryTab({
           <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#18181b]">
             {tpPct > 0 && (
               <div
-                className="bg-[#10b981]"
+                className="bg-emerald-400"
                 style={{ width: `${tpPct}%` }}
               />
             )}
             {bePct > 0 && (
-              <div className="bg-[#eab308]" style={{ width: `${bePct}%` }} />
+              <div className="bg-amber-300" style={{ width: `${bePct}%` }} />
             )}
             {slPct > 0 && (
-              <div className="bg-[#f43f5e]" style={{ width: `${slPct}%` }} />
+              <div className="bg-rose-400" style={{ width: `${slPct}%` }} />
             )}
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
@@ -553,7 +552,7 @@ export function SummaryTab({
             </>
           ) : (
             <>
-              <div className="mt-2 text-2xl font-bold tabular-nums text-slate-300">
+              <div className="mt-2 text-2xl font-bold tabular-nums text-slate-400">
                 -
               </div>
               <p className="mt-2 text-[11px] text-slate-400">
@@ -853,7 +852,7 @@ export function SummaryTab({
             <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
               <div className="mb-3 flex items-center gap-2">
                 {hasWatchouts ? (
-                  <ShieldAlert className="h-4 w-4 text-amber-400" />
+                  <ShieldAlert className="h-4 w-4 text-rose-400" />
                 ) : (
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 )}

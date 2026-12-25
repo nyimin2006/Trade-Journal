@@ -12,6 +12,13 @@ import {
 import { Activity, AlertTriangle, RefreshCw } from 'lucide-react';
 import type { Trade } from '../types/trade';
 import { normalizeRiskPct, runMonteCarloSimulation } from '../utils/quantMath';
+import {
+  drawdownRTier,
+  higherIsBetterTier,
+  kpiTextClass,
+  lowerIsBetterTier,
+  netRTier,
+} from '../utils/kpiColors';
 
 interface MonteCarloCardProps {
   closedTrades: Trade[];
@@ -166,11 +173,9 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
                 Median Outcome ({horizon}t)
               </div>
               <div
-                className={`tabular-nums mt-0.5 text-base font-bold ${
-                  sim.medianEndValue >= 0
-                    ? 'text-emerald-400'
-                    : 'text-rose-400'
-                }`}
+                className={`tabular-nums mt-0.5 text-base font-bold ${kpiTextClass(
+                  netRTier(sim.medianEndValue, closedTrades.length),
+                )}`}
               >
                 {sim.medianEndValue > 0 ? '+' : ''}
                 {sim.medianEndValue}
@@ -189,7 +194,9 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               <div className="text-[11px] text-slate-400">
                 Probability &gt; 0{sim.unit}
               </div>
-              <div className="tabular-nums mt-0.5 text-base font-bold text-cyan-300">
+              <div className={`tabular-nums mt-0.5 text-base font-bold ${kpiTextClass(
+                higherIsBetterTier(sim.probProfitPct, 70, 50),
+              )}`}>
                 {sim.probProfitPct}%
               </div>
               <div className="text-[10px] text-slate-400">
@@ -201,7 +208,9 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
               <div className="text-[11px] text-slate-400">
                 Median Max DD
               </div>
-              <div className="tabular-nums mt-0.5 text-base font-bold text-amber-300">
+              <div className={`tabular-nums mt-0.5 text-base font-bold ${kpiTextClass(
+                drawdownRTier(-sim.medianMaxDdR, closedTrades.length),
+              )}`}>
                 {mode === 'fixed'
                   ? sim.medianMaxDdR > 0
                     ? `-${sim.medianMaxDdR}R`
@@ -223,13 +232,9 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
                 {mode === 'fixed' ? `${ddLimitR}R` : `${ddLimitPct}%`} DD
               </div>
               <div
-                className={`tabular-nums mt-0.5 text-base font-bold ${
-                  sim.probBreachLimitPct >= 25
-                    ? 'text-rose-400'
-                    : sim.probBreachLimitPct >= 10
-                      ? 'text-amber-300'
-                      : 'text-emerald-400'
-                }`}
+                className={`tabular-nums mt-0.5 text-base font-bold ${kpiTextClass(
+                  lowerIsBetterTier(sim.probBreachLimitPct, 10, 25),
+                )}`}
               >
                 {sim.probBreachLimitPct}%
               </div>

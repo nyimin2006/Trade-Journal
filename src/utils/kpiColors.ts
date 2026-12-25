@@ -8,10 +8,24 @@ export function kpiTextClass(tier: KpiTier): string {
 }
 
 export function kpiHexColor(tier: KpiTier): string {
-  if (tier === 'good') return '#10b981';
-  if (tier === 'average') return '#1197e2';
-  if (tier === 'bad') return '#f43f5e';
-  return '#64748b';
+  if (tier === 'good') return '#34d399';
+  if (tier === 'average') return '#38bdf8';
+  if (tier === 'bad') return '#fb7185';
+  return '#94a3b8';
+}
+
+export function kpiBarClass(tier: KpiTier): string {
+  if (tier === 'good') return 'bg-emerald-400';
+  if (tier === 'average') return 'bg-sky-400';
+  if (tier === 'bad') return 'bg-rose-400';
+  return 'bg-slate-400';
+}
+
+export function kpiBadgeBoxClass(tier: KpiTier): string {
+  if (tier === 'good') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
+  if (tier === 'average') return 'border-sky-500/30 bg-sky-500/10 text-sky-300';
+  if (tier === 'bad') return 'border-rose-500/30 bg-rose-500/10 text-rose-300';
+  return 'border-slate-700 bg-slate-800/40 text-slate-400';
 }
 
 export function higherIsBetterTier(

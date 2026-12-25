@@ -18,6 +18,11 @@ import {
   YAxis,
 } from 'recharts';
 import { formatFixed, type QuantSummary } from '../utils/quantMath';
+import {
+  higherIsBetterTier,
+  kpiHexColor,
+  kpiTextClass,
+} from '../utils/kpiColors';
 
 interface DashboardChartsRowProps {
   quant: QuantSummary;
@@ -25,6 +30,7 @@ interface DashboardChartsRowProps {
 
 export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
   const [cumMode, setCumMode] = useState<'fixed' | 'compound'>('fixed');
+  const edgeScoreTier = higherIsBetterTier(quant.edgeScore, 70, 50);
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -41,7 +47,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
           </div>
           <div className="tabular-nums">
             {quant.edgeScore !== null ? (
-              <span className="text-lg font-bold text-[#1197e2]">
+              <span className={`text-lg font-bold ${kpiTextClass(edgeScoreTier)}`}>
                 {quant.edgeScore.toFixed(2)}
                 <span className="text-xs font-normal text-slate-400"> /100</span>
               </span>
@@ -79,8 +85,8 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             <Radar
               name="Edge Score"
               dataKey="score"
-              stroke="#1197e2"
-              fill="#1197e2"
+              stroke={kpiHexColor(edgeScoreTier)}
+              fill={kpiHexColor(edgeScoreTier)}
               fillOpacity={0.28}
               strokeWidth={2}
             />

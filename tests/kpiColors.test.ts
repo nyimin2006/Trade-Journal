@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   drawdownRTier,
   higherIsBetterTier,
+  kpiBadgeBoxClass,
+  kpiBarClass,
   kpiHexColor,
   kpiTextClass,
   lowerIsBetterTier,
@@ -17,10 +19,20 @@ describe('kpiColors 3-tier classification', () => {
     expect(kpiTextClass('bad')).toBe('text-rose-400');
     expect(kpiTextClass('none')).toBe('text-slate-400');
 
-    expect(kpiHexColor('good')).toBe('#10b981');
-    expect(kpiHexColor('average')).toBe('#1197e2');
-    expect(kpiHexColor('bad')).toBe('#f43f5e');
-    expect(kpiHexColor('none')).toBe('#64748b');
+    expect(kpiHexColor('good')).toBe('#34d399');
+    expect(kpiHexColor('average')).toBe('#38bdf8');
+    expect(kpiHexColor('bad')).toBe('#fb7185');
+    expect(kpiHexColor('none')).toBe('#94a3b8');
+
+    expect(kpiBarClass('good')).toBe('bg-emerald-400');
+    expect(kpiBarClass('average')).toBe('bg-sky-400');
+    expect(kpiBarClass('bad')).toBe('bg-rose-400');
+    expect(kpiBarClass('none')).toBe('bg-slate-400');
+
+    expect(kpiBadgeBoxClass('good')).toBe('border-emerald-500/30 bg-emerald-500/10 text-emerald-300');
+    expect(kpiBadgeBoxClass('average')).toBe('border-sky-500/30 bg-sky-500/10 text-sky-300');
+    expect(kpiBadgeBoxClass('bad')).toBe('border-rose-500/30 bg-rose-500/10 text-rose-300');
+    expect(kpiBadgeBoxClass('none')).toBe('border-slate-700 bg-slate-800/40 text-slate-400');
   });
 
   test('higherIsBetterTier & lowerIsBetterTier handle boundaries, null, and Infinity', () => {

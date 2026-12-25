@@ -53,6 +53,7 @@ import {
   isWinningTrade,
   round2,
 } from '../utils/quantMath';
+import { kpiTextClass, netRTier } from '../utils/kpiColors';
 import { EdgeLabSection } from './EdgeLabSection';
 import { MonteCarloCard } from './MonteCarloCard';
 import { QuantEdgeOverview } from './QuantEdgeOverview';
@@ -639,12 +640,10 @@ export function AnalyticsTab({
             Dataset: <strong className="text-cyan-300">{scopeLabel}</strong>
           </span>
           <div className="hidden items-center gap-2 text-slate-300 md:flex">
-            <TrendingUp className="h-3.5 w-3.5 text-[#1197e2]" />
+            <TrendingUp className={`h-3.5 w-3.5 ${kpiTextClass(netRTier(q.totalGrowthR, q.closedCount))}`} />
             <span>Net Return:</span>
             <strong
-              className={`tabular-nums ${
-                q.totalGrowthR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
+              className={`tabular-nums ${kpiTextClass(netRTier(q.totalGrowthR, q.closedCount))}`}
             >
               {q.totalGrowthR > 0 ? '+' : ''}
               {q.totalGrowthR.toFixed(2)}R

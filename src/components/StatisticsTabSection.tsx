@@ -74,6 +74,19 @@ export function StatisticsTabSection({
           ? 'Developing (0-0.25)'
           : 'Negative';
 
+  const sqnTier = higherIsBetterTier(quant.sqn, 2.5, 1.6);
+  const sqnPerTradeTier = higherIsBetterTier(quant.sqnPerTrade, 0.25, 0);
+  const sharpeTier = higherIsBetterTier(quant.sharpeRatio, 2.0, 0.01);
+  const sortinoTier = higherIsBetterTier(quant.sortinoRatio, 1.5, 0.01);
+  const tStatTier = higherIsBetterTier(quant.tStat, 2.0, 0.01);
+  const pValTier = pValueTier(quant.pValue, quant.meanR);
+  const expectancyTier = higherIsBetterTier(
+    quant.closedCount > 0 ? quant.meanR : null,
+    0.25,
+    0,
+  );
+  const profitFactorTier = higherIsBetterTier(quant.profitFactor, 1.75, 1.0);
+
   const summaryPoints =
     quant.closedCount === 0
       ? ['Close at least 1 trade to populate statistical distributions and tests.']
@@ -94,17 +107,17 @@ export function StatisticsTabSection({
             <span>
               Rolling {quant.closedCount > 0 ? quant.sqnSampleSize : 100}-Trade SQN
             </span>
-            <ShieldCheck className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <ShieldCheck className={`h-4 w-4 ${kpiTextClass(sqnTier)}`} aria-hidden="true" />
           </div>
           <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
             <span
               className={`text-xl font-bold ${kpiTextClass(
-                higherIsBetterTier(quant.sqn, 2.5, 1.6),
+                sqnTier,
               )}`}
             >
               {quant.sqn !== null ? quant.sqn.toFixed(2) : '-'}
             </span>
-            <span className="rounded bg-[#18181b] px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+            <span className={`rounded bg-[#18181b] px-2 py-0.5 text-[11px] font-medium ${kpiTextClass(sqnTier)}`}>
               {quant.sqnLabel}
             </span>
           </div>
@@ -116,17 +129,17 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>SQN-per-Trade</span>
-            <TrendingUp className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <TrendingUp className={`h-4 w-4 ${kpiTextClass(sqnPerTradeTier)}`} aria-hidden="true" />
           </div>
           <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
             <span
               className={`text-xl font-bold ${kpiTextClass(
-                higherIsBetterTier(quant.sqnPerTrade, 0.25, 0),
+                sqnPerTradeTier,
               )}`}
             >
               {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
             </span>
-            <span className="text-xs text-slate-400">{sqnPerTradeStatus}</span>
+            <span className={`rounded bg-[#18181b] px-2 py-0.5 text-[11px] font-medium ${kpiTextClass(sqnPerTradeTier)}`}>{sqnPerTradeStatus}</span>
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             Expectancy / Trade SD ({quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
@@ -136,12 +149,12 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Annual Sharpe</span>
-            <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <TrendingUp className={`h-4 w-4 ${kpiTextClass(sharpeTier)}`} aria-hidden="true" />
           </div>
           <div
             title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days; Rf auto-synced to NY Fed EFFR)"
             className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
-              higherIsBetterTier(quant.sharpeRatio, 2.0, 0.01),
+              sharpeTier,
             )}`}
           >
             {formatRatio(quant.sharpeRatio)}
@@ -157,11 +170,11 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Sortino Ratio</span>
-            <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <Activity className={`h-4 w-4 ${kpiTextClass(sortinoTier)}`} aria-hidden="true" />
           </div>
           <div
             className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
-              higherIsBetterTier(quant.sortinoRatio, 1.5, 0.01),
+              sortinoTier,
             )}`}
           >
             {formatRatio(quant.sortinoRatio)}
@@ -174,11 +187,11 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Student-t Statistic</span>
-            <Sigma className="h-4 w-4 text-sky-400" aria-hidden="true" />
+            <Sigma className={`h-4 w-4 ${kpiTextClass(tStatTier)}`} aria-hidden="true" />
           </div>
           <div
             className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
-              higherIsBetterTier(quant.tStat, 2.0, 0.01),
+              tStatTier,
             )}`}
           >
             {quant.tStat !== null ? `t = ${quant.tStat.toFixed(2)}` : '-'}
@@ -191,12 +204,12 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>p-Value (Edge Proof)</span>
-            <Sigma className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <Sigma className={`h-4 w-4 ${kpiTextClass(pValTier)}`} aria-hidden="true" />
           </div>
           <div
             title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
             className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${kpiTextClass(
-              pValueTier(quant.pValue, quant.meanR),
+              pValTier,
             )}`}
           >
             {quant.pValue !== null ? `p = ${quant.pValue.toFixed(4)}` : '-'}
@@ -211,15 +224,11 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Expectancy &amp; 95% CI</span>
-            <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <Activity className={`h-4 w-4 ${kpiTextClass(expectancyTier)}`} aria-hidden="true" />
           </div>
           <div
             className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
-              higherIsBetterTier(
-                quant.closedCount > 0 ? quant.meanR : null,
-                0.25,
-                0,
-              ),
+              expectancyTier,
             )}`}
           >
             {quant.closedCount > 0 ? formatSignedR(quant.meanR) : '-'}
@@ -234,11 +243,11 @@ export function StatisticsTabSection({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Profit Factor</span>
-            <BarChart3 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <BarChart3 className={`h-4 w-4 ${kpiTextClass(profitFactorTier)}`} aria-hidden="true" />
           </div>
           <div
             className={`tabular-nums mt-1.5 text-xl font-bold ${kpiTextClass(
-              higherIsBetterTier(quant.profitFactor, 1.75, 1.0),
+              profitFactorTier,
             )}`}
           >
             {formatRatio(quant.profitFactor)}
