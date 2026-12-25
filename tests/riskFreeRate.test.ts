@@ -3,6 +3,7 @@ import {
   EFFR_CACHE_KEY,
   EFFR_CACHE_TTL_MS,
   fetchLiveRiskFreeRate,
+  fetchLiveRiskFreeRateWithStatus,
   parseNyFedEffrPayload,
 } from '../src/utils/riskFreeRate';
 
@@ -96,5 +97,64 @@ describe('NY Fed EFFR live risk-free rate', () => {
       nowMs: t0 + EFFR_CACHE_TTL_MS + 1000,
     });
     expect(fallback?.ratePct).toBe(4.14);
+  });
+
+  test('fetchLiveRiskFreeRateWithStatus surfaces HTTP, format, timeout, and network errors and clears on recovery', async () => {
+    const t0 = Date.parse('2026-12-26T00:00:00Z');
+
+    const http503 = await fetchLiveRiskFreeRateWithStatus({
+      force: true,
+      fetchImpl: (async () =>
+        new Response('unavailable', { status: 503 })) as unknown as typeof fetch,
+      nowMs: t0,
+    });
+    expect(http503.error).toBe('NY Fed rate service returned HTTP 503');
+
+    const badJson = await fetchLiveRiskFreeRateWithStatus({
+      force: true,
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ refRates: [] }), {
+          status: 200,
+        })) as unknown as typeof fetch,
+      nowMs: t0,
+    });
+    expect(badJson.error).toBe('NY Fed returned an unexpected rate format');
+
+    const timeoutErr = await fetchLiveRiskFreeRateWithStatus({
+      force: true,
+      fetchImpl: (async () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      }) as unknown as typeof fetch,
+      nowMs: t0,
+    });
+    expect(timeoutErr.error).toBe('NY Fed rate request timed out');
+
+    const netErr = await fetchLiveRiskFreeRateWithStatus({
+      force: true,
+      fetchImpl: (async () => {
+        throw new Error('network');
+      }) as unknown as typeof fetch,
+      nowMs: t0,
+    });
+    expect(netErr.error).toBe(
+      'Could not reach NY Fed rate API (network/CORS blocked)',
+    );
+
+    const recovered = await fetchLiveRiskFreeRateWithStatus({
+      force: true,
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            refRates: [{ effectiveDate: '2026-12-23', percentRate: 4.14 }],
+          }),
+          { status: 200 },
+        )) as unknown as typeof fetch,
+      nowMs: t0,
+    });
+    expect(recovered.error).toBeNull();
+    expect(recovered.fromCache).toBe(false);
+    expect(recovered.rate?.ratePct).toBe(4.14);
   });
 });

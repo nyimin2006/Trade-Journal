@@ -57,7 +57,7 @@ import {
   type UserSettings,
 } from './types/trade';
 import {
-  fetchLiveRiskFreeRate,
+  fetchLiveRiskFreeRateWithStatus,
   readCachedRiskFreeRate,
   type LiveRiskFreeRate,
 } from './utils/riskFreeRate';
@@ -239,6 +239,9 @@ export function App() {
   const [liveFedRate, setLiveFedRate] = useState<LiveRiskFreeRate | null>(() =>
     readCachedRiskFreeRate(),
   );
+  const [fedRateError, setFedRateError] = useState<string | null>(null);
+  const [fedRateWarningDismissed, setFedRateWarningDismissed] = useState(false);
+  const [retryingFedRate, setRetryingFedRate] = useState(false);
 
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [tradeModalGuardrailOverride, setTradeModalGuardrailOverride] =
@@ -2154,19 +2157,26 @@ export function App() {
   };
 
   useEffect(() => {
-    if (settings.riskFreeRateAuto === false) return;
+    if (settings.riskFreeRateAuto === false) {
+      setFedRateError(null);
+      setFedRateWarningDismissed(false);
+      return;
+    }
     let cancelled = false;
-    void fetchLiveRiskFreeRate().then((live) => {
-      if (cancelled || !live) return;
-      setLiveFedRate(live);
+    void fetchLiveRiskFreeRateWithStatus().then((res) => {
+      if (cancelled) return;
+      setFedRateError(res.error);
+      if (res.error) setFedRateWarningDismissed(false);
+      if (!res.rate) return;
+      setLiveFedRate(res.rate);
       const cur = settingsRef.current;
       if (
         cur.riskFreeRateAuto !== false &&
-        Math.abs((cur.riskFreeRatePct ?? 4.14) - live.ratePct) > 1e-6
+        Math.abs((cur.riskFreeRatePct ?? 4.14) - res.rate.ratePct) > 1e-6
       ) {
         const next: UserSettings = {
           ...cur,
-          riskFreeRatePct: live.ratePct,
+          riskFreeRatePct: res.rate.ratePct,
         };
         setSettings(next);
         saveSettings(next);
@@ -2178,20 +2188,27 @@ export function App() {
   }, [settings.riskFreeRateAuto]);
 
   const handleRefreshRiskFreeRate = useCallback(async () => {
-    const live = await fetchLiveRiskFreeRate({ force: true });
-    if (live) {
-      setLiveFedRate(live);
-      const cur = settingsRef.current;
-      if (cur.riskFreeRateAuto !== false) {
-        const next: UserSettings = {
-          ...cur,
-          riskFreeRatePct: live.ratePct,
-        };
-        setSettings(next);
-        saveSettings(next);
+    setRetryingFedRate(true);
+    try {
+      const res = await fetchLiveRiskFreeRateWithStatus({ force: true });
+      setFedRateError(res.error);
+      if (!res.error) setFedRateWarningDismissed(false);
+      if (res.rate) {
+        setLiveFedRate(res.rate);
+        const cur = settingsRef.current;
+        if (cur.riskFreeRateAuto !== false) {
+          const next: UserSettings = {
+            ...cur,
+            riskFreeRatePct: res.rate.ratePct,
+          };
+          setSettings(next);
+          saveSettings(next);
+        }
       }
+      return res.rate;
+    } finally {
+      setRetryingFedRate(false);
     }
-    return live;
   }, []);
 
   const handleSaveSettings = (next: UserSettings) => {
@@ -2489,6 +2506,47 @@ export function App() {
                 </div>
               </div>
             )}
+            {settings.riskFreeRateAuto !== false &&
+              fedRateError &&
+              !fedRateWarningDismissed && (
+                <div
+                  role="alert"
+                  className="no-print border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200 sm:px-6"
+                >
+                  <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <strong>Fed Funds rate auto-update warning:</strong>{' '}
+                      {fedRateError}. Annual Sharpe is using{' '}
+                      <strong>{(settings.riskFreeRatePct ?? 4.14).toFixed(2)}%</strong>.
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={retryingFedRate}
+                        onClick={() => void handleRefreshRiskFreeRate()}
+                        className="rounded-md border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-50"
+                      >
+                        {retryingFedRate ? 'Retrying...' : 'Retry'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleOpenSettings}
+                        className="rounded-md border border-amber-500/30 bg-[#08080a]/60 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-[#08080a]"
+                      >
+                        Settings
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Dismiss Fed Funds warning"
+                        onClick={() => setFedRateWarningDismissed(true)}
+                        className="rounded px-1.5 py-0.5 text-amber-300/80 hover:text-amber-100"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             <GuardrailBanner
               trades={modeScopedTrades}
               settings={settings}
@@ -2834,6 +2892,7 @@ export function App() {
               settings={settings}
               hasDemoTrades={hasDemoTrades}
               liveFedRate={liveFedRate}
+              fedRateError={fedRateError}
               onRefreshRiskFreeRate={handleRefreshRiskFreeRate}
               onLoadSampleData={handleLoadSampleData}
               onClearSampleData={handleClearSampleData}

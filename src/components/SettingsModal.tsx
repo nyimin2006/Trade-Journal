@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
 import {
+  AlertTriangle,
   CheckSquare,
   Database,
   HardDriveDownload,
@@ -25,6 +26,7 @@ interface SettingsModalProps {
   settings: UserSettings;
   hasDemoTrades: boolean;
   liveFedRate?: LiveRiskFreeRate | null;
+  fedRateError?: string | null;
   onRefreshRiskFreeRate?: () => Promise<LiveRiskFreeRate | null>;
   onLoadSampleData: () => Promise<void>;
   onClearSampleData: () => Promise<void>;
@@ -36,6 +38,7 @@ export function SettingsModal({
   settings,
   hasDemoTrades,
   liveFedRate,
+  fedRateError,
   onRefreshRiskFreeRate,
   onLoadSampleData,
   onClearSampleData,
@@ -449,6 +452,18 @@ export function SettingsModal({
                       : 'Auto-syncs to live NY Fed EFFR when online'
                     : 'Manual override active'}
                 </p>
+                {riskFreeAuto && fedRateError && (
+                  <p
+                    role="alert"
+                    className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200"
+                  >
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <span>
+                      Auto-update failed: {fedRateError}. Using {riskFreeStr}% —
+                      click refresh to retry or switch to Manual.
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
             <details className="mt-3 text-[11px] text-slate-400">

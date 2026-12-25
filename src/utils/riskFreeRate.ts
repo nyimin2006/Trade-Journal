@@ -80,11 +80,17 @@ export function writeCachedRiskFreeRate(entry: LiveRiskFreeRate): void {
   }
 }
 
-export async function fetchLiveRiskFreeRate(options?: {
+export interface LiveRiskFreeRateResult {
+  rate: LiveRiskFreeRate | null;
+  error: string | null;
+  fromCache: boolean;
+}
+
+export async function fetchLiveRiskFreeRateWithStatus(options?: {
   force?: boolean;
   fetchImpl?: typeof fetch;
   nowMs?: number;
-}): Promise<LiveRiskFreeRate | null> {
+}): Promise<LiveRiskFreeRateResult> {
   const nowMs = options?.nowMs ?? Date.now();
   const cached = readCachedRiskFreeRate();
   if (
@@ -92,12 +98,30 @@ export async function fetchLiveRiskFreeRate(options?: {
     cached &&
     nowMs - Date.parse(cached.fetchedAt) < EFFR_CACHE_TTL_MS
   ) {
-    return cached;
+    return { rate: cached, error: null, fromCache: true };
+  }
+
+  if (
+    !options?.fetchImpl &&
+    typeof navigator !== 'undefined' &&
+    navigator.onLine === false
+  ) {
+    return {
+      rate: cached,
+      error: 'Offline — using fallback Fed Funds rate',
+      fromCache: Boolean(cached),
+    };
   }
 
   const fetchFn =
     options?.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
-  if (!fetchFn) return cached;
+  if (!fetchFn) {
+    return {
+      rate: cached,
+      error: 'Fetch API unavailable',
+      fromCache: Boolean(cached),
+    };
+  }
 
   const controller =
     typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -111,10 +135,22 @@ export async function fetchLiveRiskFreeRate(options?: {
       cache: 'no-store',
       signal: controller?.signal,
     });
-    if (!res.ok) return cached;
+    if (!res.ok) {
+      return {
+        rate: cached,
+        error: `NY Fed rate service returned HTTP ${res.status}`,
+        fromCache: Boolean(cached),
+      };
+    }
     const json = (await res.json()) as unknown;
     const parsed = parseNyFedEffrPayload(json);
-    if (!parsed) return cached;
+    if (!parsed) {
+      return {
+        rate: cached,
+        error: 'NY Fed returned an unexpected rate format',
+        fromCache: Boolean(cached),
+      };
+    }
     const entry: LiveRiskFreeRate = {
       ratePct: parsed.ratePct,
       effectiveDate: parsed.effectiveDate,
@@ -122,10 +158,23 @@ export async function fetchLiveRiskFreeRate(options?: {
       fetchedAt: new Date(nowMs).toISOString(),
     };
     writeCachedRiskFreeRate(entry);
-    return entry;
-  } catch {
-    return cached;
+    return { rate: entry, error: null, fromCache: false };
+  } catch (err) {
+    const error =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'NY Fed rate request timed out'
+        : 'Could not reach NY Fed rate API (network/CORS blocked)';
+    return { rate: cached, error, fromCache: Boolean(cached) };
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
+}
+
+export async function fetchLiveRiskFreeRate(options?: {
+  force?: boolean;
+  fetchImpl?: typeof fetch;
+  nowMs?: number;
+}): Promise<LiveRiskFreeRate | null> {
+  const res = await fetchLiveRiskFreeRateWithStatus(options);
+  return res.rate;
 }
