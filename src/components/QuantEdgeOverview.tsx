@@ -214,7 +214,7 @@ export function QuantEdgeOverview({
             <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
           <div
-            title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days)"
+            title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days; Rf auto-synced to NY Fed EFFR)"
             className={`tabular-nums mt-1.5 text-xl font-bold ${
               quant.sharpeRatio === null
                 ? 'text-slate-400'

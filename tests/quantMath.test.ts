@@ -49,7 +49,7 @@ describe('quantMath core benchmark', () => {
   ];
 
   test('computes R-based win/loss/BE rates, expectancy CI, PF, and Sharpe/Sortino', () => {
-    const s = computeQuantSummary(benchTrades, 1);
+    const s = computeQuantSummary(benchTrades, 1, 4);
     expect(s.fullWinRate).toBe(50);
     expect(s.lossRate).toBeCloseTo(33.3333, 3);
     expect(s.beRate).toBeCloseTo(16.6667, 3);

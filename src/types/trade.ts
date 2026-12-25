@@ -154,7 +154,8 @@ export interface UserSettings {
   setup2Definition?: string;
   setup3Definition?: string;
   riskPercentPerTrade: number; // Strictly for optional theoretical % simulation
-  riskFreeRatePct?: number; // Annual risk-free rate (%) for Sharpe Ratio (default 4%)
+  riskFreeRatePct?: number; // Annual risk-free rate (%) for Sharpe Ratio (auto-synced to NY Fed EFFR)
+  riskFreeRateAuto?: boolean; // Auto-sync Risk-Free Rate to live NY Fed EFFR
   partialTriggerR: number;
   partialClosePct: number;
   remindBackupOnLeave: boolean;

@@ -15,7 +15,7 @@ export function normalizeRiskPct(riskPct: number): number {
   return Number.isFinite(riskPct) && riskPct > 0 ? riskPct : 1;
 }
 
-export const DEFAULT_RISK_FREE_RATE_PCT = 4;
+export const DEFAULT_RISK_FREE_RATE_PCT = 4.14;
 export const TRADING_DAYS_PER_YEAR = 252;
 
 export function normalizeRiskFreeRatePct(rfPct?: number): number {

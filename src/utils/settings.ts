@@ -29,7 +29,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   setup2Definition: '',
   setup3Definition: '',
   riskPercentPerTrade: 1,
-  riskFreeRatePct: 4,
+  riskFreeRatePct: 4.14,
+  riskFreeRateAuto: true,
   partialTriggerR: 3,
   partialClosePct: 100,
   remindBackupOnLeave: true,
@@ -220,9 +221,13 @@ export function sanitizeUserSettings(
     riskPercentPerTrade: riskPct,
     riskFreeRatePct: sanitizeNonNegativeNumber(
       parsed.riskFreeRatePct,
-      fallback.riskFreeRatePct ?? DEFAULT_SETTINGS.riskFreeRatePct ?? 4,
+      fallback.riskFreeRatePct ?? DEFAULT_SETTINGS.riskFreeRatePct ?? 4.14,
       100,
     ),
+    riskFreeRateAuto:
+      typeof parsed.riskFreeRateAuto === 'boolean'
+        ? parsed.riskFreeRateAuto
+        : (fallback.riskFreeRateAuto ?? true),
     partialTriggerR: sanitizePositiveNumber(
       parsed.partialTriggerR,
       fallback.partialTriggerR,

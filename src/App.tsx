@@ -57,6 +57,11 @@ import {
   type UserSettings,
 } from './types/trade';
 import {
+  fetchLiveRiskFreeRate,
+  readCachedRiskFreeRate,
+  type LiveRiskFreeRate,
+} from './utils/riskFreeRate';
+import {
   DEFAULT_SETTINGS,
   loadSettings,
   resetSavedSettings,
@@ -231,6 +236,9 @@ export function App() {
   const [filters, setFilters] = useState<GlobalFilters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
+  const [liveFedRate, setLiveFedRate] = useState<LiveRiskFreeRate | null>(() =>
+    readCachedRiskFreeRate(),
+  );
 
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [tradeModalGuardrailOverride, setTradeModalGuardrailOverride] =
@@ -2145,6 +2153,47 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    if (settings.riskFreeRateAuto === false) return;
+    let cancelled = false;
+    void fetchLiveRiskFreeRate().then((live) => {
+      if (cancelled || !live) return;
+      setLiveFedRate(live);
+      const cur = settingsRef.current;
+      if (
+        cur.riskFreeRateAuto !== false &&
+        Math.abs((cur.riskFreeRatePct ?? 4.14) - live.ratePct) > 1e-6
+      ) {
+        const next: UserSettings = {
+          ...cur,
+          riskFreeRatePct: live.ratePct,
+        };
+        setSettings(next);
+        saveSettings(next);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.riskFreeRateAuto]);
+
+  const handleRefreshRiskFreeRate = useCallback(async () => {
+    const live = await fetchLiveRiskFreeRate({ force: true });
+    if (live) {
+      setLiveFedRate(live);
+      const cur = settingsRef.current;
+      if (cur.riskFreeRateAuto !== false) {
+        const next: UserSettings = {
+          ...cur,
+          riskFreeRatePct: live.ratePct,
+        };
+        setSettings(next);
+        saveSettings(next);
+      }
+    }
+    return live;
+  }, []);
+
   const handleSaveSettings = (next: UserSettings) => {
     if (isVerifyingUserScope) {
       showToast('Verifying account workspace...');
@@ -2784,6 +2833,8 @@ export function App() {
             <SettingsModal
               settings={settings}
               hasDemoTrades={hasDemoTrades}
+              liveFedRate={liveFedRate}
+              onRefreshRiskFreeRate={handleRefreshRiskFreeRate}
               onLoadSampleData={handleLoadSampleData}
               onClearSampleData={handleClearSampleData}
               onSave={handleSaveSettings}

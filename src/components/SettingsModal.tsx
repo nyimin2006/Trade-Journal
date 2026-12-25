@@ -6,6 +6,7 @@ import {
   HardDriveDownload,
   Palette,
   Plus,
+  RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
   Trash2,
@@ -18,10 +19,13 @@ import {
   DB_MAX_LABEL_LEN,
 } from '../lib/dbLimits';
 import { sanitizeUserSettings } from '../utils/settings';
+import type { LiveRiskFreeRate } from '../utils/riskFreeRate';
 
 interface SettingsModalProps {
   settings: UserSettings;
   hasDemoTrades: boolean;
+  liveFedRate?: LiveRiskFreeRate | null;
+  onRefreshRiskFreeRate?: () => Promise<LiveRiskFreeRate | null>;
   onLoadSampleData: () => Promise<void>;
   onClearSampleData: () => Promise<void>;
   onSave: (next: UserSettings) => void;
@@ -31,6 +35,8 @@ interface SettingsModalProps {
 export function SettingsModal({
   settings,
   hasDemoTrades,
+  liveFedRate,
+  onRefreshRiskFreeRate,
   onLoadSampleData,
   onClearSampleData,
   onSave,
@@ -45,8 +51,12 @@ export function SettingsModal({
   const [setup3Name, setSetup3Name] = useState(settings.setup3Name);
   const [riskStr, setRiskStr] = useState(String(settings.riskPercentPerTrade));
   const [riskFreeStr, setRiskFreeStr] = useState(
-    String(settings.riskFreeRatePct ?? 4),
+    String(settings.riskFreeRatePct ?? 4.14),
   );
+  const [riskFreeAuto, setRiskFreeAuto] = useState(
+    settings.riskFreeRateAuto ?? true,
+  );
+  const [refreshingRate, setRefreshingRate] = useState(false);
   const [partialTriggerRStr, setPartialTriggerRStr] = useState(
     String(settings.partialTriggerR),
   );
@@ -158,6 +168,7 @@ export function SettingsModal({
           setup3Name: setup3Name.trim() || 'Sniper Entry',
           riskPercentPerTrade: Number(parsedRisk.toFixed(2)),
           riskFreeRatePct: Number(parsedRiskFree.toFixed(2)),
+          riskFreeRateAuto: riskFreeAuto,
           partialTriggerR: Number(parsedTriggerR.toFixed(2)),
           partialClosePct: Number(parsedClosePct.toFixed(2)),
           remindBackupOnLeave,
@@ -369,22 +380,75 @@ export function SettingsModal({
                 />
               </div>
               <div>
-                <label
-                  htmlFor="settings-risk-free-rate"
-                  className="mb-1.5 block text-xs font-medium text-slate-300"
-                >
-                  Annual Risk-Free Rate (%)
-                </label>
-                <input
-                  id="settings-risk-free-rate"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="100"
-                  value={riskFreeStr}
-                  onChange={(e) => setRiskFreeStr(e.target.value)}
-                  className="tabular-nums w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
-                />
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="settings-risk-free-rate"
+                    className="block text-xs font-medium text-slate-300"
+                  >
+                    Annual Risk-Free Rate (%)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextAuto = !riskFreeAuto;
+                      setRiskFreeAuto(nextAuto);
+                      if (nextAuto && liveFedRate) {
+                        setRiskFreeStr(String(liveFedRate.ratePct));
+                      }
+                    }}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                      riskFreeAuto
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {riskFreeAuto ? 'Auto (Fed Funds)' : 'Manual'}
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    id="settings-risk-free-rate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    disabled={riskFreeAuto}
+                    value={riskFreeStr}
+                    onChange={(e) => setRiskFreeStr(e.target.value)}
+                    className="tabular-nums w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500 disabled:cursor-not-allowed disabled:opacity-75"
+                  />
+                  {riskFreeAuto && onRefreshRiskFreeRate && (
+                    <button
+                      type="button"
+                      disabled={refreshingRate}
+                      title="Refresh live NY Fed Effective Federal Funds Rate"
+                      aria-label="Refresh live Fed Funds Rate"
+                      onClick={async () => {
+                        setRefreshingRate(true);
+                        try {
+                          const live = await onRefreshRiskFreeRate();
+                          if (live) {
+                            setRiskFreeStr(String(live.ratePct));
+                          }
+                        } finally {
+                          setRefreshingRate(false);
+                        }
+                      }}
+                      className="shrink-0 rounded-lg border border-[#2c2c34] bg-[#101013] p-2 text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-40"
+                    >
+                      <RefreshCw
+                        className={`h-4 w-4 ${refreshingRate ? 'animate-spin' : ''}`}
+                      />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 text-[10px] text-slate-400">
+                  {riskFreeAuto
+                    ? liveFedRate?.effectiveDate
+                      ? `NY Fed EFFR · Effective ${liveFedRate.effectiveDate}`
+                      : 'Auto-syncs to live NY Fed EFFR when online'
+                    : 'Manual override active'}
+                </p>
               </div>
             </div>
             <details className="mt-3 text-[11px] text-slate-400">

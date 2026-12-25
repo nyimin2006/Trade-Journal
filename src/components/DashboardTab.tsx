@@ -495,7 +495,7 @@ export function DashboardTab({
 
         {/* 10. Sharpe Ratio */}
         <div
-          title="Annualized Sharpe Ratio: (Annualized Return − Risk-Free Rate) ÷ Annualized Total StdDev across trading days"
+          title="Annualized Sharpe Ratio: (Annualized Return − Risk-Free Rate) ÷ Annualized Total StdDev across trading days (Rf auto-synced to NY Fed EFFR)"
           className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
         >
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">

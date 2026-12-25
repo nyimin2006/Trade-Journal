@@ -8,7 +8,7 @@ function buildConnectSrc(
   supabaseUrl: string | undefined,
   r2AccountId: string | undefined,
 ): string {
-  const sources = new Set<string>(["'self'"]);
+  const sources = new Set<string>(["'self'", 'https://markets.newyorkfed.org']);
   const rawUrl = supabaseUrl?.trim();
   if (rawUrl) {
     try {
