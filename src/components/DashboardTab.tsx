@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Plus,
   Scale,
+  ShieldCheck,
   Sparkles,
   Target,
   TrendingUp,
@@ -247,8 +248,8 @@ export function DashboardTab({
         </div>
       ) : (
         <>
-      {/* Row 1: 8-Card KPI Strip */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+      {/* Row 1: 10-Card KPI Strip (2 balanced rows of 5) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {/* 1. Net Return (R) */}
         <div className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
@@ -423,40 +424,101 @@ export function DashboardTab({
           </div>
         </div>
 
-        {/* 8. Sharpe Ratio */}
+        {/* 8. Rolling SQN (Last Nt) */}
         <div
-          title="Per-Trade Sharpe of R (Expectancy ÷ StdDev, same as SQN-per-Trade; aim > 0.25)"
+          title="Rolling 100-Trade SQN: √N × (Expectancy ÷ StdDev) over your latest 100 closed trades"
           className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
         >
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            <span>Sharpe Ratio</span>
+            <span>
+              SQN (Last {quant.closedCount > 0 ? quant.sqnSampleSize : 100}t)
+            </span>
+            <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${
+              quant.sqn === null
+                ? 'text-white'
+                : quant.sqn >= 3.0
+                  ? 'text-[#0ca30c]'
+                  : quant.sqn >= 1.6
+                    ? 'text-cyan-300'
+                    : quant.sqn > 0
+                      ? 'text-amber-300'
+                      : quant.sqn < 0
+                        ? 'text-[#d03b3b]'
+                        : 'text-white'
+            }`}
+          >
+            {quant.sqn !== null ? quant.sqn.toFixed(2) : '-'}
+          </div>
+          <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span className="truncate">{quant.sqnLabel}</span>
+            <span className="shrink-0">Last {quant.sqnSampleSize}t</span>
+          </div>
+        </div>
+
+        {/* 9. SQN/Trade (Sharpe R) */}
+        <div
+          title="SQN-per-Trade / Per-Trade Sharpe of R (Expectancy ÷ StdDev; aim > 0.25)"
+          className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <span>SQN/Trade (Sharpe)</span>
             <Activity className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
             className={`tabular-nums mt-2 text-2xl font-bold ${
-              quant.sharpeRatio === null
+              quant.sqnPerTrade === null
                 ? 'text-white'
-                : quant.sharpeRatio > 0.25
+                : quant.sqnPerTrade > 0.25
                   ? 'text-[#0ca30c]'
-                  : quant.sharpeRatio > 0
+                  : quant.sqnPerTrade > 0
                     ? 'text-amber-300'
-                    : quant.sharpeRatio < 0
+                    : quant.sqnPerTrade < 0
                       ? 'text-[#d03b3b]'
                       : 'text-white'
             }`}
           >
-            {quant.sharpeRatio !== null ? formatFixed(quant.sharpeRatio) : '-'}
+            {quant.sqnPerTrade !== null ? formatFixed(quant.sqnPerTrade) : '-'}
           </div>
           <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
             <span>SD {quant.stdDevR.toFixed(2)}R</span>
-            <span>
-              Sortino{' '}
-              {quant.sortinoRatio === null
-                ? '-'
-                : quant.sortinoRatio === Infinity
-                  ? '∞'
-                  : formatFixed(quant.sortinoRatio)}
-            </span>
+            <span>Aim &gt; 0.25</span>
+          </div>
+        </div>
+
+        {/* 10. Sortino Ratio */}
+        <div
+          title="Institutional Sortino Ratio (MAR = 0): Expectancy ÷ Downside Deviation"
+          className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <span>Sortino Ratio</span>
+            <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${
+              quant.sortinoRatio === null
+                ? 'text-white'
+                : quant.sortinoRatio === Infinity || quant.sortinoRatio > 0.5
+                  ? 'text-[#0ca30c]'
+                  : quant.sortinoRatio > 0
+                    ? 'text-amber-300'
+                    : quant.sortinoRatio < 0
+                      ? 'text-[#d03b3b]'
+                      : 'text-white'
+            }`}
+          >
+            {quant.sortinoRatio === null
+              ? '-'
+              : quant.sortinoRatio === Infinity
+                ? '∞'
+                : formatFixed(quant.sortinoRatio)}
+          </div>
+          <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Downside {quant.downsideDevR.toFixed(2)}R</span>
+            <span>MAR = 0</span>
           </div>
         </div>
       </div>
