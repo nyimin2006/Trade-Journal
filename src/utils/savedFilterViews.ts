@@ -20,7 +20,6 @@ const FILTER_KEYS: readonly (keyof GlobalFilters)[] = [
   'setup',
   'grade',
   'status',
-  'reached3R',
   'followedRules',
   'marketCondition',
   'htfBias',
@@ -72,7 +71,7 @@ export function loadSavedFilterViews(): SavedFilterView[] {
   }
 }
 
-export function persistSavedFilterViews(views: SavedFilterView[]): void {
+function persistSavedFilterViews(views: SavedFilterView[]): void {
   try {
     localStorage.setItem(
       SAVED_FILTER_VIEWS_STORAGE_KEY,
@@ -126,6 +125,14 @@ export function deleteFilterView(
   const next = views.filter((v) => v.id !== id);
   persistSavedFilterViews(next);
   return next;
+}
+
+export function clearSavedFilterViews(): void {
+  try {
+    localStorage.removeItem(SAVED_FILTER_VIEWS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function filtersMatchView(a: GlobalFilters, b: GlobalFilters): boolean {

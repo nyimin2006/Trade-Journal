@@ -94,7 +94,7 @@ function formatTimeInZone(date: Date, timeZone?: string): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function nycHourToDate(
+function nycHourToDate(
   nyYear: number,
   nyMonth: number,
   nyDay: number,
@@ -218,11 +218,12 @@ export function detectSessionFromLocalDateTime(
   now: Date = new Date(),
 ): { session: 'London' | 'NY'; nycTime: string } {
   const trimmed = rawDateTime.trim();
+  const hasExplicitTz = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
   let date: Date | null = null;
 
-  const dtMatch = trimmed.match(
-    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/,
-  );
+  const dtMatch = !hasExplicitTz
+    ? trimmed.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/)
+    : null;
   if (dtMatch) {
     date = new Date(
       Number(dtMatch[1]),

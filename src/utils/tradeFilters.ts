@@ -1,4 +1,5 @@
 import type { GlobalFilters, Trade } from '../types/trade';
+import { formatLocalDateKey } from './formatters';
 import { extractDateKey } from './quantMath';
 
 export const INITIAL_FILTERS: GlobalFilters = {
@@ -8,7 +9,6 @@ export const INITIAL_FILTERS: GlobalFilters = {
   setup: 'All',
   grade: 'All',
   status: 'All',
-  reached3R: 'All',
   followedRules: 'All',
   marketCondition: 'All',
   htfBias: 'All',
@@ -17,13 +17,6 @@ export const INITIAL_FILTERS: GlobalFilters = {
   dateFrom: '',
   dateTo: '',
 };
-
-function toLocalDateStr(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function applySecondaryFilters(
   list: Trade[],
@@ -42,8 +35,6 @@ export function applySecondaryFilters(
     } else if (filters.status !== 'All' && t.status !== filters.status) {
       return false;
     }
-    if (filters.reached3R === 'Yes' && !t.reached3R) return false;
-    if (filters.reached3R === 'No' && t.reached3R) return false;
     if (filters.followedRules === 'Yes' && !t.followedRules) return false;
     if (filters.followedRules === 'No' && t.followedRules) return false;
     if (
@@ -66,21 +57,21 @@ export function applyDatePresetFilter(
 ): Trade[] {
   if (filters.datePreset === 'All') return list;
 
-  const todayStr = toLocalDateStr(now);
+  const todayStr = formatLocalDateKey(now);
 
   let presetStart = '';
   if (filters.datePreset === '7D') {
     const d = new Date(now);
     d.setDate(d.getDate() - 6);
-    presetStart = toLocalDateStr(d);
+    presetStart = formatLocalDateKey(d);
   } else if (filters.datePreset === '30D') {
     const d = new Date(now);
     d.setDate(d.getDate() - 29);
-    presetStart = toLocalDateStr(d);
+    presetStart = formatLocalDateKey(d);
   } else if (filters.datePreset === '90D') {
     const d = new Date(now);
     d.setDate(d.getDate() - 89);
-    presetStart = toLocalDateStr(d);
+    presetStart = formatLocalDateKey(d);
   } else if (filters.datePreset === 'This Month') {
     presetStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
   } else if (filters.datePreset === 'This Year') {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  clearSavedFilterViews,
   deleteFilterView,
   filtersMatchView,
   loadSavedFilterViews,
@@ -56,6 +57,11 @@ describe('savedFilterViews', () => {
 
       views = deleteFilterView(views, views[0].id);
       expect(views).toEqual([]);
+      expect(loadSavedFilterViews()).toEqual([]);
+
+      views = saveFilterView([], 'Temp View', nyFilters);
+      expect(loadSavedFilterViews().length).toBe(1);
+      clearSavedFilterViews();
       expect(loadSavedFilterViews()).toEqual([]);
     });
   });

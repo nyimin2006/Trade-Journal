@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bookmark, Plus, RotateCcw, X } from 'lucide-react';
 import {
   HTF_BIASES,
@@ -41,6 +41,12 @@ export function FilterBar({
   const [namingView, setNamingView] = useState(false);
   const [viewNameDraft, setViewNameDraft] = useState('');
 
+  useEffect(() => {
+    if (open) {
+      setSavedViews(loadSavedFilterViews());
+    }
+  }, [open]);
+
   if (!open) return null;
 
   const invertedCustomDates =
@@ -64,7 +70,6 @@ export function FilterBar({
     filters.setup !== 'All' ||
     filters.grade !== 'All' ||
     filters.status !== 'All' ||
-    filters.reached3R !== 'All' ||
     filters.followedRules !== 'All' ||
     filters.marketCondition !== 'All' ||
     filters.htfBias !== 'All' ||

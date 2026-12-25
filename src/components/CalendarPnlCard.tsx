@@ -23,7 +23,7 @@ import {
   round2,
 } from '../utils/quantMath';
 import { clampText, DB_MAX_NOTE_LEN } from '../lib/dbLimits';
-import { formatWeekOrdinal } from '../utils/formatters';
+import { formatLocalDateKey, formatWeekOrdinal } from '../utils/formatters';
 import {
   exportMonthlyCalendarPng,
   exportWeeklyRecapPng,
@@ -63,10 +63,6 @@ const MOODS: readonly DailyNoteMood[] = [
 function toLocalDateKey(iso: string): string | null {
   const key = extractDateKey(iso);
   return key || null;
-}
-
-function formatCalendarDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function getCurrentYearMonth(): string {
@@ -165,6 +161,7 @@ export function CalendarPnlCard({
   const [exportingPng, setExportingPng] = useState<'month' | 'week' | null>(
     null,
   );
+  const [exportError, setExportError] = useState('');
 
   const selectableAccounts = useMemo(() => {
     const base = [...liveAccountOptions];
@@ -345,7 +342,7 @@ export function CalendarPnlCard({
 
     for (let i = 0; i < startOffset; i += 1) {
       const dObj = new Date(y, mIdx, 1 - startOffset + i);
-      const dateKey = formatCalendarDate(dObj);
+      const dateKey = formatLocalDateKey(dObj);
       gridCells.push({
         dayNum: dObj.getDate(),
         dateKey,
@@ -381,7 +378,7 @@ export function CalendarPnlCard({
     const trailing = (7 - (gridCells.length % 7)) % 7;
     for (let i = 0; i < trailing; i += 1) {
       const dObj = new Date(y, mIdx, daysInMonth + 1 + i);
-      const dateKey = formatCalendarDate(dObj);
+      const dateKey = formatLocalDateKey(dObj);
       gridCells.push({
         dayNum: dObj.getDate(),
         dateKey,
@@ -409,7 +406,7 @@ export function CalendarPnlCard({
         firstWeekSunday.getMonth(),
         firstWeekSunday.getDate() + i,
       );
-      const canonicalSundayKey = formatCalendarDate(sundayDate);
+      const canonicalSundayKey = formatLocalDateKey(sundayDate);
       let wRawR = 0;
       let wCount = 0;
       for (let offset = 0; offset < 7; offset += 1) {
@@ -418,7 +415,7 @@ export function CalendarPnlCard({
           sundayDate.getMonth(),
           sundayDate.getDate() + offset,
         );
-        const rawDay = rawByDate.get(formatCalendarDate(dObj));
+        const rawDay = rawByDate.get(formatLocalDateKey(dObj));
         if (rawDay) {
           wRawR += rawDay.rawR;
           wCount += rawDay.count;
@@ -514,8 +511,9 @@ export function CalendarPnlCard({
             title="Download monthly calendar recap as PNG"
             onClick={async () => {
               setExportingPng('month');
+              setExportError('');
               try {
-                await exportMonthlyCalendarPng({
+                const ok = await exportMonthlyCalendarPng({
                   trades,
                   viewMonth,
                   monthLabel: monthLabel || viewMonth,
@@ -524,6 +522,11 @@ export function CalendarPnlCard({
                   brandName,
                   scopeLabel,
                 });
+                if (!ok) {
+                  setExportError('Could not export PNG in this browser.');
+                }
+              } catch {
+                setExportError('Could not export PNG in this browser.');
               } finally {
                 setExportingPng(null);
               }
@@ -537,6 +540,12 @@ export function CalendarPnlCard({
           </button>
         </div>
       </div>
+
+      {exportError && (
+        <p role="alert" className="mb-3 text-right text-xs text-rose-400">
+          {exportError}
+        </p>
+      )}
 
       {/* Weekday headers + Weekly Column (horizontally scrollable on narrow mobile) */}
       <div className="overflow-x-auto overscroll-x-contain">
@@ -821,8 +830,9 @@ export function CalendarPnlCard({
                   title="Download weekly recap as PNG"
                   onClick={async () => {
                     setExportingPng('week');
+                    setExportError('');
                     try {
-                      await exportWeeklyRecapPng({
+                      const ok = await exportWeeklyRecapPng({
                         trades,
                         weekStartKey: selectedReviewTarget.key.slice(5),
                         weekLabel: selectedReviewTarget.label.replace(
@@ -834,6 +844,11 @@ export function CalendarPnlCard({
                         brandName,
                         scopeLabel,
                       });
+                      if (!ok) {
+                        setExportError('Could not export PNG in this browser.');
+                      }
+                    } catch {
+                      setExportError('Could not export PNG in this browser.');
                     } finally {
                       setExportingPng(null);
                     }

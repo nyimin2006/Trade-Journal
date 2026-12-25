@@ -90,7 +90,10 @@ function getCurrentLocalDateTime(): string {
 function toDateTimeLocalValue(raw?: string): string {
   const trimmed = raw?.trim() ?? '';
   if (!trimmed) return getCurrentLocalDateTime();
-  const dtMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  const hasExplicitTz = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  const dtMatch = !hasExplicitTz
+    ? trimmed.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/)
+    : null;
   if (dtMatch) {
     return `${dtMatch[1]}T${dtMatch[2]}`;
   }

@@ -1,8 +1,12 @@
 import type { SessionType, Trade } from '../types/trade';
-import { computeNonBeWinRate } from './formatters';
+import {
+  computeNonBeWinRate,
+  formatLocalDateKey,
+  formatSignedPct,
+  formatSignedR,
+} from './formatters';
 import {
   extractDateKey,
-  formatFixed,
   normalizeRiskPct,
   round2,
 } from './quantMath';
@@ -25,8 +29,10 @@ export interface RecapCardStats {
 export interface MonthlyCardDayCell {
   dayNum: number;
   dateKey: string;
+  monthShort?: string;
   isOutsideMonth: boolean;
   isWeekend: boolean;
+  rawR: number;
   growthR: number;
   count: number;
 }
@@ -41,6 +47,14 @@ export interface MonthlyCardWeekRow {
 export interface MonthlyCardGrid {
   includeWeekends: boolean;
   weeks: MonthlyCardWeekRow[];
+}
+
+export interface WeeklyCardDayTile {
+  dateKey: string;
+  dayName: string;
+  rawR: number;
+  growthR: number;
+  count: number;
 }
 
 const PALETTE = {
@@ -102,7 +116,8 @@ export function computeRecapCardStats(
 
   const netR = round2(rawNetR);
   const netPct = round2(rawNetR * safeRiskPct);
-  const winRateExclBe = computeNonBeWinRate(tpCount, slCount);
+  const winRateExclBe =
+    tpCount + slCount > 0 ? computeNonBeWinRate(tpCount, slCount) : null;
   const rulesFollowedPct =
     closed.length > 0 ? round2((rulesYes / closed.length) * 100) : null;
 
@@ -148,10 +163,6 @@ export function computeRecapCardStats(
   };
 }
 
-function formatDateKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 export function buildMonthlyCardGrid(
   trades: Trade[],
   viewMonth: string,
@@ -186,14 +197,16 @@ export function buildMonthlyCardGrid(
 
   for (let i = 0; i < startOffset; i += 1) {
     const d = new Date(y, mIdx, 1 - startOffset + i);
-    const dateKey = formatDateKey(d);
+    const dateKey = formatLocalDateKey(d);
     const stat = dayMap.get(dateKey);
     const dow = d.getDay();
     allCells.push({
       dayNum: d.getDate(),
       dateKey,
+      monthShort: d.toLocaleDateString(undefined, { month: 'short' }),
       isOutsideMonth: true,
       isWeekend: dow === 0 || dow === 6,
+      rawR: stat?.rawR ?? 0,
       growthR: stat ? round2(stat.rawR) : 0,
       count: stat?.count ?? 0,
     });
@@ -201,7 +214,7 @@ export function buildMonthlyCardGrid(
 
   for (let day = 1; day <= daysInMonth; day += 1) {
     const d = new Date(y, mIdx, day);
-    const dateKey = formatDateKey(d);
+    const dateKey = formatLocalDateKey(d);
     const stat = dayMap.get(dateKey);
     const dow = d.getDay();
     allCells.push({
@@ -209,6 +222,7 @@ export function buildMonthlyCardGrid(
       dateKey,
       isOutsideMonth: false,
       isWeekend: dow === 0 || dow === 6,
+      rawR: stat?.rawR ?? 0,
       growthR: stat ? round2(stat.rawR) : 0,
       count: stat?.count ?? 0,
     });
@@ -217,14 +231,16 @@ export function buildMonthlyCardGrid(
   const trailing = (7 - (allCells.length % 7)) % 7;
   for (let i = 0; i < trailing; i += 1) {
     const d = new Date(y, mIdx, daysInMonth + 1 + i);
-    const dateKey = formatDateKey(d);
+    const dateKey = formatLocalDateKey(d);
     const stat = dayMap.get(dateKey);
     const dow = d.getDay();
     allCells.push({
       dayNum: d.getDate(),
       dateKey,
+      monthShort: d.toLocaleDateString(undefined, { month: 'short' }),
       isOutsideMonth: true,
       isWeekend: dow === 0 || dow === 6,
+      rawR: stat?.rawR ?? 0,
       growthR: stat ? round2(stat.rawR) : 0,
       count: stat?.count ?? 0,
     });
@@ -235,7 +251,7 @@ export function buildMonthlyCardGrid(
     const slice = allCells.slice(i, i + 7);
     const days = includeWeekends ? slice : slice.slice(1, 6);
     if (!includeWeekends && days.every((c) => c.isOutsideMonth)) continue;
-    const rawR = slice.reduce((acc, c) => acc + c.growthR, 0);
+    const rawR = slice.reduce((acc, c) => acc + c.rawR, 0);
     const count = slice.reduce((acc, c) => acc + c.count, 0);
     weeks.push({
       weekNum: weeks.length + 1,
@@ -246,6 +262,42 @@ export function buildMonthlyCardGrid(
   }
 
   return { includeWeekends, weeks };
+}
+
+export function buildWeeklyCardDays(
+  trades: Trade[],
+  weekStartKey: string,
+): { includeWeekends: boolean; days: WeeklyCardDayTile[] } {
+  const m = weekStartKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const start = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : new Date();
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+  const allDays: WeeklyCardDayTile[] = [];
+
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const dateKey = formatLocalDateKey(d);
+    const dayTrades = trades.filter(
+      (t) =>
+        t.status !== 'Running' && extractDateKey(t.dateTime) === dateKey,
+    );
+    const rawR = dayTrades.reduce((s, t) => s + t.actualGrowthR, 0);
+    allDays.push({
+      dateKey,
+      dayName: dayNames[d.getDay()],
+      rawR,
+      growthR: round2(rawR),
+      count: dayTrades.length,
+    });
+  }
+
+  const includeWeekends = allDays[0].count > 0 || allDays[6].count > 0;
+  return {
+    includeWeekends,
+    days: includeWeekends ? allDays : allDays.slice(1, 6),
+  };
 }
 
 function drawRoundedRect(
@@ -264,16 +316,6 @@ function drawRoundedRect(
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
-}
-
-function formatSignedRValue(r: number): string {
-  const clean = Math.abs(r) < 1e-9 ? 0 : round2(r);
-  return `${clean > 0 ? '+' : ''}${formatFixed(clean)}R`;
-}
-
-function formatSignedPctValue(pct: number): string {
-  const clean = Math.abs(pct) < 1e-9 ? 0 : round2(pct);
-  return `${clean > 0 ? '+' : ''}${formatFixed(clean)}%`;
 }
 
 async function downloadCanvasPng(
@@ -364,8 +406,8 @@ export async function exportMonthlyCalendarPng(opts: {
   const kpis = [
     {
       label: 'NET RETURN',
-      value: formatSignedRValue(stats.netR),
-      sub: formatSignedPctValue(stats.netPct),
+      value: formatSignedR(stats.netR),
+      sub: formatSignedPct(stats.netPct),
       color:
         stats.netR > 0
           ? PALETTE.green
@@ -446,6 +488,10 @@ export async function exportMonthlyCalendarPng(opts: {
       const isNeg = hasTrades && cell.growthR < 0;
       const isBe = hasTrades && cell.growthR === 0;
 
+      ctx.save();
+      if (cell.isOutsideMonth) {
+        ctx.globalAlpha = 0.42;
+      }
       drawRoundedRect(ctx, cx, ry, cellW, cellH, 10);
       ctx.fillStyle = isPos
         ? PALETTE.greenBg
@@ -467,12 +513,17 @@ export async function exportMonthlyCalendarPng(opts: {
 
       ctx.fillStyle = cell.isOutsideMonth ? PALETTE.dim : PALETTE.muted;
       ctx.font = '600 11px Inter, system-ui, sans-serif';
-      ctx.fillText(String(cell.dayNum), cx + 10, ry + 20);
+      const dayLabel = cell.monthShort
+        ? `${cell.monthShort} ${cell.dayNum}`
+        : String(cell.dayNum);
+      ctx.fillText(dayLabel, cx + 10, ry + 20);
 
       if (hasTrades) {
         ctx.fillStyle = PALETTE.dim;
         ctx.font = '500 10px Inter, system-ui, sans-serif';
-        ctx.fillText(`${cell.count}t`, cx + cellW - 26, ry + 20);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${cell.count}t`, cx + cellW - 10, ry + 20);
+        ctx.textAlign = 'left';
 
         ctx.fillStyle = isPos
           ? PALETTE.green
@@ -480,8 +531,9 @@ export async function exportMonthlyCalendarPng(opts: {
             ? PALETTE.red
             : PALETTE.yellow;
         ctx.font = '700 15px Inter, system-ui, sans-serif';
-        ctx.fillText(formatSignedRValue(cell.growthR), cx + 10, ry + cellH - 16);
+        ctx.fillText(formatSignedR(cell.growthR), cx + 10, ry + cellH - 16);
       }
+      ctx.restore();
     });
 
     // Week summary cell
@@ -522,7 +574,7 @@ export async function exportMonthlyCalendarPng(opts: {
             : PALETTE.yellow;
     ctx.font = '700 15px Inter, system-ui, sans-serif';
     ctx.fillText(
-      week.count === 0 ? '0R' : formatSignedRValue(week.growthR),
+      week.count === 0 ? '0R' : formatSignedR(week.growthR),
       wx + 10,
       ry + cellH - 16,
     );
@@ -555,17 +607,8 @@ export async function exportWeeklyRecapPng(opts: {
   if (!setup) return false;
   const { canvas, ctx } = setup;
 
-  const m = opts.weekStartKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const start = m
-    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-    : new Date();
-  const weekDayKeys: string[] = [];
-  for (let i = 0; i < 7; i += 1) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    weekDayKeys.push(formatDateKey(d));
-  }
-  const weekKeySet = new Set(weekDayKeys);
+  const { days } = buildWeeklyCardDays(opts.trades, opts.weekStartKey);
+  const weekKeySet = new Set(days.map((d) => d.dateKey));
 
   const weekTrades = opts.trades.filter(
     (t) =>
@@ -614,11 +657,11 @@ export async function exportWeeklyRecapPng(opts: {
         ? PALETTE.red
         : PALETTE.text;
   ctx.font = '700 38px Inter, system-ui, sans-serif';
-  ctx.fillText(formatSignedRValue(stats.netR), 74, 190);
+  ctx.fillText(formatSignedR(stats.netR), 74, 190);
 
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '600 14px Inter, system-ui, sans-serif';
-  ctx.fillText(formatSignedPctValue(stats.netPct), 74, 214);
+  ctx.fillText(formatSignedPct(stats.netPct), 74, 214);
 
   const chipItems = [
     { label: 'TRADES', value: String(stats.totalTrades) },
@@ -650,24 +693,17 @@ export async function exportWeeklyRecapPng(opts: {
     ctx.fillText(chip.value, cx, 184);
   });
 
-  // Mon - Fri daily tiles (indices 1..5 of weekDayKeys)
-  const monToFri = weekDayKeys.slice(1, 6);
-  const monToFriNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
   const tileY = 264;
   const tileH = 196;
-  const tileGap = 14;
-  const tileW = (width - 104 - tileGap * 4) / 5;
+  const tileGap = days.length === 7 ? 10 : 14;
+  const tileW = (width - 104 - tileGap * (days.length - 1)) / days.length;
 
-  monToFri.forEach((dk, idx) => {
+  days.forEach((day, idx) => {
     const tx = 52 + idx * (tileW + tileGap);
-    const dayTrades = weekTrades.filter(
-      (t) => extractDateKey(t.dateTime) === dk,
-    );
-    const dayR = round2(dayTrades.reduce((s, t) => s + t.actualGrowthR, 0));
-    const hasTrades = dayTrades.length > 0;
-    const isPos = hasTrades && dayR > 0;
-    const isNeg = hasTrades && dayR < 0;
-    const isBe = hasTrades && dayR === 0;
+    const hasTrades = day.count > 0;
+    const isPos = hasTrades && day.growthR > 0;
+    const isNeg = hasTrades && day.growthR < 0;
+    const isBe = hasTrades && day.growthR === 0;
 
     drawRoundedRect(ctx, tx, tileY, tileW, tileH, 14);
     ctx.fillStyle = isPos
@@ -688,8 +724,8 @@ export async function exportWeeklyRecapPng(opts: {
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = '600 13px Inter, system-ui, sans-serif';
-    ctx.fillText(`${monToFriNames[idx]} · ${dk.slice(5)}`, tx + 16, tileY + 30);
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
+    ctx.fillText(`${day.dayName} · ${day.dateKey.slice(5)}`, tx + 12, tileY + 30);
 
     ctx.fillStyle = !hasTrades
       ? PALETTE.dim
@@ -698,10 +734,13 @@ export async function exportWeeklyRecapPng(opts: {
         : isNeg
           ? PALETTE.red
           : PALETTE.yellow;
-    ctx.font = '700 26px Inter, system-ui, sans-serif';
+    ctx.font =
+      days.length === 7
+        ? '700 20px Inter, system-ui, sans-serif'
+        : '700 26px Inter, system-ui, sans-serif';
     ctx.fillText(
-      hasTrades ? formatSignedRValue(dayR) : '—',
-      tx + 16,
+      hasTrades ? formatSignedR(day.growthR) : '—',
+      tx + 12,
       tileY + 108,
     );
 
@@ -709,9 +748,9 @@ export async function exportWeeklyRecapPng(opts: {
     ctx.font = '500 12px Inter, system-ui, sans-serif';
     ctx.fillText(
       hasTrades
-        ? `${dayTrades.length} trade${dayTrades.length === 1 ? '' : 's'}`
+        ? `${day.count} trade${day.count === 1 ? '' : 's'}`
         : 'No trades',
-      tx + 16,
+      tx + 12,
       tileY + tileH - 22,
     );
   });

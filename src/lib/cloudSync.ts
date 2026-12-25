@@ -23,6 +23,7 @@ import {
   uploadDataUrlToR2,
 } from './r2Media';
 import { clearBackupR2Cache } from './backupHydration';
+import { clearSavedFilterViews } from '../utils/savedFilterViews';
 import { isSafeHttpUrl } from '../utils/image';
 import {
   clampText,
@@ -244,6 +245,7 @@ async function clearJournalStoresUnlocked(
 
 function resetLocalWorkspaceSideEffects(): void {
   resetSavedSettings();
+  clearSavedFilterViews();
   clearBackupTimestamps();
   clearR2ReadUrlCache();
   clearBackupR2Cache();

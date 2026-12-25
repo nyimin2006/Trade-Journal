@@ -9,6 +9,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { LeaveBackupModal } from './components/LeaveBackupModal';
 import { buildDailyNoteScopeKey, db, generateUuid } from './db/database';
+import { quickCloseRunningTrade } from './lib/journalMutations';
 import { hasActiveDialog } from './hooks/useDialogFocus';
 import {
   computePreparedAttachmentsForTrade,
@@ -972,7 +973,6 @@ export function App() {
       filters.setup !== 'All',
       filters.grade !== 'All',
       filters.status !== 'All',
-      filters.reached3R !== 'All',
       filters.followedRules !== 'All',
       filters.marketCondition !== 'All',
       filters.htfBias !== 'All',
@@ -991,7 +991,6 @@ export function App() {
     if (filters.setup !== 'All') parts.push(filters.setup);
     if (filters.grade !== 'All') parts.push(`Grade ${filters.grade}`);
     if (filters.status !== 'All') parts.push(filters.status);
-    if (filters.reached3R !== 'All') parts.push(`Partial: ${filters.reached3R}`);
     if (filters.followedRules !== 'All') parts.push(`Rules: ${filters.followedRules}`);
     if (filters.marketCondition !== 'All') parts.push(filters.marketCondition);
     if (filters.htfBias !== 'All') parts.push(`Bias: ${filters.htfBias}`);
@@ -1860,77 +1859,36 @@ export function App() {
       return;
     }
     if (trade.id === undefined || trade.status !== 'Running') return;
-    const tradeId = trade.id;
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
     const triggerR =
       settingsRef.current.partialTriggerR > 0
         ? settingsRef.current.partialTriggerR
         : 3;
 
-    let saved = false;
-    await runWithLocalDbSyncLock(async () => {
-      if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-        return;
-      }
-      const existing = await db.trades.get(tradeId);
-      if (
-        !existing ||
-        existing.deletedAt ||
-        existing.status !== 'Running' ||
-        !(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))
-      ) {
-        return;
-      }
-
-      const outcomeFields =
-        outcome === 'TP Hit'
-          ? {
-              actualGrowthR: Number(triggerR.toFixed(2)),
-              reached3R: true,
-              aimedRR: Number(triggerR.toFixed(2)),
-              closedRR: undefined,
-            }
-          : outcome === 'BE Hit'
-            ? {
-                actualGrowthR: 0,
-                reached3R: false,
-                closedRR: undefined,
-              }
-            : {
-                actualGrowthR: -1,
-                reached3R: false,
-                closedRR: undefined,
-              };
-
-      const updated: Trade = {
-        ...existing,
-        status: outcome,
-        ...outcomeFields,
-        version: (existing.version ?? 0) + 1,
-        updatedAt: nextMonotonicIsoTimestamp(existing.updatedAt),
-        syncStatus: 'pending',
-      };
-      updated.importFingerprint = computeTradeFingerprint(updated);
-
-      await db.transaction('rw', db.trades, async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        await db.trades.put(updated);
-        saved = true;
+    try {
+      const updated = await quickCloseRunningTrade({
+        tradeId: trade.id,
+        outcome,
+        triggerR,
+        startScopeEpoch,
+        expectedUserId: userId,
       });
-    });
-
-    if (!saved || getLocalScopeEpoch() !== startScopeEpoch) return;
-    const label =
-      outcome === 'TP Hit'
-        ? `TP (+${triggerR}R)`
-        : outcome === 'BE Hit'
-          ? 'BE (0R)'
-          : 'SL (-1R)';
-    showToast(`Closed ${trade.pair} as ${label}.`);
-    await onJournalMutated();
+      if (!updated || getLocalScopeEpoch() !== startScopeEpoch) return;
+      const label =
+        outcome === 'TP Hit'
+          ? `TP (+${triggerR}R)`
+          : outcome === 'BE Hit'
+            ? 'BE (0R)'
+            : 'SL (-1R)';
+      showToast(`Closed ${trade.pair} as ${label}.`);
+      await onJournalMutated();
+    } catch (err) {
+      if (getLocalScopeEpoch() === startScopeEpoch) {
+        showToast(
+          err instanceof Error ? err.message : 'Failed to close trade.',
+        );
+      }
+    }
   };
 
   const handleDuplicateTrade = (trade: Trade) => {

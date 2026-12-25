@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
+import { isTopmostDialog } from '../hooks/useDialogFocus';
 import { getMarketSessionSnapshot } from '../utils/marketSessions';
 
 export function SessionClockPill() {
   const [now, setNow] = useState(() => new Date());
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -15,7 +17,9 @@ export function SessionClockPill() {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape' && isTopmostDialog(popoverRef.current)) {
+        setOpen(false);
+      }
     };
     const onPointerDown = (e: MouseEvent) => {
       if (
@@ -74,6 +78,7 @@ export function SessionClockPill() {
 
       {open && (
         <div
+          ref={popoverRef}
           role="dialog"
           aria-label="Market session clocks"
           className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-[#222228] bg-[#101013] p-3 text-xs shadow-2xl"

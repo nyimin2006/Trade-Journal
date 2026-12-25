@@ -84,9 +84,20 @@ describe('marketSessions (NYC-anchored)', () => {
     expect(ldn.session).toBe('London');
     expect(ldn.nycTime).toBe('04:00');
 
-    // 08:30 NYC -> NY
+    // 08:30 NYC -> NY (both Z and explicit +04:00 offset)
     const ny = detectSessionFromLocalDateTime('2026-07-15T12:30:00Z');
     expect(ny.session).toBe('NY');
     expect(ny.nycTime).toBe('08:30');
+
+    const nyOffset = detectSessionFromLocalDateTime('2026-07-15T16:30:00+04:00');
+    expect(nyOffset.session).toBe('NY');
+    expect(nyOffset.nycTime).toBe('08:30');
+
+    // Bare local YYYY-MM-DDTHH:MM matches new Date(2026, 0, 15, 13, 0)
+    const bareLocal = detectSessionFromLocalDateTime('2026-01-15T13:00');
+    const expectedFromLocal = detectSessionFromLocalDateTime(
+      new Date(2026, 0, 15, 13, 0).toISOString(),
+    );
+    expect(bareLocal).toEqual(expectedFromLocal);
   });
 });

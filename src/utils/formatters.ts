@@ -31,6 +31,13 @@ export function computeNonBeWinRate(
     : 0;
 }
 
+export function formatLocalDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function computeBreakevenWinRate(triggerR: number): number {
   const safeR = triggerR > 0 ? triggerR : 3;
   return Number(((1 / (1 + safeR)) * 100).toFixed(1));

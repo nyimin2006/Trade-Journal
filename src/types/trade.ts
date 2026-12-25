@@ -171,7 +171,6 @@ export interface GlobalFilters {
   setup: 'All' | SetupType;
   grade: 'All' | TradeGrade;
   status: 'All' | TradeStatus | '3R + Trailing SL';
-  reached3R: YesNoFilter;
   followedRules: YesNoFilter;
   marketCondition: 'All' | MarketCondition;
   htfBias: 'All' | HtfBias;
