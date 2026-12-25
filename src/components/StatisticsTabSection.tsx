@@ -139,7 +139,8 @@ export function StatisticsTabSection({
               {quant.tStat !== null ? `t = ${quant.tStat.toFixed(2)}` : '-'}
             </span>
             <span
-              className={`text-xs font-semibold ${
+              title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+              className={`cursor-help text-xs font-semibold underline decoration-dotted underline-offset-2 ${
                 isSignificant ? 'text-emerald-400' : 'text-amber-300'
               }`}
             >
@@ -148,7 +149,9 @@ export function StatisticsTabSection({
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             df = {df} ·{' '}
-            {isSignificant ? 'Significant (p < 0.05)' : 'Needs p < 0.05'}
+            {isSignificant
+              ? 'p < 0.05: unlikely luck (real edge)'
+              : 'p = chance of luck (aim < 0.05)'}
           </p>
         </div>
 

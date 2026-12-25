@@ -180,12 +180,18 @@ export function QuantEdgeOverview({
             >
               {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
             </span>
-            <span className="ml-auto text-xs font-semibold text-cyan-300">
+            <span
+              title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+              className="ml-auto cursor-help text-xs font-semibold text-cyan-300 underline decoration-cyan-400/40 decoration-dotted underline-offset-2"
+            >
               {quant.pValue !== null ? `p = ${quant.pValue.toFixed(3)}` : '-'}
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
             {edgeStatusLabel} · {quant.sqnLabel} · SQN/t aim &gt; 0.25
+          </p>
+          <p className="mt-0.5 text-[10px] text-slate-500">
+            p = chance results are luck (aim &lt; 0.05)
           </p>
         </div>
       </div>

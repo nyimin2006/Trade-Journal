@@ -1,5 +1,6 @@
 import { Suspense, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
   CalendarDays,
   Plus,
@@ -246,8 +247,8 @@ export function DashboardTab({
         </div>
       ) : (
         <>
-      {/* Row 1: 7-Card LuxAlgo KPI Strip */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      {/* Row 1: 8-Card KPI Strip */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
         {/* 1. Net Return (R) */}
         <div className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
@@ -419,6 +420,43 @@ export function DashboardTab({
                 {formatFixed(quant.avgLossR)}R avg
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* 8. Sharpe Ratio */}
+        <div
+          title="Per-Trade Sharpe of R (Expectancy ÷ StdDev, same as SQN-per-Trade; aim > 0.25)"
+          className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <span>Sharpe Ratio</span>
+            <Activity className="h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${
+              quant.sharpeRatio === null
+                ? 'text-white'
+                : quant.sharpeRatio > 0.25
+                  ? 'text-[#0ca30c]'
+                  : quant.sharpeRatio > 0
+                    ? 'text-amber-300'
+                    : quant.sharpeRatio < 0
+                      ? 'text-[#d03b3b]'
+                      : 'text-white'
+            }`}
+          >
+            {quant.sharpeRatio !== null ? formatFixed(quant.sharpeRatio) : '-'}
+          </div>
+          <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>SD {quant.stdDevR.toFixed(2)}R</span>
+            <span>
+              Sortino{' '}
+              {quant.sortinoRatio === null
+                ? '-'
+                : quant.sortinoRatio === Infinity
+                  ? '∞'
+                  : formatFixed(quant.sortinoRatio)}
+            </span>
           </div>
         </div>
       </div>
