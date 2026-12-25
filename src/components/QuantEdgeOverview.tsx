@@ -17,6 +17,7 @@ import {
   Gauge,
   Percent,
   ShieldCheck,
+  Sigma,
   Target,
   TrendingUp,
 } from 'lucide-react';
@@ -74,33 +75,43 @@ export function QuantEdgeOverview({
         </div>
       )}
 
-      {/* Clean 4-Card Core KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Clean 8-Card Core KPI Strip (2 balanced rows of 4) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>Expectancy &amp; Payoff</span>
+            <span>Expectancy</span>
             <Award className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
-            <span
-              className={`text-xl font-bold ${
-                quant.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
-              {quant.meanR > 0 ? '+' : ''}
-              {quant.meanR.toFixed(2)}R
-            </span>
-            <span className="text-xs text-slate-400">
-              {quant.payoffRatio === null
-                ? '-'
-                : quant.payoffRatio === Infinity
-                  ? '∞ : 1'
-                  : `${quant.payoffRatio.toFixed(2)} : 1 payoff`}
-            </span>
+          <div
+            className={`tabular-nums mt-1.5 text-xl font-bold ${
+              quant.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            }`}
+          >
+            {quant.meanR > 0 ? '+' : ''}
+            {quant.meanR.toFixed(2)}R
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             W {quant.fullWinRate.toFixed(1)}% · L {quant.lossRate.toFixed(1)}% ·
             BE {quant.beRate.toFixed(1)}%
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Payoff Ratio</span>
+            <Target className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+          </div>
+          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+            {quant.payoffRatio === null
+              ? '-'
+              : quant.payoffRatio === Infinity
+                ? '∞ : 1'
+                : `${quant.payoffRatio.toFixed(2)} : 1`}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            Avg Win +{formatFixed(quant.avgWinR)}R · Avg Loss{' '}
+            {quant.avgLossR > 0 ? '-' : ''}
+            {formatFixed(quant.avgLossR)}R
           </p>
         </div>
 
@@ -156,8 +167,7 @@ export function QuantEdgeOverview({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>
-              SQN (Last {quant.closedCount > 0 ? quant.sqnSampleSize : 100}t)
-              &amp; SQN/t
+              Rolling {quant.closedCount > 0 ? quant.sqnSampleSize : 100}-Trade SQN
             </span>
             <ShieldCheck className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
@@ -165,30 +175,72 @@ export function QuantEdgeOverview({
             <span className="text-xl font-bold text-white">
               {quant.sqn !== null ? quant.sqn.toFixed(2) : '-'}
             </span>
-            <span className="text-sm text-slate-500">/</span>
-            <span
-              title="SQN-per-Trade (Expectancy / StdDev, Sharpe of R) — aim for > 0.25"
-              className={`text-base font-bold ${
-                quant.sqnPerTrade === null
-                  ? 'text-slate-400'
-                  : quant.sqnPerTrade > 0.25
-                    ? 'text-emerald-400'
-                    : quant.sqnPerTrade > 0
-                      ? 'text-amber-300'
-                      : 'text-rose-400'
-              }`}
-            >
-              {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
-            </span>
-            <span
-              title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
-              className="ml-auto cursor-help text-xs font-semibold text-cyan-300 underline decoration-cyan-400/40 decoration-dotted underline-offset-2"
-            >
-              {quant.pValue !== null ? `p = ${quant.pValue.toFixed(3)}` : '-'}
+            <span className="rounded bg-[#18181b] px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+              {quant.sqnLabel}
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            {edgeStatusLabel} · {quant.sqnLabel} · SQN/t aim &gt; 0.25
+            &radic;N &times; (Expectancy / StdDev) over latest 100t
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>SQN-per-Trade (Sharpe R)</span>
+            <TrendingUp className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          </div>
+          <div
+            title="SQN-per-Trade (Expectancy / StdDev, Sharpe of R) — aim for > 0.25"
+            className={`tabular-nums mt-1.5 text-xl font-bold ${
+              quant.sqnPerTrade === null
+                ? 'text-slate-400'
+                : quant.sqnPerTrade > 0.25
+                  ? 'text-emerald-400'
+                  : quant.sqnPerTrade > 0
+                    ? 'text-amber-300'
+                    : 'text-rose-400'
+            }`}
+          >
+            {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            Expectancy / StdDev (SD {quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Sortino Ratio</span>
+            <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+          </div>
+          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+            {formatRatio(quant.sortinoRatio)}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            Downside Dev {quant.downsideDevR.toFixed(2)}R (MAR = 0)
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Edge Proof (p-value)</span>
+            <Sigma className="h-4 w-4 text-sky-400" aria-hidden="true" />
+          </div>
+          <div
+            title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+            className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${
+              quant.pValue === null
+                ? 'text-slate-400'
+                : isStatisticallySignificant
+                  ? 'text-emerald-400'
+                  : 'text-amber-300'
+            }`}
+          >
+            {quant.pValue !== null ? `p = ${quant.pValue.toFixed(3)}` : '-'}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            {edgeStatusLabel} · t ={' '}
+            {quant.tStat !== null ? quant.tStat.toFixed(2) : '-'}
           </p>
           <p className="mt-0.5 text-[10px] text-slate-500">
             p = chance results are luck (aim &lt; 0.05)
@@ -199,68 +251,73 @@ export function QuantEdgeOverview({
       {/* Collapsible Advanced Quant Metrics */}
       <details className="group rounded-xl border border-[#222228] bg-[#101013]">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-semibold text-slate-300 transition hover:text-white">
-          <span>Advanced Quant Metrics (Sharpe, VaR, Kelly, Skew, Ulcer)</span>
+          <span>Advanced Quant Metrics (VaR, CVaR, Kelly, Median, Skew, Ulcer, Streaks)</span>
           <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
         </summary>
-        <div className="grid grid-cols-1 gap-4 border-t border-[#222228] p-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 border-t border-[#222228] p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-              <span>SQN/Trade (Sharpe R) / Sortino</span>
-              <TrendingUp className="h-3.5 w-3.5 text-cyan-400" />
-            </div>
-            <div className="tabular-nums mt-1 text-base font-bold text-white">
-              {formatRatio(quant.sharpeRatio)} / {formatRatio(quant.sortinoRatio)}
-            </div>
-            <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
-              SD {quant.stdDevR.toFixed(2)}R · Downside{' '}
-              {quant.downsideDevR.toFixed(2)}R
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-              <span>VaR / CVaR (95%)</span>
+              <span>VaR (95%)</span>
               <Gauge className="h-3.5 w-3.5 text-sky-400" />
             </div>
             <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
-              {quant.var95R !== null ? `${quant.var95R.toFixed(2)}R` : '-'} /{' '}
-              {quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : '-'}
+              {quant.var95R !== null ? `${quant.var95R.toFixed(2)}R` : '-'}
             </div>
             <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
-              5th %ile tail vs tail avg (N={quant.closedCount})
+              5th percentile trade return (N={quant.closedCount})
             </p>
           </div>
 
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-              <span>Kelly / Half-Kelly %</span>
+              <span>CVaR (95%)</span>
+              <Gauge className="h-3.5 w-3.5 text-rose-400" />
+            </div>
+            <div className="tabular-nums mt-1 text-base font-bold text-rose-300">
+              {quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : '-'}
+            </div>
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              Expected shortfall (avg of worst 5%)
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+              <span>Full Kelly %</span>
               <Activity className="h-3.5 w-3.5 text-cyan-400" />
             </div>
             <div className="tabular-nums mt-1 text-base font-bold text-white">
-              {quant.kellyPct !== null ? `${quant.kellyPct.toFixed(1)}%` : '-'} /{' '}
-              <span className="text-cyan-300">
-                {quant.halfKellyPct !== null
-                  ? `${quant.halfKellyPct.toFixed(1)}%`
-                  : '-'}
-              </span>
+              {quant.kellyPct !== null ? `${quant.kellyPct.toFixed(1)}%` : '-'}
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
-              Pros typically risk 0.5% to 2%
+              Theoretical max growth ceiling (1R)
             </p>
           </div>
 
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-              <span>Median &amp; Skew</span>
+              <span>Half-Kelly %</span>
+              <Activity className="h-3.5 w-3.5 text-emerald-400" />
+            </div>
+            <div className="tabular-nums mt-1 text-base font-bold text-cyan-300">
+              {quant.halfKellyPct !== null
+                ? `${quant.halfKellyPct.toFixed(1)}%`
+                : '-'}
+            </div>
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              Conservative cap (pros risk 0.5%–2%)
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+              <span>Median Trade</span>
               <BarChart3 className="h-3.5 w-3.5 text-cyan-400" />
             </div>
             <div className="tabular-nums mt-1 text-base font-bold text-white">
               {quant.medianR !== null
                 ? `${quant.medianR >= 0 ? '+' : ''}${quant.medianR.toFixed(2)}R`
-                : '-'}{' '}
-              <span className="text-xs font-normal text-slate-400">
-                ({quant.skewness !== null ? quant.skewness.toFixed(2) : '-'})
-              </span>
+                : '-'}
             </div>
             <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
               Best{' '}
@@ -276,17 +333,40 @@ export function QuantEdgeOverview({
 
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-              <span>Ulcer &amp; 5-Loss Odds</span>
+              <span>Return Skewness</span>
+              <BarChart3 className="h-3.5 w-3.5 text-sky-400" />
+            </div>
+            <div className="tabular-nums mt-1 text-base font-bold text-white">
+              {quant.skewness !== null ? quant.skewness.toFixed(2) : '-'}
+            </div>
+            <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
+              Kurtosis {quant.kurtosis !== null ? quant.kurtosis.toFixed(2) : '-'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+              <span>Ulcer Index</span>
               <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
             </div>
             <div className="tabular-nums mt-1 text-base font-bold text-white">
-              {quant.ulcerIndexR.toFixed(2)}R /{' '}
-              <span className="text-amber-300">
-                {quant.fiveLossStreakProb50.toFixed(1)}%
-              </span>
+              {quant.ulcerIndexR.toFixed(2)}R
             </div>
             <p className="mt-0.5 text-[10px] text-slate-400">
-              Avg DD stress &amp; 5-loss odds (50t)
+              Average drawdown stress (RMS)
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+              <span>5-Loss Streak Odds</span>
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+            </div>
+            <div className="tabular-nums mt-1 text-base font-bold text-amber-300">
+              {quant.fiveLossStreakProb50.toFixed(1)}%
+            </div>
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              Chance of 5 losses in a row (next 50t)
             </p>
           </div>
         </div>

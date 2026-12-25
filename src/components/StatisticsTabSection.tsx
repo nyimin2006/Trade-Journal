@@ -91,8 +91,8 @@ export function StatisticsTabSection({
 
   return (
     <div className="space-y-5">
-      {/* Row 1: 4-Card Statistical Edge Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Row 1: 6-Card Statistical Edge Strip (2 balanced rows of 3) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>
@@ -125,30 +125,54 @@ export function StatisticsTabSection({
             <span className="text-xs text-slate-400">{sqnPerTradeStatus}</span>
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
-            Expectancy / StdDev · Sortino {formatRatio(quant.sortinoRatio)}
+            Expectancy / StdDev (SD {quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
           </p>
         </div>
 
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>Hypothesis Test (Student-t)</span>
-            <Sigma className="h-4 w-4 text-sky-400" aria-hidden="true" />
+            <span>Sortino Ratio</span>
+            <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
-          <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white">
-              {quant.tStat !== null ? `t = ${quant.tStat.toFixed(2)}` : '-'}
-            </span>
-            <span
-              title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
-              className={`cursor-help text-xs font-semibold underline decoration-dotted underline-offset-2 ${
-                isSignificant ? 'text-emerald-400' : 'text-amber-300'
-              }`}
-            >
-              {quant.pValue !== null ? `p = ${quant.pValue.toFixed(4)}` : '-'}
-            </span>
+          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+            {formatRatio(quant.sortinoRatio)}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
-            df = {df} ·{' '}
+            Downside Dev {quant.downsideDevR.toFixed(2)}R (MAR = 0)
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Student-t Statistic</span>
+            <Sigma className="h-4 w-4 text-sky-400" aria-hidden="true" />
+          </div>
+          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+            {quant.tStat !== null ? `t = ${quant.tStat.toFixed(2)}` : '-'}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            df = {df} · Expectancy &divide; Standard Error
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>p-Value (Edge Proof)</span>
+            <Sigma className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          </div>
+          <div
+            title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+            className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${
+              quant.pValue === null
+                ? 'text-slate-400'
+                : isSignificant
+                  ? 'text-emerald-400'
+                  : 'text-amber-300'
+            }`}
+          >
+            {quant.pValue !== null ? `p = ${quant.pValue.toFixed(4)}` : '-'}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             {isSignificant
               ? 'p < 0.05: unlikely luck (real edge)'
               : 'p = chance of luck (aim < 0.05)'}
