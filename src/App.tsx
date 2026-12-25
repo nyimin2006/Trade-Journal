@@ -9,7 +9,15 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { LeaveBackupModal } from './components/LeaveBackupModal';
 import { buildDailyNoteScopeKey, db, generateUuid } from './db/database';
-import { quickCloseRunningTrade } from './lib/journalMutations';
+import {
+  bulkAddTagToTrades,
+  createTradingAccount,
+  deleteScopedDailyNote,
+  quickCloseRunningTrade,
+  saveScopedDailyNote,
+  toggleArchiveTradingAccount,
+  updateTradingAccount,
+} from './lib/journalMutations';
 import { hasActiveDialog } from './hooks/useDialogFocus';
 import {
   computePreparedAttachmentsForTrade,
@@ -18,15 +26,6 @@ import {
   isLocalDbUserScopeMatching,
   runWithLocalDbSyncLock,
 } from './lib/cloudSync';
-import {
-  clampText,
-  DB_MAX_ACCOUNT_DESC_LEN,
-  DB_MAX_ACCOUNT_NAME_LEN,
-  DB_MAX_DATE_KEY_LEN,
-  DB_MAX_NOTE_LEN,
-  DB_MAX_TAG_LEN,
-  DB_MAX_TAGS_COUNT,
-} from './lib/dbLimits';
 import { hydrateTradesForBackup } from './lib/backupHydration';
 import { resolveAttachmentSource } from './lib/r2Media';
 import {
@@ -1337,37 +1336,20 @@ export function App() {
       throw new Error('Verifying account workspace...');
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
-    const nowIso = new Date().toISOString();
-    const cleanName = clampText(name.trim() || 'Live Account', DB_MAX_ACCOUNT_NAME_LEN);
-    const cleanDesc = clampText(description.trim(), DB_MAX_ACCOUNT_DESC_LEN);
-    let accId = '';
-    await runWithLocalDbSyncLock(async () => {
-      await db.transaction('rw', db.accounts, db.appMeta, async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        const acc: TradingAccount = {
-          id: generateUuid(),
-          name: cleanName,
-          description: cleanDesc,
-          isArchived: false,
-          archivedAt: null,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-          deletedAt: null,
-          syncStatus: 'pending',
-        };
-        pendingAccountIdRef.current = acc.id;
-        await db.accounts.put(acc);
-        accId = acc.id;
-      });
+    const created = await createTradingAccount({
+      name,
+      description,
+      startScopeEpoch,
+      expectedUserId: userId,
+      onBeforePut: (accountId) => {
+        pendingAccountIdRef.current = accountId;
+      },
     });
-    if (!accId || getLocalScopeEpoch() !== startScopeEpoch) return '';
+    if (!created || getLocalScopeEpoch() !== startScopeEpoch) return '';
     await onJournalMutated();
     if (getLocalScopeEpoch() !== startScopeEpoch) return '';
-    showToast(`Created live account "${cleanName}".`);
-    return accId;
+    showToast(`Created live account "${created.name}".`);
+    return created.id;
   };
 
   const handleUpdateAccount = async (
@@ -1378,32 +1360,12 @@ export function App() {
       throw new Error('Verifying account workspace...');
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
-    let updatedName = '';
-    await runWithLocalDbSyncLock(async () => {
-      await db.transaction('rw', db.accounts, db.appMeta, async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        const existing = await db.accounts.get(id);
-        if (!existing) return;
-        const cleanName = clampText(
-          updates.name.trim() || existing.name,
-          DB_MAX_ACCOUNT_NAME_LEN,
-        );
-        const cleanDesc = clampText(
-          updates.description.trim(),
-          DB_MAX_ACCOUNT_DESC_LEN,
-        );
-        await db.accounts.put({
-          ...existing,
-          name: cleanName,
-          description: cleanDesc,
-          updatedAt: nextMonotonicIsoTimestamp(existing.updatedAt),
-          syncStatus: 'pending',
-        });
-        updatedName = cleanName;
-      });
+    const updatedName = await updateTradingAccount({
+      id,
+      name: updates.name,
+      description: updates.description,
+      startScopeEpoch,
+      expectedUserId: userId,
     });
     if (!updatedName || getLocalScopeEpoch() !== startScopeEpoch) return;
     await onJournalMutated();
@@ -1416,44 +1378,16 @@ export function App() {
       throw new Error('Verifying account workspace...');
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
-    let toggledName = '';
-    let nextActiveSelection: { nextActive: string | null; nowIso: string } | null =
-      null;
-    await runWithLocalDbSyncLock(async () => {
-      await db.transaction('rw', db.accounts, db.appMeta, async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        const existing = await db.accounts.get(id);
-        if (!existing) return;
-        const nowIso = nextMonotonicIsoTimestamp(
-          existing.updatedAt,
-          settingsRef.current.updatedAt,
-        );
-        await db.accounts.put({
-          ...existing,
-          isArchived: archive,
-          archivedAt: archive ? nowIso : null,
-          updatedAt: nowIso,
-          syncStatus: 'pending',
-        });
-        toggledName = existing.name;
-        if (archive && settingsRef.current.activeAccountId === id) {
-          const freshAccs = await db.accounts.toArray();
-          const nextActive =
-            freshAccs.find((a) => !a.deletedAt && a.id !== id && !a.isArchived)
-              ?.id ?? null;
-          nextActiveSelection = { nextActive, nowIso };
-        }
-      });
+    const result = await toggleArchiveTradingAccount({
+      id,
+      archive,
+      getActiveSettings: () => settingsRef.current,
+      startScopeEpoch,
+      expectedUserId: userId,
     });
-    if (!toggledName || getLocalScopeEpoch() !== startScopeEpoch) return;
-    if (nextActiveSelection) {
-      const sel = nextActiveSelection as {
-        nextActive: string | null;
-        nowIso: string;
-      };
+    if (!result || getLocalScopeEpoch() !== startScopeEpoch) return;
+    if (result.nextActiveSelection) {
+      const sel = result.nextActiveSelection;
       const next: UserSettings = {
         ...settingsRef.current,
         activeAccountId: sel.nextActive,
@@ -1467,8 +1401,8 @@ export function App() {
     if (getLocalScopeEpoch() !== startScopeEpoch) return;
     showToast(
       archive
-        ? `Archived account "${toggledName}".`
-        : `Restored account "${toggledName}".`,
+        ? `Archived account "${result.name}".`
+        : `Restored account "${result.name}".`,
     );
   };
 
@@ -2311,40 +2245,18 @@ export function App() {
       return false;
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
-    const clean = clampText(tag.trim(), DB_MAX_TAG_LEN);
-    if (!clean) return false;
-    let taggedInScope = false;
     try {
-      await runWithLocalDbSyncLock(async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-          return;
-        }
-        await db.transaction('rw', db.trades, db.appMeta, async () => {
-          if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-            return;
-          }
-          taggedInScope = true;
-          for (const id of ids) {
-            const existing = await db.trades.get(id);
-            if (!existing) continue;
-            const nextTags = Array.from(
-              new Set([...(existing.tags ?? []), clean]),
-            ).slice(0, DB_MAX_TAGS_COUNT);
-            await db.trades.update(id, {
-              tags: nextTags,
-              updatedAt: nextMonotonicIsoTimestamp(existing.updatedAt),
-              version: (existing.version ?? 1) + 1,
-              syncStatus: 'pending',
-            });
-          }
-        });
+      const result = await bulkAddTagToTrades({
+        ids,
+        tag,
+        startScopeEpoch,
+        expectedUserId: userId,
       });
-      if (!taggedInScope || getLocalScopeEpoch() !== startScopeEpoch) return false;
+      if (!result || getLocalScopeEpoch() !== startScopeEpoch) return false;
       await onJournalMutated();
       if (getLocalScopeEpoch() !== startScopeEpoch) return false;
       showToast(
-        `Tagged ${ids.length} trade${ids.length === 1 ? '' : 's'} with "${clean}".`,
+        `Tagged ${ids.length} trade${ids.length === 1 ? '' : 's'} with "${result.cleanTag}".`,
       );
       return true;
     } catch (err) {
@@ -2363,7 +2275,6 @@ export function App() {
       return false;
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
     const curSettings = settingsRef.current;
     let noteMode: OperatingMode;
     let noteAccountId: string | null = null;
@@ -2388,33 +2299,12 @@ export function App() {
       noteAccountId = null;
     }
     try {
-      const cleanDate = clampText(note.date.trim(), DB_MAX_DATE_KEY_LEN);
-      const cleanNote = clampText(note.note, DB_MAX_NOTE_LEN);
-      const scopeKey = buildDailyNoteScopeKey(noteMode, noteAccountId, cleanDate);
-      let wrote = false;
-      await runWithLocalDbSyncLock(async () => {
-        await db.transaction('rw', db.scopedDailyNotes, db.appMeta, async () => {
-          if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-            return;
-          }
-          const existing = await db.scopedDailyNotes.get(scopeKey);
-          await db.scopedDailyNotes.put({
-            ...note,
-            date: cleanDate,
-            note: cleanNote,
-            key: scopeKey,
-            uuid: existing?.uuid ?? generateUuid(),
-            mode: noteMode,
-            accountId: noteAccountId,
-            updatedAt: nextMonotonicIsoTimestamp(
-              existing?.updatedAt,
-              note.updatedAt,
-            ),
-            deletedAt: null,
-            syncStatus: 'pending',
-          });
-          wrote = true;
-        });
+      const wrote = await saveScopedDailyNote({
+        note,
+        noteMode,
+        noteAccountId,
+        startScopeEpoch,
+        expectedUserId: userId,
       });
       if (!wrote || getLocalScopeEpoch() !== startScopeEpoch) return false;
       await onJournalMutated();
@@ -2440,7 +2330,6 @@ export function App() {
       return false;
     }
     const startScopeEpoch = getLocalScopeEpoch();
-    const startExpectedUserId = userId;
     const curSettings = settingsRef.current;
     let noteMode: OperatingMode;
     let noteAccountId: string | null = null;
@@ -2462,29 +2351,12 @@ export function App() {
       noteAccountId = null;
     }
     try {
-      const scopeKey = buildDailyNoteScopeKey(noteMode, noteAccountId, date);
-      let deleted = false;
-      await runWithLocalDbSyncLock(async () => {
-        await db.transaction('rw', db.scopedDailyNotes, db.appMeta, async () => {
-          if (!(await isMutationScopeActive(startScopeEpoch, startExpectedUserId))) {
-            return;
-          }
-          const existing = await db.scopedDailyNotes.get(scopeKey);
-          if (!existing) return;
-          if (existing.uuid) {
-            const delStamp = nextMonotonicIsoTimestamp(existing.updatedAt);
-            await db.scopedDailyNotes.put({
-              ...existing,
-              key: scopeKey,
-              deletedAt: delStamp,
-              updatedAt: delStamp,
-              syncStatus: 'pending',
-            });
-          } else {
-            await db.scopedDailyNotes.delete(scopeKey);
-          }
-          deleted = true;
-        });
+      const deleted = await deleteScopedDailyNote({
+        date,
+        noteMode,
+        noteAccountId,
+        startScopeEpoch,
+        expectedUserId: userId,
       });
       if (!deleted || getLocalScopeEpoch() !== startScopeEpoch) return false;
       await onJournalMutated();
