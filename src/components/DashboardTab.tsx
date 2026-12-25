@@ -499,7 +499,7 @@ export function DashboardTab({
           className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
         >
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            <span>Sharpe Ratio</span>
+            <span>Annual Sharpe</span>
             <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
@@ -520,7 +520,7 @@ export function DashboardTab({
             {quant.sharpeRatio !== null ? formatFixed(quant.sharpeRatio) : '-'}
           </div>
           <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>Rf {quant.riskFreeRatePct}%</span>
+            <span>Fed Funds {quant.riskFreeRatePct.toFixed(2)}%</span>
             <span>
               {quant.annualizedStdDevPct !== null
                 ? `SD ${quant.annualizedStdDevPct.toFixed(1)}%`

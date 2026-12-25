@@ -82,7 +82,7 @@ export function StatisticsTabSection({
     quant.closedCount === 0
       ? ['Close at least 1 trade to populate statistical distributions and tests.']
       : [
-          `Rolling ${quant.sqnSampleSize}-trade SQN is ${quant.sqn !== null ? quant.sqn.toFixed(2) : '-'} (${quant.sqnLabel}); SQN-per-Trade is ${quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'} (aim > 0.25); annualized Sharpe (Rf ${quant.riskFreeRatePct}%) is ${formatRatio(quant.sharpeRatio)}.`,
+          `Rolling ${quant.sqnSampleSize}-trade SQN is ${quant.sqn !== null ? quant.sqn.toFixed(2) : '-'} (${quant.sqnLabel}); SQN-per-Trade is ${quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'} (aim > 0.25); Annual Sharpe (Fed Funds ${quant.riskFreeRatePct.toFixed(2)}%) is ${formatRatio(quant.sharpeRatio)}.`,
           quant.pValue !== null
             ? `Student-t test (t = ${quant.tStat?.toFixed(2) ?? '-'}, df = ${df}) gives p = ${quant.pValue.toFixed(4)} — ${isSignificant ? 'statistically significant edge (p < 0.05).' : 'not yet below p < 0.05.'}`
             : 'Log at least 2 closed trades with non-zero variance for Student-t hypothesis testing.',
@@ -131,7 +131,7 @@ export function StatisticsTabSection({
 
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>Sharpe Ratio</span>
+            <span>Annual Sharpe</span>
             <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
           <div
@@ -151,9 +151,10 @@ export function StatisticsTabSection({
             {formatRatio(quant.sharpeRatio)}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            Fed Funds {quant.riskFreeRatePct.toFixed(2)}% ·{' '}
             {quant.annualizedStdDevPct !== null
-              ? `(Ret − ${quant.riskFreeRatePct}% Rf) ÷ ${quant.annualizedStdDevPct.toFixed(1)}% SD`
-              : `Need 2+ trading days (Rf ${quant.riskFreeRatePct}%)`}
+              ? `SD ${quant.annualizedStdDevPct.toFixed(1)}%`
+              : 'Need 2+ trading days'}
           </p>
         </div>
 
@@ -574,7 +575,7 @@ export function StatisticsTabSection({
                 quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-',
               ],
               [
-                `Sharpe Ratio (Rf ${quant.riskFreeRatePct}%)`,
+                `Annual Sharpe (Fed Funds ${quant.riskFreeRatePct.toFixed(2)}%)`,
                 formatRatio(quant.sharpeRatio),
               ],
               [

@@ -210,7 +210,7 @@ export function QuantEdgeOverview({
 
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>Sharpe Ratio</span>
+            <span>Annual Sharpe</span>
             <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
           <div
@@ -230,9 +230,10 @@ export function QuantEdgeOverview({
             {formatRatio(quant.sharpeRatio)}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            Fed Funds {quant.riskFreeRatePct.toFixed(2)}% ·{' '}
             {quant.annualizedStdDevPct !== null
-              ? `(Ret − ${quant.riskFreeRatePct}% Rf) ÷ ${quant.annualizedStdDevPct.toFixed(1)}% SD`
-              : `Need 2+ active trading days (Rf ${quant.riskFreeRatePct}%)`}
+              ? `SD ${quant.annualizedStdDevPct.toFixed(1)}%`
+              : 'Need 2+ active days'}
           </p>
         </div>
 

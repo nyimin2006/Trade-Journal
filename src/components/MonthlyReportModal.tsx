@@ -475,8 +475,8 @@ export function MonthlyReportModal({
                 {activePeriodLabel}
               </h1>
               <p className="mt-1 text-xs text-slate-400">
-                Scope: {scopeLabel} · Edge Score: {report.edgeScore} · Sharpe (Rf{' '}
-                {report.riskFreeRatePct}%): {report.sharpe} · SQN/t:{' '}
+                Scope: {scopeLabel} · Edge Score: {report.edgeScore} · Annual Sharpe (Fed Funds{' '}
+                {report.riskFreeRatePct.toFixed(2)}%): {report.sharpe} · SQN/t:{' '}
                 {report.sqnPerTrade} · Sortino: {report.sortino}
               </p>
               {activeFilterSummary && (
