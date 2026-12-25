@@ -49,8 +49,9 @@ describe('kpiColors 3-tier classification', () => {
     expect(winExclBeTier(20, 25)).toBe('bad');
 
     expect(drawdownRTier(0, 0)).toBe('none');
-    expect(drawdownRTier(-2, 10)).toBe('good');
-    expect(drawdownRTier(-5, 10)).toBe('average');
+    expect(drawdownRTier(0, 10)).toBe('bad');
+    expect(drawdownRTier(-2, 10)).toBe('bad');
+    expect(drawdownRTier(-5, 10)).toBe('bad');
     expect(drawdownRTier(-9, 10)).toBe('bad');
 
     expect(pValueTier(null, 1)).toBe('none');

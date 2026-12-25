@@ -61,8 +61,6 @@ export function winExclBeTier(
 
 export function drawdownRTier(ddR: number, closedCount: number): KpiTier {
   if (closedCount <= 0 || !Number.isFinite(ddR)) return 'none';
-  if (ddR >= -3) return 'good';
-  if (ddR >= -7) return 'average';
   return 'bad';
 }
 
