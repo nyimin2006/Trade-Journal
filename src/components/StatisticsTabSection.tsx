@@ -179,7 +179,7 @@ export function StatisticsTabSection({
               </h3>
               <p className="text-[11px] text-slate-400">
                 {sqnChartMetric === 'sqn'
-                  ? 'Tracks regime stability (1.6 = average, 3.0 = excellent)'
+                  ? 'Tracks regime stability (1.6 = tradeable, 3.0 = excellent)'
                   : 'Pure return-to-volatility efficiency (aim > 0.25)'}
               </p>
             </div>

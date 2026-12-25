@@ -940,12 +940,12 @@ export function runMonteCarloSimulation(
 
     for (let step = 1; step <= horizon; step += 1) {
       const pick = returnsR[Math.floor(rng() * returnsR.length)];
+      cumR += pick;
+      if (cumR > peakR) peakR = cumR;
+      const ddR = peakR - cumR;
+      if (ddR > worstDdR) worstDdR = ddR;
 
       if (mode === 'fixed') {
-        cumR += pick;
-        if (cumR > peakR) peakR = cumR;
-        const ddR = peakR - cumR;
-        if (ddR > worstDdR) worstDdR = ddR;
         const ddPct = ddR * safeRiskPct;
         if (ddPct > worstDdPct) worstDdPct = ddPct;
         stepValues[step].push(cumR);
@@ -954,7 +954,6 @@ export function runMonteCarloSimulation(
         if (eq > peakEq) peakEq = eq;
         const ddPct = peakEq > EPS ? ((peakEq - eq) / peakEq) * 100 : 100;
         if (ddPct > worstDdPct) worstDdPct = ddPct;
-        worstDdR = worstDdPct / safeRiskPct;
         stepValues[step].push((eq - 1) * 100);
       }
     }

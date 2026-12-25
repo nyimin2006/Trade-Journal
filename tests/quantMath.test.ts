@@ -627,4 +627,17 @@ describe('Kelly avgLossR normalization & Statistics tab helpers', () => {
     expect(q.profitableDays).toBe(1);
     expect(q.profitableDaysPct).toBe(50);
   });
+
+  test('runMonteCarloSimulation reports exact cumulative medianMaxDdR in compound mode', () => {
+    const mc = runMonteCarloSimulation([-1], {
+      horizon: 3,
+      simulations: 20,
+      riskPct: 10,
+      ddLimitPct: 20,
+      mode: 'compound',
+      seed: 1,
+    });
+    expect(mc.medianMaxDdR).toBe(3);
+    expect(mc.medianMaxDdPct).toBe(27.1);
+  });
 });
