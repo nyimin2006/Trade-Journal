@@ -94,7 +94,6 @@ export function QuantEdgeOverview({
   const cvar95Tier = higherIsBetterTier(quant.cvar95R, 0, -1.05);
   const fullKellyTier = higherIsBetterTier(quant.kellyPct, 10, 0.01);
   const halfKellyTier = higherIsBetterTier(quant.halfKellyPct, 10, 0.01);
-  const medianTier = higherIsBetterTier(quant.medianR, 0.01, 0);
   const skewTier = higherIsBetterTier(quant.skewness, 0.5, -0.5);
   const ulcerTier = lowerIsBetterTier(
     quant.closedCount > 0 ? quant.ulcerIndexR : null,
@@ -401,12 +400,10 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Median Trade</span>
-              <BarChart3 className={`h-3.5 w-3.5 ${kpiTextClass(medianTier)}`} />
+              <BarChart3 className={`h-3.5 w-3.5 ${quant.medianR !== null ? 'text-white' : 'text-slate-400'}`} />
             </div>
             <div
-              className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
-                medianTier,
-              )}`}
+              className={`tabular-nums mt-1 text-base font-bold ${quant.medianR !== null ? 'text-white' : 'text-slate-400'}`}
             >
               {quant.medianR !== null
                 ? `${quant.medianR >= 0 ? '+' : ''}${quant.medianR.toFixed(2)}R`
