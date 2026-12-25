@@ -15,6 +15,18 @@ export function normalizeRiskPct(riskPct: number): number {
   return Number.isFinite(riskPct) && riskPct > 0 ? riskPct : 1;
 }
 
+export const DEFAULT_RISK_FREE_RATE_PCT = 4;
+export const TRADING_DAYS_PER_YEAR = 252;
+
+export function normalizeRiskFreeRatePct(rfPct?: number): number {
+  return typeof rfPct === 'number' &&
+    Number.isFinite(rfPct) &&
+    rfPct >= 0 &&
+    rfPct <= 100
+    ? rfPct
+    : DEFAULT_RISK_FREE_RATE_PCT;
+}
+
 /** toFixed() that never renders a negative zero (e.g. "-0.00"). */
 export function formatFixed(value: number, digits = 2): string {
   const out = value.toFixed(digits);
@@ -147,6 +159,9 @@ export interface QuantSummary {
   cvar95R: number | null;
   sampleReliability: 'insufficient' | 'low' | 'moderate' | 'high';
   downsideDevR: number;
+  riskFreeRatePct: number;
+  annualizedReturnPct: number | null;
+  annualizedStdDevPct: number | null;
   sharpeRatio: number | null;
   sortinoRatio: number | null;
   profitFactor: number | null;
@@ -301,8 +316,10 @@ function getSqnLabel(sqn: number | null): string {
 export function computeQuantSummary(
   trades: Trade[],
   riskPct: number,
+  riskFreeRatePct = DEFAULT_RISK_FREE_RATE_PCT,
 ): QuantSummary {
   const safeRiskPct = normalizeRiskPct(riskPct);
+  const safeRfPct = normalizeRiskFreeRatePct(riskFreeRatePct);
 
   const closedTrades = trades.filter((t) => t.status !== 'Running');
   const closedCount = closedTrades.length;
@@ -405,9 +422,6 @@ export function computeQuantSummary(
         : closedCount < 100
           ? 'moderate'
           : 'high';
-
-  const sharpeRatio: number | null =
-    closedCount >= 2 && stdDevR > EPS ? meanR / stdDevR : null;
 
   // Institutional Sortino Ratio (Target MAR = 0, downside deviation over ALL N trades)
   const downsideMeanSq =
@@ -537,6 +551,27 @@ export function computeQuantSummary(
     }));
 
   const tradingDays = dailyMap.size;
+  const dailyReturnsPct = Array.from(dailyMap.values()).map(
+    (d) => d.dayR * safeRiskPct,
+  );
+  let annualizedReturnPct: number | null = null;
+  let annualizedStdDevPct: number | null = null;
+  let sharpeRatio: number | null = null;
+  if (dailyReturnsPct.length >= 2) {
+    const meanDailyPct =
+      dailyReturnsPct.reduce((sum, v) => sum + v, 0) / dailyReturnsPct.length;
+    const dailyVarPct =
+      dailyReturnsPct.reduce((sum, v) => sum + (v - meanDailyPct) ** 2, 0) /
+      (dailyReturnsPct.length - 1);
+    const dailyStdDevPct = Math.sqrt(dailyVarPct);
+    const rawAnnReturnPct = meanDailyPct * TRADING_DAYS_PER_YEAR;
+    const rawAnnStdDevPct = dailyStdDevPct * Math.sqrt(TRADING_DAYS_PER_YEAR);
+    annualizedReturnPct = round2(rawAnnReturnPct);
+    annualizedStdDevPct = round2(rawAnnStdDevPct);
+    if (rawAnnStdDevPct > EPS) {
+      sharpeRatio = (rawAnnReturnPct - safeRfPct) / rawAnnStdDevPct;
+    }
+  }
   const positiveDaysR = Array.from(dailyMap.values())
     .map((d) => d.dayR)
     .filter((v) => round2(v) > 0);
@@ -685,9 +720,9 @@ export function computeQuantSummary(
     }
   }
   const sqnLabel = getSqnLabel(sqn);
-  // SQN-per-Trade (Sharpe of R): Expectancy / StdDev (removes N; aim > 0.25)
+  // SQN-per-Trade: pure Expectancy / Trade StdDev (removes N and Rf)
   const sqnPerTrade: number | null =
-    sharpeRatio !== null ? round2(sharpeRatio) : null;
+    closedCount >= 2 && stdDevR > EPS ? round2(meanR / stdDevR) : null;
 
   const breakEvenWinRate: number | null =
     payoffRatio !== null && payoffRatio > 0 && Number.isFinite(payoffRatio)
@@ -803,6 +838,9 @@ export function computeQuantSummary(
     cvar95R,
     sampleReliability,
     downsideDevR: round2(downsideDevR),
+    riskFreeRatePct: safeRfPct,
+    annualizedReturnPct,
+    annualizedStdDevPct,
     sharpeRatio,
     sortinoRatio,
     profitFactor,
@@ -1275,11 +1313,12 @@ export interface ModeComparisonSummary {
 export function computeModeComparison(
   allTrades: Trade[],
   riskPct: number,
+  riskFreeRatePct = DEFAULT_RISK_FREE_RATE_PCT,
 ): ModeComparisonSummary {
   const rrTrades = allTrades.filter((t) => t.mode !== 'live_account');
   const liveTrades = allTrades.filter((t) => t.mode === 'live_account');
-  const rr = computeQuantSummary(rrTrades, riskPct);
-  const live = computeQuantSummary(liveTrades, riskPct);
+  const rr = computeQuantSummary(rrTrades, riskPct, riskFreeRatePct);
+  const live = computeQuantSummary(liveTrades, riskPct, riskFreeRatePct);
 
   return {
     rr,

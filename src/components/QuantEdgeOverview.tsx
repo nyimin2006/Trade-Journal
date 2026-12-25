@@ -75,8 +75,8 @@ export function QuantEdgeOverview({
         </div>
       )}
 
-      {/* Clean 8-Card Core KPI Strip (2 balanced rows of 4) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Clean 9-Card Core KPI Strip (3 balanced rows of 3) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>Expectancy</span>
@@ -186,11 +186,11 @@ export function QuantEdgeOverview({
 
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>SQN-per-Trade (Sharpe R)</span>
+            <span>SQN-per-Trade</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           </div>
           <div
-            title="SQN-per-Trade (Expectancy / StdDev, Sharpe of R) — aim for > 0.25"
+            title="SQN-per-Trade (Expectancy ÷ Trade StdDev, pure R efficiency without risk-free rate) — aim > 0.25"
             className={`tabular-nums mt-1.5 text-xl font-bold ${
               quant.sqnPerTrade === null
                 ? 'text-slate-400'
@@ -204,7 +204,35 @@ export function QuantEdgeOverview({
             {quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
-            Expectancy / StdDev (SD {quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
+            Expectancy / Trade SD ({quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Sharpe Ratio</span>
+            <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+          </div>
+          <div
+            title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days)"
+            className={`tabular-nums mt-1.5 text-xl font-bold ${
+              quant.sharpeRatio === null
+                ? 'text-slate-400'
+                : quant.sharpeRatio >= 2
+                  ? 'text-emerald-400'
+                  : quant.sharpeRatio >= 1
+                    ? 'text-cyan-300'
+                    : quant.sharpeRatio > 0
+                      ? 'text-amber-300'
+                      : 'text-rose-400'
+            }`}
+          >
+            {formatRatio(quant.sharpeRatio)}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            {quant.annualizedStdDevPct !== null
+              ? `(Ret − ${quant.riskFreeRatePct}% Rf) ÷ ${quant.annualizedStdDevPct.toFixed(1)}% SD`
+              : `Need 2+ active trading days (Rf ${quant.riskFreeRatePct}%)`}
           </p>
         </div>
 

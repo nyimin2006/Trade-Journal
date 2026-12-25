@@ -154,6 +154,7 @@ export interface UserSettings {
   setup2Definition?: string;
   setup3Definition?: string;
   riskPercentPerTrade: number; // Strictly for optional theoretical % simulation
+  riskFreeRatePct?: number; // Annual risk-free rate (%) for Sharpe Ratio (default 4%)
   partialTriggerR: number;
   partialClosePct: number;
   remindBackupOnLeave: boolean;

@@ -132,8 +132,13 @@ export function DashboardTab({
   const [closingTradeId, setClosingTradeId] = useState<number | null>(null);
 
   const quant = useMemo(
-    () => computeQuantSummary(trades, settings.riskPercentPerTrade),
-    [trades, settings.riskPercentPerTrade],
+    () =>
+      computeQuantSummary(
+        trades,
+        settings.riskPercentPerTrade,
+        settings.riskFreeRatePct,
+      ),
+    [trades, settings.riskPercentPerTrade, settings.riskFreeRatePct],
   );
 
   const recentTrades = useMemo(
@@ -248,8 +253,8 @@ export function DashboardTab({
         </div>
       ) : (
         <>
-      {/* Row 1: 10-Card KPI Strip (2 balanced rows of 5) */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Row 1: 12-Card KPI Strip (2 balanced rows of 6) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
         {/* 1. Net Return (R) */}
         <div className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
@@ -458,13 +463,13 @@ export function DashboardTab({
           </div>
         </div>
 
-        {/* 9. SQN/Trade (Sharpe R) */}
+        {/* 9. SQN/Trade */}
         <div
-          title="SQN-per-Trade / Per-Trade Sharpe of R (Expectancy ÷ StdDev; aim > 0.25)"
+          title="SQN-per-Trade: Expectancy ÷ Trade StdDev (pure R efficiency, no risk-free rate; aim > 0.25)"
           className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
         >
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            <span>SQN/Trade (Sharpe)</span>
+            <span>SQN/Trade</span>
             <Activity className="h-3.5 w-3.5 text-slate-500" />
           </div>
           <div
@@ -488,7 +493,65 @@ export function DashboardTab({
           </div>
         </div>
 
-        {/* 10. Sortino Ratio */}
+        {/* 10. Sharpe Ratio */}
+        <div
+          title="Annualized Sharpe Ratio: (Annualized Return − Risk-Free Rate) ÷ Annualized Total StdDev across trading days"
+          className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <span>Sharpe Ratio</span>
+            <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${
+              quant.sharpeRatio === null
+                ? 'text-white'
+                : quant.sharpeRatio >= 2
+                  ? 'text-[#0ca30c]'
+                  : quant.sharpeRatio >= 1
+                    ? 'text-cyan-300'
+                    : quant.sharpeRatio > 0
+                      ? 'text-amber-300'
+                      : quant.sharpeRatio < 0
+                        ? 'text-[#d03b3b]'
+                        : 'text-white'
+            }`}
+          >
+            {quant.sharpeRatio !== null ? formatFixed(quant.sharpeRatio) : '-'}
+          </div>
+          <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Rf {quant.riskFreeRatePct}%</span>
+            <span>
+              {quant.annualizedStdDevPct !== null
+                ? `SD ${quant.annualizedStdDevPct.toFixed(1)}%`
+                : 'Need 2+ days'}
+            </span>
+          </div>
+        </div>
+
+        {/* 11. Max Drawdown */}
+        <div
+          title="Peak-to-trough maximum drawdown in R"
+          className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <span>Max Drawdown</span>
+            <Scale className="h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <div
+            className={`tabular-nums mt-2 text-2xl font-bold ${
+              quant.maxDrawdownR < 0 ? 'text-[#d03b3b]' : 'text-white'
+            }`}
+          >
+            {quant.closedCount > 0 ? `${quant.maxDrawdownR.toFixed(2)}R` : '-'}
+          </div>
+          <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Cur {quant.currentDrawdownR.toFixed(2)}R</span>
+            <span>Ulcer {quant.ulcerIndexR.toFixed(2)}R</span>
+          </div>
+        </div>
+
+        {/* 12. Sortino Ratio */}
         <div
           title="Institutional Sortino Ratio (MAR = 0): Expectancy ÷ Downside Deviation"
           className="card-sheen flex flex-col justify-between rounded-xl border border-[#222228] bg-[#101013] p-4"

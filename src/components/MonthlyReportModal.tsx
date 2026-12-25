@@ -217,6 +217,7 @@ export function MonthlyReportModal({
     const quant = computeQuantSummary(
       periodTrades,
       safeRiskPct,
+      settings.riskFreeRatePct,
     );
     const { closedTrades: periodClosed } = quant;
 
@@ -319,6 +320,8 @@ export function MonthlyReportModal({
           : formatFixed(quant.profitFactor);
     const sharpeStr =
       quant.sharpeRatio === null ? '—' : formatFixed(quant.sharpeRatio);
+    const sqnPerTradeStr =
+      quant.sqnPerTrade === null ? '—' : formatFixed(quant.sqnPerTrade);
     const sortinoStr =
       quant.sortinoRatio === null
         ? '—'
@@ -338,6 +341,8 @@ export function MonthlyReportModal({
       expectancy: round2(quant.meanR),
       profitFactor: pfStr,
       sharpe: sharpeStr,
+      sqnPerTrade: sqnPerTradeStr,
+      riskFreeRatePct: quant.riskFreeRatePct,
       sortino: sortinoStr,
       edgeScore: edgeScoreStr,
       maxDd: round2(quant.maxDrawdownR),
@@ -470,8 +475,9 @@ export function MonthlyReportModal({
                 {activePeriodLabel}
               </h1>
               <p className="mt-1 text-xs text-slate-400">
-                Scope: {scopeLabel} · Edge Score: {report.edgeScore} · Per-Trade Sharpe (R):{' '}
-                {report.sharpe} · Per-Trade Sortino (R): {report.sortino}
+                Scope: {scopeLabel} · Edge Score: {report.edgeScore} · Sharpe (Rf{' '}
+                {report.riskFreeRatePct}%): {report.sharpe} · SQN/t:{' '}
+                {report.sqnPerTrade} · Sortino: {report.sortino}
               </p>
               {activeFilterSummary && (
                 <p className="mt-1 text-[11px] font-medium text-amber-300">

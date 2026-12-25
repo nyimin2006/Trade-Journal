@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   setup2Definition: '',
   setup3Definition: '',
   riskPercentPerTrade: 1,
+  riskFreeRatePct: 4,
   partialTriggerR: 3,
   partialClosePct: 100,
   remindBackupOnLeave: true,
@@ -217,6 +218,11 @@ export function sanitizeUserSettings(
         ? clampText(parsed.setup3Definition, DB_MAX_NOTE_LEN)
         : (fallback.setup3Definition ?? ''),
     riskPercentPerTrade: riskPct,
+    riskFreeRatePct: sanitizeNonNegativeNumber(
+      parsed.riskFreeRatePct,
+      fallback.riskFreeRatePct ?? DEFAULT_SETTINGS.riskFreeRatePct ?? 4,
+      100,
+    ),
     partialTriggerR: sanitizePositiveNumber(
       parsed.partialTriggerR,
       fallback.partialTriggerR,

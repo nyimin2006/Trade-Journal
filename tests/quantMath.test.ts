@@ -58,7 +58,10 @@ describe('quantMath core benchmark', () => {
     expect(s.expectancyCiLowR).toBe(-0.98);
     expect(s.expectancyCiHighR).toBe(3.31);
     expect(s.profitFactor).toBe(4.5);
-    expect(s.sharpeRatio).toBeCloseTo(0.5715, 3);
+    expect(s.sqnPerTrade).toBe(0.57);
+    expect(s.annualizedReturnPct).toBe(294);
+    expect(s.annualizedStdDevPct).toBeCloseTo(32.4, 1);
+    expect(s.sharpeRatio).toBeCloseTo(8.9496, 3);
     expect(s.sortinoRatio).toBeCloseTo(2.0207, 3);
     expect(s.maxDrawdownR).toBe(-2);
     expect(s.currentDrawdownR).toBe(-2);
@@ -559,7 +562,7 @@ describe('Rolling 100-Trade SQN & SQN-per-Trade (Sharpe of R)', () => {
     expect(q.sqnSampleSize).toBe(100);
     // Last 100 trades: mean = 1, sd = sqrt(400 / 99) = 2.0100756, sqn = 10 * 1 / 2.0100756 = 4.97
     expect(q.sqn).toBe(4.97);
-    expect(q.sqnPerTrade).toBe(Number(q.sharpeRatio!.toFixed(2)));
+    expect(q.sqnPerTrade).toBe(Number((q.meanR / q.stdDevR).toFixed(2)));
   });
 });
 
@@ -639,5 +642,37 @@ describe('Kelly avgLossR normalization & Statistics tab helpers', () => {
     });
     expect(mc.medianMaxDdR).toBe(3);
     expect(mc.medianMaxDdPct).toBe(27.1);
+  });
+
+  test('computes true annualized Sharpe Ratio with Risk-Free Rate separately from SQN-per-Trade', () => {
+    // 6 trades on 6 separate days alternating +0.05R and -0.03R at 1% risk:
+    // meanR = +0.01R, stdDevR > 0 => sqnPerTrade > 0
+    // meanDailyPct = +0.01% => annualizedReturnPct = +2.52% < 4% Rf => sharpeRatio < 0
+    const trades: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T10:00', status: 'TP Hit', actualGrowthR: 0.05 }),
+      makeTrade({ id: 2, dateTime: '2026-10-02T10:00', status: 'SL Hit', actualGrowthR: -0.03 }),
+      makeTrade({ id: 3, dateTime: '2026-10-03T10:00', status: 'TP Hit', actualGrowthR: 0.05 }),
+      makeTrade({ id: 4, dateTime: '2026-10-04T10:00', status: 'SL Hit', actualGrowthR: -0.03 }),
+      makeTrade({ id: 5, dateTime: '2026-10-05T10:00', status: 'TP Hit', actualGrowthR: 0.05 }),
+      makeTrade({ id: 6, dateTime: '2026-10-06T10:00', status: 'SL Hit', actualGrowthR: -0.03 }),
+    ];
+
+    const at4Rf = computeQuantSummary(trades, 1, 4);
+    expect(at4Rf.sqnPerTrade).toBeGreaterThan(0);
+    expect(at4Rf.annualizedReturnPct).toBe(2.52);
+    expect(at4Rf.sharpeRatio!).toBeLessThan(0);
+
+    const at0Rf = computeQuantSummary(trades, 1, 0);
+    expect(at0Rf.sqnPerTrade).toBe(at4Rf.sqnPerTrade);
+    expect(at0Rf.sharpeRatio!).toBeGreaterThan(0);
+
+    // Multiple trades on a single trading day (D = 1): sqnPerTrade is defined, sharpeRatio is null
+    const sameDay = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T09:00', status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 2, dateTime: '2026-10-01T11:00', status: 'SL Hit', actualGrowthR: -1 }),
+    ];
+    const qSameDay = computeQuantSummary(sameDay, 1, 4);
+    expect(qSameDay.sqnPerTrade).not.toBeNull();
+    expect(qSameDay.sharpeRatio).toBeNull();
   });
 });

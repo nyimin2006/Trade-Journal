@@ -103,7 +103,11 @@ export function SummaryTab({
   const summary = useMemo(() => {
     const closed = trades.filter((t) => t.status !== 'Running');
     const runningCount = trades.length - closed.length;
-    const quant = computeQuantSummary(trades, settings.riskPercentPerTrade);
+    const quant = computeQuantSummary(
+      trades,
+      settings.riskPercentPerTrade,
+      settings.riskFreeRatePct,
+    );
     const discipline = computeDisciplineWhatIfSeries(trades);
 
     const tpCount = quant.winCount;

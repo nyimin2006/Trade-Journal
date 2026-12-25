@@ -44,6 +44,9 @@ export function SettingsModal({
   const [setup2Name, setSetup2Name] = useState(settings.setup2Name);
   const [setup3Name, setSetup3Name] = useState(settings.setup3Name);
   const [riskStr, setRiskStr] = useState(String(settings.riskPercentPerTrade));
+  const [riskFreeStr, setRiskFreeStr] = useState(
+    String(settings.riskFreeRatePct ?? 4),
+  );
   const [partialTriggerRStr, setPartialTriggerRStr] = useState(
     String(settings.partialTriggerR),
   );
@@ -105,6 +108,7 @@ export function SettingsModal({
       return Number.isFinite(n) ? n : NaN;
     };
     const parsedRisk = parseFiniteNum(riskStr);
+    const parsedRiskFree = parseFiniteNum(riskFreeStr);
     const parsedTriggerR = parseFiniteNum(partialTriggerRStr);
     const parsedClosePct = parseFiniteNum(partialClosePctStr);
     const parsedDailyLossR = parseFiniteNum(maxDailyLossRStr);
@@ -121,6 +125,10 @@ export function SettingsModal({
     }
     if (!Number.isFinite(parsedRisk) || parsedRisk < 0.01) {
       setValidationError('Theoretical Risk / Trade (%) must be at least 0.01%.');
+      return;
+    }
+    if (!Number.isFinite(parsedRiskFree) || parsedRiskFree < 0 || parsedRiskFree > 100) {
+      setValidationError('Annual Risk-Free Rate (%) must be between 0 and 100.');
       return;
     }
     if (!Number.isFinite(parsedDailyLossR) || parsedDailyLossR < 0) {
@@ -149,6 +157,7 @@ export function SettingsModal({
           setup2Name: setup2Name.trim() || 'Bias Manipulation',
           setup3Name: setup3Name.trim() || 'Sniper Entry',
           riskPercentPerTrade: Number(parsedRisk.toFixed(2)),
+          riskFreeRatePct: Number(parsedRiskFree.toFixed(2)),
           partialTriggerR: Number(parsedTriggerR.toFixed(2)),
           partialClosePct: Number(parsedClosePct.toFixed(2)),
           remindBackupOnLeave,
@@ -322,7 +331,7 @@ export function SettingsModal({
                 SL (-1R) · BE (0R) · TP (+{partialTriggerRStr || '3'}R)
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label
                   htmlFor="settings-partial-trigger"
@@ -356,6 +365,24 @@ export function SettingsModal({
                   max="9999.99"
                   value={riskStr}
                   onChange={(e) => setRiskStr(e.target.value)}
+                  className="tabular-nums w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="settings-risk-free-rate"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
+                  Annual Risk-Free Rate (%)
+                </label>
+                <input
+                  id="settings-risk-free-rate"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={riskFreeStr}
+                  onChange={(e) => setRiskFreeStr(e.target.value)}
                   className="tabular-nums w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>

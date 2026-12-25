@@ -82,7 +82,7 @@ export function StatisticsTabSection({
     quant.closedCount === 0
       ? ['Close at least 1 trade to populate statistical distributions and tests.']
       : [
-          `Rolling ${quant.sqnSampleSize}-trade SQN is ${quant.sqn !== null ? quant.sqn.toFixed(2) : '-'} (${quant.sqnLabel}); SQN-per-Trade (Sharpe of R) is ${quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'} (aim > 0.25).`,
+          `Rolling ${quant.sqnSampleSize}-trade SQN is ${quant.sqn !== null ? quant.sqn.toFixed(2) : '-'} (${quant.sqnLabel}); SQN-per-Trade is ${quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'} (aim > 0.25); annualized Sharpe (Rf ${quant.riskFreeRatePct}%) is ${formatRatio(quant.sharpeRatio)}.`,
           quant.pValue !== null
             ? `Student-t test (t = ${quant.tStat?.toFixed(2) ?? '-'}, df = ${df}) gives p = ${quant.pValue.toFixed(4)} — ${isSignificant ? 'statistically significant edge (p < 0.05).' : 'not yet below p < 0.05.'}`
             : 'Log at least 2 closed trades with non-zero variance for Student-t hypothesis testing.',
@@ -91,8 +91,8 @@ export function StatisticsTabSection({
 
   return (
     <div className="space-y-5">
-      {/* Row 1: 6-Card Statistical Edge Strip (2 balanced rows of 3) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Row 1: 8-Card Statistical Edge Strip (2 balanced rows of 4) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
             <span>
@@ -115,7 +115,7 @@ export function StatisticsTabSection({
 
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>SQN-per-Trade (Sharpe of R)</span>
+            <span>SQN-per-Trade</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           </div>
           <div className="tabular-nums mt-1.5 flex items-baseline gap-2">
@@ -125,7 +125,35 @@ export function StatisticsTabSection({
             <span className="text-xs text-slate-400">{sqnPerTradeStatus}</span>
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
-            Expectancy / StdDev (SD {quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
+            Expectancy / Trade SD ({quant.stdDevR.toFixed(2)}R) · aim &gt; 0.25
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Sharpe Ratio</span>
+            <TrendingUp className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+          </div>
+          <div
+            title="Annualized Sharpe Ratio: (Return − Risk-Free Rate) ÷ Total StdDev (252 trading days)"
+            className={`tabular-nums mt-1.5 text-xl font-bold ${
+              quant.sharpeRatio === null
+                ? 'text-slate-400'
+                : quant.sharpeRatio >= 2
+                  ? 'text-emerald-400'
+                  : quant.sharpeRatio >= 1
+                    ? 'text-cyan-300'
+                    : quant.sharpeRatio > 0
+                      ? 'text-amber-300'
+                      : 'text-rose-400'
+            }`}
+          >
+            {formatRatio(quant.sharpeRatio)}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            {quant.annualizedStdDevPct !== null
+              ? `(Ret − ${quant.riskFreeRatePct}% Rf) ÷ ${quant.annualizedStdDevPct.toFixed(1)}% SD`
+              : `Need 2+ trading days (Rf ${quant.riskFreeRatePct}%)`}
           </p>
         </div>
 
@@ -191,6 +219,21 @@ export function StatisticsTabSection({
             {quant.expectancyCiLowR !== null && quant.expectancyCiHighR !== null
               ? `95% CI [${formatSignedR(quant.expectancyCiLowR)}, ${formatSignedR(quant.expectancyCiHighR)}]`
               : `SD ${quant.stdDevR.toFixed(2)}R · SE ${quant.stdErrorR.toFixed(2)}R`}
+          </p>
+        </div>
+
+        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>Profit Factor</span>
+            <BarChart3 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          </div>
+          <div className="tabular-nums mt-1.5 text-xl font-bold text-white">
+            {formatRatio(quant.profitFactor)}
+          </div>
+          <p className="tabular-nums mt-1 text-[11px] text-slate-400">
+            +{formatFixed(quant.grossProfitR)}R &divide;{' '}
+            {quant.grossLossAbsR > 0 ? '-' : ''}
+            {formatFixed(quant.grossLossAbsR)}R
           </p>
         </div>
       </div>
@@ -527,8 +570,12 @@ export function StatisticsTabSection({
                 quant.sqn !== null ? `${quant.sqn.toFixed(2)} (${quant.sqnLabel})` : '-',
               ],
               [
-                'SQN-per-Trade (Sharpe R)',
+                'SQN-per-Trade',
                 quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-',
+              ],
+              [
+                `Sharpe Ratio (Rf ${quant.riskFreeRatePct}%)`,
+                formatRatio(quant.sharpeRatio),
               ],
               [
                 'Sortino Ratio (MAR=0)',

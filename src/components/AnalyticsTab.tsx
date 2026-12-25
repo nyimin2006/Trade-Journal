@@ -94,6 +94,7 @@ export function AnalyticsTab({
     const quant = computeQuantSummary(
       trades,
       settings.riskPercentPerTrade,
+      settings.riskFreeRatePct,
     );
     const { closedTrades, closedCount, sortedChrono } = quant;
 
@@ -430,6 +431,7 @@ export function AnalyticsTab({
             const accQuant = computeQuantSummary(
               sub,
               settings.riskPercentPerTrade,
+              settings.riskFreeRatePct,
             );
             return {
               id: acc.id,
@@ -472,6 +474,7 @@ export function AnalyticsTab({
   }, [
     trades,
     settings.riskPercentPerTrade,
+    settings.riskFreeRatePct,
     settings.partialTriggerR,
     settings.setup1Name,
     settings.setup2Name,
