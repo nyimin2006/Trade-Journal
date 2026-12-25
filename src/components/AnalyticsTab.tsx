@@ -56,6 +56,7 @@ import {
 import { EdgeLabSection } from './EdgeLabSection';
 import { MonteCarloCard } from './MonteCarloCard';
 import { QuantEdgeOverview } from './QuantEdgeOverview';
+import { StatisticsTabSection } from './StatisticsTabSection';
 import { StrategyEdgeCards } from './StrategyEdgeCards';
 
 interface AnalyticsTabProps {
@@ -69,7 +70,12 @@ interface AnalyticsTabProps {
   onOpenReport: () => void;
 }
 
-type AnalyticsSubTab = 'edge' | 'risk' | 'edgelab' | 'discipline';
+type AnalyticsSubTab =
+  | 'edge'
+  | 'statistics'
+  | 'risk'
+  | 'edgelab'
+  | 'discipline';
 
 export function AnalyticsTab({
   trades,
@@ -535,7 +541,7 @@ export function AnalyticsTab({
     q.closedCount === 0
       ? ['Close a trade to see whether your edge is statistically real.']
       : [
-          `You're averaging ${signedR(q.meanR)} per trade (${q.sqnLabel}${q.sqn !== null ? `, SQN ${q.sqn.toFixed(2)}` : ''}).`,
+          `You're averaging ${signedR(q.meanR)} per trade (${q.sqnLabel}${q.sqn !== null ? `, Rolling ${q.sqnSampleSize}t SQN ${q.sqn.toFixed(2)}` : ''}${q.sqnPerTrade !== null ? `, SQN/Trade ${q.sqnPerTrade.toFixed(2)}` : ''}).`,
           q.closedCount < 20
             ? `With ${q.closedCount} closed trades, keep logging; 20+ trades will make this read much clearer.`
             : q.pValue !== null && q.pValue < 0.05 && q.meanR > 0
@@ -603,6 +609,7 @@ export function AnalyticsTab({
           {(
             [
               { id: 'edge', label: 'Performance & Edge' },
+              { id: 'statistics', label: 'Statistics' },
               { id: 'risk', label: 'Time, Risk & Monte Carlo' },
               { id: 'edgelab', label: 'Edge Lab' },
               { id: 'discipline', label: 'Discipline & Psychology' },
@@ -831,6 +838,15 @@ export function AnalyticsTab({
             points={edgeSummaryPoints}
           />
         </div>
+      )}
+
+      {/* SUB-TAB 1b: Statistics */}
+      {subTab === 'statistics' && (
+        <StatisticsTabSection
+          trades={trades}
+          quant={q}
+          riskPct={settings.riskPercentPerTrade}
+        />
       )}
 
       {/* SUB-TAB 2: Time, Risk & Monte Carlo */}

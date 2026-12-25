@@ -5,7 +5,9 @@ import {
   computeModeComparison,
   computePartialWhatIfComparison,
   computeQuantSummary,
+  computeRDistributionBins,
   computeRollingEdgeSeries,
+  computeRollingSqnSeries,
   extractCalendarParts,
   formatFixed,
   reconstructUnscaledRunnerR,
@@ -444,7 +446,7 @@ describe('discipline what-if, rolling edge, and mode gap', () => {
     expect(q.breakEvenWinRate).toBe(25); // payoffRatio = 3:1 => 1/(1+3) = 25%
     expect(q.nonBeWinRate).toBe(60); // 3 wins / 5 decisive
     expect(q.kellyPct).toBeCloseTo(46.67, 1);
-    expect(q.halfKellyPct).toBeCloseTo(23.34, 1);
+    expect(q.halfKellyPct).toBe(23.33);
     expect(q.medianR).toBe(1);
     expect(q.bestTradeR).toBe(4);
     expect(q.worstTradeR).toBe(-1);
@@ -518,5 +520,111 @@ describe('quantMath mathematical accuracy', () => {
     expect(q.tStat).toBeLessThan(0);
     expect(q.pValue).not.toBeNull();
     expect(q.pValue!).toBeLessThan(0.05);
+  });
+});
+
+describe('Rolling 100-Trade SQN & SQN-per-Trade (Sharpe of R)', () => {
+  test('computes Rolling 100-Trade SQN over the latest 100 trades and SQN-per-Trade (Sharpe of R)', () => {
+    const empty = computeQuantSummary([], 1);
+    expect(empty.sqn).toBeNull();
+    expect(empty.sqnPerTrade).toBeNull();
+    expect(empty.sqnSampleSize).toBe(0);
+
+    const single = computeQuantSummary(
+      [makeTrade({ id: 1, dateTime: '2026-01-01T10:00', status: 'TP Hit', actualGrowthR: 3 })],
+      1,
+    );
+    expect(single.sqn).toBeNull();
+    expect(single.sqnPerTrade).toBeNull();
+    expect(single.sqnSampleSize).toBe(1);
+
+    // 120 trades: first 20 are +3R wins, last 100 alternate 50 +3R and 50 -1R
+    const trades: Trade[] = [];
+    for (let i = 0; i < 120; i += 1) {
+      const day = String(Math.floor(i / 4) + 1).padStart(2, '0');
+      const month = String(Math.floor(i / 100) + 1).padStart(2, '0');
+      const hour = String(9 + (i % 4)).padStart(2, '0');
+      const isWin = i < 20 || i % 2 === 0;
+      trades.push(
+        makeTrade({
+          id: i + 1,
+          dateTime: `2026-${month}-${day}T${hour}:00`,
+          status: isWin ? 'TP Hit' : 'SL Hit',
+          actualGrowthR: isWin ? 3 : -1,
+        }),
+      );
+    }
+
+    const q = computeQuantSummary(trades, 1);
+    expect(q.sqnSampleSize).toBe(100);
+    // Last 100 trades: mean = 1, sd = sqrt(400 / 99) = 2.0100756, sqn = 10 * 1 / 2.0100756 = 4.97
+    expect(q.sqn).toBe(4.97);
+    expect(q.sqnPerTrade).toBe(Number(q.sharpeRatio!.toFixed(2)));
+  });
+});
+
+describe('Kelly avgLossR normalization & Statistics tab helpers', () => {
+  test('scales Kelly % by avgLossR when average loss is not 1R', () => {
+    // 3 wins at +4R, 2 losses at -2R => pWin = 0.6, avgWinR = 4, avgLossR = 2, payoffRatio = 2
+    // exact Kelly = (0.6 - 0.4 / 2) / 2 = 0.4 / 2 = 0.20 (20%)
+    const trades: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-01-01T10:00', status: 'TP Hit', actualGrowthR: 4 }),
+      makeTrade({ id: 2, dateTime: '2026-01-02T10:00', status: 'TP Hit', actualGrowthR: 4 }),
+      makeTrade({ id: 3, dateTime: '2026-01-03T10:00', status: 'TP Hit', actualGrowthR: 4 }),
+      makeTrade({ id: 4, dateTime: '2026-01-04T10:00', status: 'SL Hit', actualGrowthR: -2 }),
+      makeTrade({ id: 5, dateTime: '2026-01-05T10:00', status: 'SL Hit', actualGrowthR: -2 }),
+    ];
+    const q = computeQuantSummary(trades, 1);
+    expect(q.payoffRatio).toBe(2);
+    expect(q.kellyPct).toBe(20);
+    expect(q.halfKellyPct).toBe(10);
+  });
+
+  test('computeRollingSqnSeries returns empty below window and exact rolling values above', () => {
+    const trades: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-01-01T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 2, dateTime: '2026-01-02T10:00', status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 3, dateTime: '2026-01-03T10:00', status: 'TP Hit', actualGrowthR: 3 }),
+    ];
+    expect(computeRollingSqnSeries(trades, 4).points).toEqual([]);
+
+    const series = computeRollingSqnSeries(trades, 2);
+    expect(series.points).toHaveLength(2);
+    // Slice [3, -1]: mean = 1, sd = sqrt(8) = 2.8284, sqnPerTrade = 0.35, sqn = 0.50
+    expect(series.points[0].sqnPerTrade).toBe(0.35);
+    expect(series.points[0].sqn).toBe(0.5);
+  });
+
+  test('computeRDistributionBins builds exact discrete bins and 0.5R histogram bins', () => {
+    const discrete = [
+      makeTrade({ id: 1, status: 'SL Hit', actualGrowthR: -1 }),
+      makeTrade({ id: 2, status: 'BE Hit', actualGrowthR: 0 }),
+      makeTrade({ id: 3, status: 'TP Hit', actualGrowthR: 3 }),
+      makeTrade({ id: 4, status: 'TP Hit', actualGrowthR: 3 }),
+    ];
+    const bins = computeRDistributionBins(discrete);
+    expect(bins.map((b) => [b.label, b.count, b.fill])).toEqual([
+      ['-1R', 1, '#f43f5e'],
+      ['0R', 1, '#eab308'],
+      ['+3R', 2, '#10b981'],
+    ]);
+
+    const manyDistinct = Array.from({ length: 12 }, (_, i) =>
+      makeTrade({ id: i + 1, status: 'TP Hit', actualGrowthR: 0.2 * (i + 1) }),
+    );
+    const hist = computeRDistributionBins(manyDistinct);
+    expect(hist.length).toBeLessThan(12);
+    expect(hist.reduce((s, b) => s + b.count, 0)).toBe(12);
+  });
+
+  test('profitableDays uses round2(dayR) > 0 to match Calendar/Share Card green-day threshold', () => {
+    const trades: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T10:00', status: 'TP Hit', actualGrowthR: 0.004 }),
+      makeTrade({ id: 2, dateTime: '2026-10-02T10:00', status: 'TP Hit', actualGrowthR: 0.01 }),
+    ];
+    const q = computeQuantSummary(trades, 1);
+    expect(q.tradingDays).toBe(2);
+    expect(q.profitableDays).toBe(1);
+    expect(q.profitableDaysPct).toBe(50);
   });
 });

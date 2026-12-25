@@ -172,6 +172,8 @@ export interface QuantSummary {
   pValue: number | null;
   sqn: number | null;
   sqnLabel: string;
+  sqnSampleSize: number;
+  sqnPerTrade: number | null;
   breakEvenWinRate: number | null;
   nonBeWinRate: number | null;
   kellyPct: number | null;
@@ -537,7 +539,7 @@ export function computeQuantSummary(
   const tradingDays = dailyMap.size;
   const positiveDaysR = Array.from(dailyMap.values())
     .map((d) => d.dayR)
-    .filter((v) => v > EPS);
+    .filter((v) => round2(v) > 0);
   const profitableDays = positiveDaysR.length;
   const profitableDaysPct =
     tradingDays > 0 ? (profitableDays / tradingDays) * 100 : 0;
@@ -664,11 +666,28 @@ export function computeQuantSummary(
       ? Number(twoSidedStudentTPValue(Math.abs(meanR / stdErrorR), closedCount - 1).toFixed(4))
       : null;
 
-  const sqn: number | null =
-    closedCount >= 2 && stdDevR > EPS
-      ? round2(Math.sqrt(Math.min(closedCount, 100)) * (meanR / stdDevR))
-      : null;
+  // Rolling 100-Trade SQN: standard Van Tharp SQN over the last 100 closed trades
+  const sqnWindow = sortedChrono.slice(-100);
+  const sqnSampleSize = sqnWindow.length;
+  let sqn: number | null = null;
+  if (sqnSampleSize >= 2) {
+    const sqnMeanR =
+      sqnWindow.reduce((sum, t) => sum + t.actualGrowthR, 0) / sqnSampleSize;
+    const sqnVarR =
+      sqnWindow.reduce(
+        (sum, t) => sum + (t.actualGrowthR - sqnMeanR) ** 2,
+        0,
+      ) /
+      (sqnSampleSize - 1);
+    const sqnStdDevR = Math.sqrt(sqnVarR);
+    if (sqnStdDevR > EPS) {
+      sqn = round2(Math.sqrt(sqnSampleSize) * (sqnMeanR / sqnStdDevR));
+    }
+  }
   const sqnLabel = getSqnLabel(sqn);
+  // SQN-per-Trade (Sharpe of R): Expectancy / StdDev (removes N; aim > 0.25)
+  const sqnPerTrade: number | null =
+    sharpeRatio !== null ? round2(sharpeRatio) : null;
 
   const breakEvenWinRate: number | null =
     payoffRatio !== null && payoffRatio > 0 && Number.isFinite(payoffRatio)
@@ -679,6 +698,7 @@ export function computeQuantSummary(
     nonBeCount > 0 ? round2((winCount / nonBeCount) * 100) : null;
 
   let kellyPct: number | null = null;
+  let halfKellyPct: number | null = null;
   if (
     nonBeCount > 0 &&
     payoffRatio !== null &&
@@ -686,11 +706,12 @@ export function computeQuantSummary(
     Number.isFinite(payoffRatio)
   ) {
     const pWin = winCount / nonBeCount;
-    const rawKelly = (pWin - (1 - pWin) / payoffRatio) * 100;
-    kellyPct = round2(Math.min(Math.max(rawKelly, 0), 100));
+    // Exact Kelly fraction per 1R risked: (pWin - (1 - pWin) / payoffRatio) / avgLossR
+    const rawKelly = ((pWin - (1 - pWin) / payoffRatio) / avgLossR) * 100;
+    const clampedKelly = Math.min(Math.max(rawKelly, 0), 100);
+    kellyPct = round2(clampedKelly);
+    halfKellyPct = round2(clampedKelly / 2);
   }
-  const halfKellyPct: number | null =
-    kellyPct !== null ? round2(kellyPct / 2) : null;
 
   const sortedR = closedTrades
     .map((t) => t.actualGrowthR)
@@ -807,6 +828,8 @@ export function computeQuantSummary(
     pValue,
     sqn,
     sqnLabel,
+    sqnSampleSize,
+    sqnPerTrade,
     breakEvenWinRate,
     nonBeWinRate,
     kellyPct,
@@ -1128,6 +1151,116 @@ export function computeRollingEdgeSeries(
   }
 
   return { windowSize: safeWindow, points };
+}
+
+export interface RollingSqnPoint {
+  index: number;
+  date: string;
+  pair: string;
+  sqn: number | null;
+  sqnPerTrade: number | null;
+  expectancyR: number;
+}
+
+export interface RollingSqnSeries {
+  windowSize: number;
+  points: RollingSqnPoint[];
+}
+
+export function computeRollingSqnSeries(
+  trades: Trade[],
+  windowSize = 100,
+): RollingSqnSeries {
+  const safeWindow = Math.max(2, Math.floor(windowSize));
+  const closedSorted = trades
+    .filter((t) => t.status !== 'Running')
+    .sort((a, b) => {
+      const dt = compareDateTimeStrings(a.dateTime, b.dateTime);
+      if (dt !== 0) return dt;
+      return (a.id ?? 0) - (b.id ?? 0);
+    });
+
+  if (closedSorted.length < safeWindow) {
+    return { windowSize: safeWindow, points: [] };
+  }
+
+  const points: RollingSqnPoint[] = [];
+  for (let i = safeWindow - 1; i < closedSorted.length; i += 1) {
+    const slice = closedSorted.slice(i - safeWindow + 1, i + 1);
+    const mean =
+      slice.reduce((acc, t) => acc + t.actualGrowthR, 0) / safeWindow;
+    const variance =
+      slice.reduce((acc, t) => acc + (t.actualGrowthR - mean) ** 2, 0) /
+      (safeWindow - 1);
+    const sd = Math.sqrt(variance);
+    const sqnPerTrade = sd > EPS ? round2(mean / sd) : null;
+    const sqn = sd > EPS ? round2(Math.sqrt(safeWindow) * (mean / sd)) : null;
+
+    points.push({
+      index: i + 1,
+      date: extractDateKey(closedSorted[i].dateTime),
+      pair: closedSorted[i].pair,
+      sqn,
+      sqnPerTrade,
+      expectancyR: round2(mean),
+    });
+  }
+
+  return { windowSize: safeWindow, points };
+}
+
+export interface RDistributionBin {
+  label: string;
+  rMid: number;
+  count: number;
+  pct: number;
+  fill: string;
+}
+
+export function computeRDistributionBins(
+  closedTrades: Trade[],
+): RDistributionBin[] {
+  const total = closedTrades.length;
+  if (total === 0) return [];
+
+  const exactMap = new Map<number, number>();
+  for (const t of closedTrades) {
+    const r = round2(t.actualGrowthR);
+    exactMap.set(r, (exactMap.get(r) ?? 0) + 1);
+  }
+
+  const toneFor = (r: number) =>
+    r > EPS ? '#10b981' : r < -EPS ? '#f43f5e' : '#eab308';
+
+  // Use exact discrete R buckets when outcomes are compact (e.g. -1R / 0R / +3R)
+  if (exactMap.size <= 10) {
+    return Array.from(exactMap.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([r, count]) => ({
+        label: `${r > 0 ? '+' : ''}${r}R`,
+        rMid: r,
+        count,
+        pct: Number(((count / total) * 100).toFixed(1)),
+        fill: toneFor(r),
+      }));
+  }
+
+  // Otherwise group into 0.5R histogram bins
+  const binMap = new Map<number, number>();
+  for (const t of closedTrades) {
+    const bucket = Math.round(t.actualGrowthR * 2) / 2;
+    const normalized = Object.is(bucket, -0) ? 0 : bucket;
+    binMap.set(normalized, (binMap.get(normalized) ?? 0) + 1);
+  }
+  return Array.from(binMap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([r, count]) => ({
+      label: `${r > 0 ? '+' : ''}${r}R`,
+      rMid: r,
+      count,
+      pct: Number(((count / total) * 100).toFixed(1)),
+      fill: toneFor(r),
+    }));
 }
 
 export interface ModeComparisonSummary {
