@@ -256,6 +256,10 @@ export function toRemoteTrade(
   const safeAccountId = safeMode === 'live_account' ? t.accountId : null;
   const safePair = clampText(t.pair.trim() || 'XAUUSD', DB_MAX_PAIR_LEN);
   const safeDateTime = clampText(t.dateTime.trim() || nowIso.slice(0, 16), DB_MAX_DATE_TIME_LEN);
+  const safeClosedAt =
+    t.status !== 'Running' && t.closedAt?.trim()
+      ? clampText(t.closedAt.trim(), DB_MAX_DATE_TIME_LEN)
+      : null;
   const rawFingerprint =
     t.importFingerprint ??
     fingerprintFn({ ...t, mode: safeMode, accountId: safeAccountId });
@@ -275,6 +279,7 @@ export function toRemoteTrade(
       ? clampText(rawFingerprint, DB_MAX_FINGERPRINT_LEN)
       : null,
     date_time: safeDateTime,
+    closed_at: safeClosedAt,
     pair: safePair,
     direction: t.direction ?? null,
     session: t.session,
@@ -320,7 +325,9 @@ export function toLocalTradeFromRemote(
       ? undefined
       : typeof rt.closed_at === 'string' && rt.closed_at.trim()
         ? rt.closed_at.trim()
-        : lt?.closedAt;
+        : 'closed_at' in rt
+          ? undefined
+          : lt?.closedAt;
 
   return {
     ...lt,

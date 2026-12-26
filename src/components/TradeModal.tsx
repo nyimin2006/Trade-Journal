@@ -148,6 +148,11 @@ export function TradeModal({
     toDateTimeLocalValue(initialTrade?.dateTime),
   );
   const [dateTime, setDateTime] = useState(initialDateTime);
+  const [closedAt, setClosedAt] = useState<string>(() =>
+    initialTrade && initialTrade.status !== 'Running' && initialTrade.closedAt
+      ? toDateTimeLocalValue(initialTrade.closedAt)
+      : '',
+  );
   const [pair, setPair] = useState(initialTrade?.pair ?? 'XAUUSD');
   const [direction, setDirection] = useState<TradeDirection>(
     initialTrade?.direction ?? 'Long',
@@ -462,6 +467,7 @@ export function TradeModal({
   const currentFormSnapshot = JSON.stringify({
     accountId,
     dateTime,
+    closedAt,
     pair,
     direction,
     session,
@@ -635,6 +641,10 @@ export function TradeModal({
           mode: tradeMode,
           accountId: tradeMode === 'live_account' ? accountId : null,
           dateTime,
+          closedAt:
+            status === 'Running' || !closedAt.trim()
+              ? undefined
+              : closedAt.trim(),
           pair: clampText(pair.trim().toUpperCase() || 'XAUUSD', DB_MAX_PAIR_LEN),
           direction,
           session,
@@ -1043,6 +1053,9 @@ export function TradeModal({
                         } else {
                           setReached3R(false);
                           setActualGrowthStr('0');
+                          if (opt.id === 'Running') {
+                            setClosedAt('');
+                          }
                         }
                       }}
                       className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold transition ${
@@ -1225,6 +1238,39 @@ export function TradeModal({
               <p className="text-[11px] font-medium text-rose-400">
                 Enter a valid number (e.g. -1, 0, or {partialTriggerR}).
               </p>
+            )}
+
+            {status !== 'Running' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#222228] pt-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400">
+                    Close Time (Optional)
+                  </label>
+                  <p className="text-[10px] text-slate-500">
+                    {initialTrade?.status === 'Running'
+                      ? 'Leave blank to stamp now, or pick the actual close time.'
+                      : 'Leave blank to attribute daily loss to entry date.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="datetime-local"
+                    aria-label="Close date and time"
+                    value={closedAt}
+                    onChange={(e) => setClosedAt(e.target.value)}
+                    className="rounded-lg border border-[#2c2c34] bg-[#101013] px-2.5 py-1 text-xs text-white outline-none focus:border-cyan-500"
+                  />
+                  {closedAt && (
+                    <button
+                      type="button"
+                      onClick={() => setClosedAt('')}
+                      className="rounded-md border border-[#2c2c34] px-2 py-1 text-[11px] text-slate-400 transition hover:text-white"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
 
           </div>

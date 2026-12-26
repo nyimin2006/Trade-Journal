@@ -1148,4 +1148,49 @@ describe('syncHelpers & R2 URL safety', () => {
     expect(Date.parse(next)).toBe(Date.parse(farFuture) + 1);
     expect(compareIsoTimestamps(next, farFuture)).toBe(1);
   });
+
+  test('toRemoteTrade and toLocalTradeFromRemote sync closed_at and clear stale local closedAt when remote is null', () => {
+    const closedTrade: Trade = {
+      uuid: 'trade-closed-1',
+      mode: 'rr',
+      accountId: null,
+      dateTime: '2026-12-20T10:00',
+      closedAt: '2026-12-21T14:30',
+      pair: 'XAUUSD',
+      direction: 'Long',
+      session: 'London',
+      setup: 'Setup 1',
+      followedRules: true,
+      aimedRR: 3,
+      reached3R: false,
+      status: 'SL Hit',
+      actualGrowthR: -1,
+      m15Chart: '',
+      m1Charts: ['', '', '', '', ''],
+      notes: '',
+    };
+    const remote = toRemoteTrade(closedTrade, 'user-1', '2026-12-21T14:30:00.000Z', () => 'fp');
+    expect(remote.closed_at).toBe('2026-12-21T14:30');
+
+    const runningRemote = toRemoteTrade(
+      { ...closedTrade, status: 'Running', actualGrowthR: 0 },
+      'user-1',
+      '2026-12-21T14:30:00.000Z',
+      () => 'fp',
+    );
+    expect(runningRemote.closed_at).toBeNull();
+
+    const roundTripped = toLocalTradeFromRemote(remote);
+    expect(roundTripped.closedAt).toBe('2026-12-21T14:30');
+
+    const clearedByRemote = toLocalTradeFromRemote(
+      { ...remote, closed_at: null },
+      closedTrade,
+    );
+    expect(clearedByRemote.closedAt).toBeUndefined();
+
+    const { closed_at: _omit, ...legacyRemote } = remote;
+    const preservedLegacy = toLocalTradeFromRemote(legacyRemote, closedTrade);
+    expect(preservedLegacy.closedAt).toBe('2026-12-21T14:30');
+  });
 });

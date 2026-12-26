@@ -685,15 +685,7 @@ export function QuantEdgeOverview({
                       : 'Open Drawdown / Max DD (R)'}
                   </span>
                   <span
-                    className={`tabular-nums font-semibold ${
-                      maxOverallDrawdownR > 0
-                        ? ddRatio >= 100
-                          ? 'text-rose-400'
-                          : ddRatio >= 70
-                            ? 'text-amber-300'
-                            : 'text-emerald-400'
-                        : kpiTextClass(maxDdTier)
-                    }`}
+                    className={`tabular-nums font-semibold ${kpiTextClass(maxDdTier)}`}
                   >
                     {maxOverallDrawdownR > 0
                       ? `${openDdAbsR.toFixed(2)}R / ${maxOverallDrawdownR.toFixed(2)}R`
@@ -703,12 +695,8 @@ export function QuantEdgeOverview({
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#18181b]">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      maxOverallDrawdownR > 0
-                        ? ddRatio >= 100
-                          ? 'bg-rose-500'
-                          : ddRatio >= 70
-                            ? 'bg-amber-400'
-                            : 'bg-emerald-400'
+                      maxOverallDrawdownR > 0 && ddRatio >= 100
+                        ? 'bg-rose-500'
                         : 'bg-rose-400'
                     }`}
                     style={{ width: `${ddRatio}%` }}

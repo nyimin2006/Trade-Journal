@@ -14,6 +14,7 @@ import {
   DB_MAX_ACCOUNT_DESC_LEN,
   DB_MAX_ACCOUNT_NAME_LEN,
   DB_MAX_DATE_KEY_LEN,
+  DB_MAX_DATE_TIME_LEN,
   DB_MAX_NOTE_LEN,
   DB_MAX_TAG_LEN,
   DB_MAX_TAGS_COUNT,
@@ -377,12 +378,19 @@ export async function saveTradeWithAttachments(params: {
     }
     const nowIso = nextMonotonicIsoTimestamp(existing?.updatedAt);
     const tradeUuid = existing?.uuid ?? generateUuid();
+    const hasExplicitClosedAt = Object.hasOwn(tradeData, 'closedAt');
+    const cleanClosedAt =
+      typeof tradeData.closedAt === 'string' && tradeData.closedAt.trim()
+        ? clampText(tradeData.closedAt.trim(), DB_MAX_DATE_TIME_LEN)
+        : undefined;
     const resolvedClosedAt =
       tradeData.status === 'Running'
         ? undefined
         : existing?.status === 'Running'
-          ? tradeData.closedAt ?? formatLocalDateTime(new Date())
-          : tradeData.closedAt ?? existing?.closedAt;
+          ? cleanClosedAt ?? formatLocalDateTime(new Date())
+          : hasExplicitClosedAt
+            ? cleanClosedAt
+            : existing?.closedAt;
 
     const baseTrade: Trade = {
       ...tradeData,

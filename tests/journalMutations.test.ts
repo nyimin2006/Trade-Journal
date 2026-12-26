@@ -493,6 +493,79 @@ describe('trade save, delete, bulk-delete & restore mutations', () => {
       });
       expect(stale).toBe(false);
       expect(addedTrades).toHaveLength(1);
+
+      let storedTrade: Trade = makeRunningTrade({
+        id: 88,
+        uuid: 'uuid-88',
+        dateTime: '2026-12-18T10:00',
+        status: 'Running',
+        closedAt: undefined,
+      });
+      const tradeGetSpy = spyOn(db.trades, 'get').mockImplementation(
+        (async (id: number) =>
+          id === 88 ? storedTrade : undefined) as unknown as typeof db.trades.get,
+      );
+      const putSpy = spyOn(db.trades, 'put').mockImplementation(
+        (async (t: Trade) => {
+          storedTrade = t;
+          return t.id ?? 88;
+        }) as unknown as typeof db.trades.put,
+      );
+      try {
+        await saveTradeWithAttachments({
+          tradeData: {
+            ...tradeData,
+            dateTime: '2026-12-18T10:00',
+            closedAt: '2026-12-19T15:00',
+            status: 'SL Hit',
+            actualGrowthR: -1,
+          },
+          existingId: 88,
+          resolvedMode: 'rr',
+          resolvedAccountId: null,
+          signedUrls: {},
+          startScopeEpoch: epoch,
+          expectedUserId: null,
+        });
+        expect(storedTrade.closedAt).toBe('2026-12-19T15:00');
+
+        await saveTradeWithAttachments({
+          tradeData: {
+            ...tradeData,
+            dateTime: '2026-12-18T10:00',
+            closedAt: undefined,
+            status: 'SL Hit',
+            actualGrowthR: -1,
+          },
+          existingId: 88,
+          resolvedMode: 'rr',
+          resolvedAccountId: null,
+          signedUrls: {},
+          startScopeEpoch: epoch,
+          expectedUserId: null,
+        });
+        expect(storedTrade.closedAt).toBeUndefined();
+
+        storedTrade = { ...storedTrade, closedAt: '2026-12-19T15:00' };
+        await saveTradeWithAttachments({
+          tradeData: {
+            ...tradeData,
+            dateTime: '2026-12-18T10:00',
+            status: 'Running',
+            actualGrowthR: 0,
+          },
+          existingId: 88,
+          resolvedMode: 'rr',
+          resolvedAccountId: null,
+          signedUrls: {},
+          startScopeEpoch: epoch,
+          expectedUserId: null,
+        });
+        expect(storedTrade.closedAt).toBeUndefined();
+      } finally {
+        tradeGetSpy.mockRestore();
+        putSpy.mockRestore();
+      }
     } finally {
       txSpy.mockRestore();
       attWhereSpy.mockRestore();
