@@ -188,3 +188,19 @@ export function resolveAutoRiskFreeRatePct(
   }
   return fallback;
 }
+
+export function shouldApplyLiveRiskFreeRate(
+  riskFreeRateAuto: boolean | undefined,
+  currentRatePct: number | undefined,
+  liveRate: LiveRiskFreeRate | null | undefined,
+): number | null {
+  if (
+    riskFreeRateAuto === false ||
+    !liveRate ||
+    !Number.isFinite(liveRate.ratePct)
+  ) {
+    return null;
+  }
+  const cur = currentRatePct ?? 4.14;
+  return Math.abs(cur - liveRate.ratePct) > 1e-6 ? liveRate.ratePct : null;
+}

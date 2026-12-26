@@ -2,9 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import {
   computeBreakevenWinRate,
   computeNonBeWinRate,
+  formatBreakevenPayoffContext,
+  formatMonthWeekOrdinal,
   formatSignedPct,
   formatSignedR,
   formatWeekOrdinal,
+  formatWeeklyNoteLabel,
 } from '../src/utils/formatters';
 
 describe('formatters', () => {
@@ -37,5 +40,32 @@ describe('formatters', () => {
     expect(computeBreakevenWinRate(2)).toBe(33.3);
     expect(computeBreakevenWinRate(0)).toBe(25);
     expect(computeBreakevenWinRate(-1)).toBe(25);
+  });
+
+  test('formatMonthWeekOrdinal and formatWeeklyNoteLabel include short month name', () => {
+    expect(formatMonthWeekOrdinal(11, 2)).toBe('Dec Second Week');
+    expect(formatMonthWeekOrdinal(99, 2)).toBe('Second Week');
+
+    expect(formatWeeklyNoteLabel('WEEK-2026-12-06', '2026-12')).toBe(
+      'Dec Second Week (2026-12-06)',
+    );
+    expect(formatWeeklyNoteLabel('WEEK-2026-11-29', '2026-12')).toBe(
+      'Dec First Week (2026-11-29)',
+    );
+    expect(formatWeeklyNoteLabel('WEEK-2026-11-08')).toBe(
+      'Nov Second Week (2026-11-08)',
+    );
+    expect(formatWeeklyNoteLabel('WEEK-2026-11-29')).toBe(
+      'Dec First Week (2026-11-29)',
+    );
+    expect(formatWeeklyNoteLabel('WEEK-invalid')).toBe('Week of invalid');
+  });
+
+  test('formatBreakevenPayoffContext formats realized payoff or falls back to triggerR', () => {
+    expect(formatBreakevenPayoffContext(24.1, 3.15, 3)).toBe(
+      'at your 3.15:1 average payoff',
+    );
+    expect(formatBreakevenPayoffContext(null, Infinity, 3)).toBe('at 3R');
+    expect(formatBreakevenPayoffContext(null, null, 3)).toBe('at 3R');
   });
 });

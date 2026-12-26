@@ -17,6 +17,7 @@ import {
   deleteScopedDailyNote,
   loadSampleDatasetToDb,
   quickCloseRunningTrade,
+  restoreSoftDeletedAccountRecords,
   restoreSoftDeletedTradesAndNotes,
   saveScopedDailyNote,
   saveTradeWithAttachments,
@@ -248,6 +249,7 @@ export function App() {
     handleRefreshRiskFreeRate,
   } = useRiskFreeRate({
     riskFreeRateAuto: settings.riskFreeRateAuto,
+    riskFreeRatePct: settings.riskFreeRatePct,
     settingsRef,
     onApplyRate: applyAutoRiskFreeRate,
   });
@@ -1428,87 +1430,17 @@ export function App() {
     expectedUserId: string | null = userId,
   ) => {
     const startScopeEpoch = getLocalScopeEpoch();
-    let restoredAccount = false;
-    let scopeMatched = false;
     try {
-      await runWithLocalDbSyncLock(async () => {
-        if (!(await isMutationScopeActive(startScopeEpoch, expectedUserId))) {
-          return;
-        }
-        await db.transaction(
-          'rw',
-          db.accounts,
-          db.trades,
-          db.attachments,
-          db.scopedDailyNotes,
-          db.appMeta,
-          async () => {
-            if (!(await isMutationScopeActive(startScopeEpoch, expectedUserId))) {
-              return;
-            }
-            scopeMatched = true;
-            const acc = await db.accounts.get(accountId);
-            if (acc) {
-              restoredAccount = true;
-              await db.accounts.put({
-                ...acc,
-                deletedAt: null,
-                updatedAt: nextMonotonicIsoTimestamp(
-                  acc.updatedAt,
-                  deletedAtStamp,
-                ),
-                syncStatus: 'pending',
-              });
-            }
-            for (const id of tradeIds) {
-              const current = await db.trades.get(id);
-              if (current) {
-                await db.trades.update(id, {
-                  deletedAt: null,
-                  updatedAt: nextMonotonicIsoTimestamp(
-                    current.updatedAt,
-                    deletedAtStamp,
-                  ),
-                  version: (current.version ?? 1) + 1,
-                  syncStatus: 'pending',
-                });
-              }
-            }
-            for (const uuid of tradeUuids) {
-              const atts = await db.attachments
-                .where('tradeUuid')
-                .equals(uuid)
-                .toArray();
-              for (const att of atts) {
-                if (att.deletedAt === deletedAtStamp) {
-                  await db.attachments.update(att.id, {
-                    deletedAt: null,
-                    updatedAt: nextMonotonicIsoTimestamp(
-                      att.updatedAt,
-                      deletedAtStamp,
-                    ),
-                    uploadStatus: 'pending',
-                  });
-                }
-              }
-            }
-            for (const key of noteKeys) {
-              const note = await db.scopedDailyNotes.get(key);
-              if (note && note.deletedAt === deletedAtStamp) {
-                await db.scopedDailyNotes.put({
-                  ...note,
-                  deletedAt: null,
-                  updatedAt: nextMonotonicIsoTimestamp(
-                    note.updatedAt,
-                    deletedAtStamp,
-                  ),
-                  syncStatus: 'pending',
-                });
-              }
-            }
-          },
-        );
-      });
+      const { scopeMatched, restoredAccount } =
+        await restoreSoftDeletedAccountRecords({
+          accountId,
+          tradeIds,
+          tradeUuids,
+          noteKeys,
+          deletedAtStamp,
+          startScopeEpoch,
+          expectedUserId,
+        });
       if (!scopeMatched || getLocalScopeEpoch() !== startScopeEpoch) return;
       if (!restoredAccount) {
         showToast('Live account could not be restored (already purged).');

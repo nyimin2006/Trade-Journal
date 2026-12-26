@@ -7,6 +7,7 @@ import {
   createTradingAccount,
   deleteScopedDailyNote,
   quickCloseRunningTrade,
+  restoreSoftDeletedAccountRecords,
   restoreSoftDeletedTradesAndNotes,
   saveScopedDailyNote,
   saveTradeWithAttachments,
@@ -562,6 +563,153 @@ describe('trade save, delete, bulk-delete & restore mutations', () => {
       getSpy.mockRestore();
       updateSpy.mockRestore();
       attWhereSpy.mockRestore();
+      metaGetSpy.mockRestore();
+    }
+  });
+
+  test('restoreSoftDeletedAccountRecords restores matching-stamp records in 5-table transaction and skips older deleted trades', async () => {
+    const txTables: unknown[][] = [];
+    const delStamp = '2026-12-26T10:00:00.000Z';
+    const olderStamp = '2026-12-20T10:00:00.000Z';
+    const account: TradingAccount = {
+      id: 'acc-9',
+      name: 'Live Prop',
+      description: '',
+      isArchived: false,
+      archivedAt: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: delStamp,
+      deletedAt: delStamp,
+    };
+    const tradeMatching = makeRunningTrade({
+      id: 71,
+      uuid: 'uuid-71',
+      accountId: 'acc-9',
+      deletedAt: delStamp,
+      updatedAt: delStamp,
+    });
+    const tradeOlder = makeRunningTrade({
+      id: 72,
+      uuid: 'uuid-72',
+      accountId: 'acc-9',
+      deletedAt: olderStamp,
+      updatedAt: olderStamp,
+    });
+    const note = {
+      key: buildDailyNoteScopeKey('live_account', 'acc-9', '2026-12-24'),
+      date: '2026-12-24',
+      note: 'Good session',
+      mode: 'live_account' as const,
+      accountId: 'acc-9',
+      updatedAt: delStamp,
+      deletedAt: delStamp,
+    };
+    const att = {
+      id: 'att-71',
+      tradeUuid: 'uuid-71',
+      slot: 'm15' as const,
+      sourceType: 'r2' as const,
+      uploadStatus: 'uploaded' as const,
+      updatedAt: delStamp,
+      deletedAt: delStamp,
+    };
+
+    const txSpy = spyOn(db, 'transaction').mockImplementation(
+      (async (...args: unknown[]) => {
+        txTables.push(args.slice(1, -1));
+        const fn = args[args.length - 1] as () => Promise<unknown>;
+        return fn();
+      }) as typeof db.transaction,
+    );
+    const accGetSpy = spyOn(db.accounts, 'get').mockImplementation(
+      (async (id: string) =>
+        id === 'acc-9' ? account : undefined) as unknown as typeof db.accounts.get,
+    );
+    const accPutSpy = spyOn(db.accounts, 'put').mockImplementation(
+      (async (a: TradingAccount) => {
+        Object.assign(account, a);
+        return a.id;
+      }) as unknown as typeof db.accounts.put,
+    );
+    const tradeGetSpy = spyOn(db.trades, 'get').mockImplementation(
+      (async (id: number) =>
+        id === 71 ? tradeMatching : id === 72 ? tradeOlder : undefined) as unknown as typeof db.trades.get,
+    );
+    const tradeUpdateSpy = spyOn(db.trades, 'update').mockImplementation(
+      (async (id: number, changes: Partial<Trade>) => {
+        if (id === 71) Object.assign(tradeMatching, changes);
+        if (id === 72) Object.assign(tradeOlder, changes);
+        return 1;
+      }) as unknown as typeof db.trades.update,
+    );
+    const attWhereSpy = spyOn(db.attachments, 'where').mockImplementation(
+      (() => ({
+        equals: (uuid: string) => ({
+          toArray: async () => (uuid === 'uuid-71' ? [att] : []),
+        }),
+      })) as unknown as typeof db.attachments.where,
+    );
+    const attUpdateSpy = spyOn(db.attachments, 'update').mockImplementation(
+      (async (_id: string, changes: Record<string, unknown>) => {
+        Object.assign(att, changes);
+        return 1;
+      }) as unknown as typeof db.attachments.update,
+    );
+    const noteGetSpy = spyOn(db.scopedDailyNotes, 'get').mockImplementation(
+      (async (k: string) =>
+        k === note.key ? note : undefined) as unknown as typeof db.scopedDailyNotes.get,
+    );
+    const notePutSpy = spyOn(db.scopedDailyNotes, 'put').mockImplementation(
+      (async (n: typeof note) => {
+        Object.assign(note, n);
+        return n.key;
+      }) as unknown as typeof db.scopedDailyNotes.put,
+    );
+    const metaGetSpy = spyOn(db.appMeta, 'get').mockResolvedValue(undefined);
+
+    try {
+      const epoch = getLocalScopeEpoch();
+      const stale = await restoreSoftDeletedAccountRecords({
+        accountId: 'acc-9',
+        tradeIds: [71, 72],
+        tradeUuids: ['uuid-71'],
+        noteKeys: [note.key],
+        deletedAtStamp: delStamp,
+        startScopeEpoch: epoch - 1,
+        expectedUserId: null,
+      });
+      expect(stale).toEqual({ scopeMatched: false, restoredAccount: false });
+
+      const res = await restoreSoftDeletedAccountRecords({
+        accountId: 'acc-9',
+        tradeIds: [71, 72],
+        tradeUuids: ['uuid-71'],
+        noteKeys: [note.key],
+        deletedAtStamp: delStamp,
+        startScopeEpoch: epoch,
+        expectedUserId: null,
+      });
+      expect(res).toEqual({ scopeMatched: true, restoredAccount: true });
+      expect(txTables[0]).toContain(db.accounts);
+      expect(txTables[0]).toContain(db.trades);
+      expect(txTables[0]).toContain(db.attachments);
+      expect(txTables[0]).toContain(db.scopedDailyNotes);
+      expect(txTables[0]).toContain(db.appMeta);
+      expect(account.deletedAt).toBeNull();
+      expect(tradeMatching.deletedAt).toBeNull();
+      expect(tradeOlder.deletedAt).toBe(olderStamp);
+      expect(att.deletedAt).toBeNull();
+      expect(note.deletedAt).toBeNull();
+    } finally {
+      txSpy.mockRestore();
+      accGetSpy.mockRestore();
+      accPutSpy.mockRestore();
+      tradeGetSpy.mockRestore();
+      tradeUpdateSpy.mockRestore();
+      attWhereSpy.mockRestore();
+      attUpdateSpy.mockRestore();
+      noteGetSpy.mockRestore();
+      notePutSpy.mockRestore();
       metaGetSpy.mockRestore();
     }
   });

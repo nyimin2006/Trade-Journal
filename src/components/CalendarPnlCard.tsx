@@ -23,7 +23,7 @@ import {
   round2,
 } from '../utils/quantMath';
 import { clampText, DB_MAX_NOTE_LEN } from '../lib/dbLimits';
-import { formatLocalDateKey, formatWeekOrdinal } from '../utils/formatters';
+import { formatLocalDateKey, formatMonthWeekOrdinal } from '../utils/formatters';
 import {
   exportMonthlyCalendarPng,
   exportWeeklyRecapPng,
@@ -412,7 +412,7 @@ export function CalendarPnlCard({
       const weekNum = Math.floor(i / 7) + 1;
       weekRows.push({
         weekKey: `WEEK-${canonicalSundayKey}`,
-        weekLabel: `${formatWeekOrdinal(weekNum)} (${canonicalSundayKey})`,
+        weekLabel: `${formatMonthWeekOrdinal(mIdx, weekNum)} (${canonicalSundayKey})`,
         cells: slice,
         growthR: round2(wRawR),
         growthPct: round2(wRawR * safeRiskPct),

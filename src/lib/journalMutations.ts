@@ -854,3 +854,106 @@ export async function deleteDemoOnlyNotes(params: {
 
   return { clearedInScope, softDeletedNoteKeys, deletedAtStamp: nowIso };
 }
+
+export async function restoreSoftDeletedAccountRecords(params: {
+  accountId: string;
+  tradeIds: number[];
+  tradeUuids: string[];
+  noteKeys: string[];
+  deletedAtStamp: string;
+  startScopeEpoch: number;
+  expectedUserId: string | null;
+}): Promise<{ scopeMatched: boolean; restoredAccount: boolean }> {
+  const {
+    accountId,
+    tradeIds,
+    tradeUuids,
+    noteKeys,
+    deletedAtStamp,
+    startScopeEpoch,
+    expectedUserId,
+  } = params;
+  let restoredAccount = false;
+  let scopeMatched = false;
+
+  await runWithLocalDbSyncLock(async () => {
+    if (!(await isScopeActive(startScopeEpoch, expectedUserId))) {
+      return;
+    }
+    await db.transaction(
+      'rw',
+      db.accounts,
+      db.trades,
+      db.attachments,
+      db.scopedDailyNotes,
+      db.appMeta,
+      async () => {
+        if (!(await isScopeActive(startScopeEpoch, expectedUserId))) {
+          return;
+        }
+        scopeMatched = true;
+        const acc = await db.accounts.get(accountId);
+        if (acc && acc.deletedAt === deletedAtStamp) {
+          restoredAccount = true;
+          await db.accounts.put({
+            ...acc,
+            deletedAt: null,
+            updatedAt: nextMonotonicIsoTimestamp(
+              acc.updatedAt,
+              deletedAtStamp,
+            ),
+            syncStatus: 'pending',
+          });
+        }
+        for (const id of tradeIds) {
+          const current = await db.trades.get(id);
+          if (current && current.deletedAt === deletedAtStamp) {
+            await db.trades.update(id, {
+              deletedAt: null,
+              updatedAt: nextMonotonicIsoTimestamp(
+                current.updatedAt,
+                deletedAtStamp,
+              ),
+              version: (current.version ?? 1) + 1,
+              syncStatus: 'pending',
+            });
+          }
+        }
+        for (const uuid of tradeUuids) {
+          const atts = await db.attachments
+            .where('tradeUuid')
+            .equals(uuid)
+            .toArray();
+          for (const att of atts) {
+            if (att.deletedAt === deletedAtStamp) {
+              await db.attachments.update(att.id, {
+                deletedAt: null,
+                updatedAt: nextMonotonicIsoTimestamp(
+                  att.updatedAt,
+                  deletedAtStamp,
+                ),
+                uploadStatus: 'pending',
+              });
+            }
+          }
+        }
+        for (const key of noteKeys) {
+          const note = await db.scopedDailyNotes.get(key);
+          if (note && note.deletedAt === deletedAtStamp) {
+            await db.scopedDailyNotes.put({
+              ...note,
+              deletedAt: null,
+              updatedAt: nextMonotonicIsoTimestamp(
+                note.updatedAt,
+                deletedAtStamp,
+              ),
+              syncStatus: 'pending',
+            });
+          }
+        }
+      },
+    );
+  });
+
+  return { scopeMatched, restoredAccount };
+}

@@ -44,6 +44,7 @@ import { getSetupLabel } from '../utils/settings';
 import {
   computeBreakevenWinRate,
   computeNonBeWinRate,
+  formatBreakevenPayoffContext,
   formatSignedR,
 } from '../utils/formatters';
 import {
@@ -506,6 +507,11 @@ export function AnalyticsTab({
   const triggerR = settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
   const nonBeWinRate = computeNonBeWinRate(q.winCount, q.lossCount);
   const beThreshold = q.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
+  const beContext = formatBreakevenPayoffContext(
+    q.breakEvenWinRate,
+    q.payoffRatio,
+    triggerR,
+  );
   const signedR = formatSignedR;
 
   const bestSetup = [...analytics.setupData]
@@ -517,8 +523,8 @@ export function AnalyticsTab({
       : [
           `You're at ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
           nonBeWinRate !== null
-            ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat at ${triggerR}R.`
-            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold}% needed at ${triggerR}R).`,
+            ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat ${beContext}.`
+            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold}% needed ${beContext}).`,
           bestSetup
             ? `${bestSetup.name} is leading your book at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
             : `Outcome split: ${q.winCount} TP, ${q.beCount} BE, and ${q.lossCount} SL.`,

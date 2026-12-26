@@ -5,6 +5,7 @@ import {
   fetchLiveRiskFreeRateWithStatus,
   parseNyFedEffrPayload,
   resolveAutoRiskFreeRatePct,
+  shouldApplyLiveRiskFreeRate,
 } from '../src/utils/riskFreeRate';
 
 describe('NY Fed EFFR live risk-free rate', () => {
@@ -173,5 +174,19 @@ describe('NY Fed EFFR live risk-free rate', () => {
     expect(resolveAutoRiskFreeRatePct(null, 4.25)).toBe(4.25);
     expect(resolveAutoRiskFreeRatePct(null, undefined)).toBe(4.14);
     expect(resolveAutoRiskFreeRatePct(null, -1)).toBe(4.14);
+  });
+
+  test('shouldApplyLiveRiskFreeRate re-applies live rate when auto mode is on and stored rate differs', () => {
+    const live = {
+      ratePct: 3.64,
+      effectiveDate: '2026-12-23',
+      source: 'NY Fed EFFR' as const,
+      fetchedAt: '2026-12-26T00:00:00Z',
+    };
+    expect(shouldApplyLiveRiskFreeRate(true, 4.14, live)).toBe(3.64);
+    expect(shouldApplyLiveRiskFreeRate(undefined, undefined, live)).toBe(3.64);
+    expect(shouldApplyLiveRiskFreeRate(true, 3.64, live)).toBeNull();
+    expect(shouldApplyLiveRiskFreeRate(false, 4.14, live)).toBeNull();
+    expect(shouldApplyLiveRiskFreeRate(true, 4.14, null)).toBeNull();
   });
 });

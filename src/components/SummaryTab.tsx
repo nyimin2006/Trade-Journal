@@ -22,6 +22,7 @@ import { getSetupLabel } from '../utils/settings';
 import {
   computeBreakevenWinRate,
   computeNonBeWinRate,
+  formatBreakevenPayoffContext,
   formatSignedPct,
   formatSignedR,
 } from '../utils/formatters';
@@ -123,6 +124,11 @@ export function SummaryTab({
     const nonBeWinRate = computeNonBeWinRate(quant.winCount, quant.lossCount);
     const breakevenWinRate =
       quant.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
+    const breakevenContext = formatBreakevenPayoffContext(
+      quant.breakEvenWinRate,
+      quant.payoffRatio,
+      triggerR,
+    );
     const breakevenMarginPct =
       nonBeWinRate !== null
         ? Number((nonBeWinRate - breakevenWinRate).toFixed(1))
@@ -220,7 +226,7 @@ export function SummaryTab({
             category: 'focus',
             tone: 'warning',
             title: 'Be pickier with your entries',
-            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need at ${triggerR}R. Pass on B/C setups and wait for A+ or A.`,
+            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need ${breakevenContext}. Pass on B/C setups and wait for A+ or A.`,
             impact: `${breakevenMarginPct}%`,
           });
         } else {
@@ -228,8 +234,8 @@ export function SummaryTab({
             id: 'be-margin-ok',
             category: 'keep',
             tone: 'positive',
-            title: `Your ${triggerR}R cushion is healthy`,
-            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, giving you a +${breakevenMarginPct}% cushion above the ${breakevenWinRate.toFixed(1)}% breakeven line at ${triggerR}R.`,
+            title: 'Your breakeven cushion is healthy',
+            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, giving you a +${breakevenMarginPct}% cushion above the ${breakevenWinRate.toFixed(1)}% breakeven line ${breakevenContext}.`,
             impact: `+${breakevenMarginPct}%`,
           });
         }
@@ -309,6 +315,7 @@ export function SummaryTab({
       nonBeWinRate:
         nonBeWinRate !== null ? Number(nonBeWinRate.toFixed(1)) : null,
       breakevenWinRate: Number(breakevenWinRate.toFixed(1)),
+      breakevenContext,
       breakevenMarginPct,
       setupBuckets,
       bestSetup,
@@ -452,9 +459,9 @@ export function SummaryTab({
           {summary.nonBeWinRate !== null &&
           summary.breakevenMarginPct !== null ? (
             <p>
-              At {triggerR}R, you only need to win{' '}
+              To stay flat {summary.breakevenContext}, you only need to win{' '}
               <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
-              of your decisive trades to stay flat. You&apos;re winning{' '}
+              of your decisive trades. You&apos;re winning{' '}
               <strong
                 className={
                   summary.breakevenMarginPct >= 0
@@ -470,9 +477,9 @@ export function SummaryTab({
             </p>
           ) : (
             <p>
-              At {triggerR}R, you need to win{' '}
+              To stay flat {summary.breakevenContext}, you need to win{' '}
               <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
-              of decisive trades to stay flat. No TP or SL trades have closed
+              of decisive trades. No TP or SL trades have closed
               yet (all {summary.beCount} closed{' '}
               {summary.beCount === 1 ? 'trade' : 'trades'} ended at breakeven).
             </p>

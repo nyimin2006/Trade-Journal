@@ -3,17 +3,20 @@ import type { UserSettings } from '../types/trade';
 import {
   fetchLiveRiskFreeRateWithStatus,
   readCachedRiskFreeRate,
+  shouldApplyLiveRiskFreeRate,
   type LiveRiskFreeRate,
 } from '../utils/riskFreeRate';
 
 interface UseRiskFreeRateParams {
   riskFreeRateAuto: boolean | undefined;
+  riskFreeRatePct: number | undefined;
   settingsRef: MutableRefObject<UserSettings>;
   onApplyRate: (next: UserSettings) => void;
 }
 
 export function useRiskFreeRate({
   riskFreeRateAuto,
+  riskFreeRatePct,
   settingsRef,
   onApplyRate,
 }: UseRiskFreeRateParams) {
@@ -38,13 +41,15 @@ export function useRiskFreeRate({
       if (!res.rate) return;
       setLiveFedRate(res.rate);
       const cur = settingsRef.current;
-      if (
-        cur.riskFreeRateAuto !== false &&
-        Math.abs((cur.riskFreeRatePct ?? 4.14) - res.rate.ratePct) > 1e-6
-      ) {
+      const nextPct = shouldApplyLiveRiskFreeRate(
+        cur.riskFreeRateAuto,
+        cur.riskFreeRatePct,
+        res.rate,
+      );
+      if (nextPct !== null) {
         onApplyRate({
           ...cur,
-          riskFreeRatePct: res.rate.ratePct,
+          riskFreeRatePct: nextPct,
         });
       }
     });
@@ -52,6 +57,21 @@ export function useRiskFreeRate({
       cancelled = true;
     };
   }, [riskFreeRateAuto, settingsRef, onApplyRate]);
+
+  useEffect(() => {
+    const cur = settingsRef.current;
+    const nextPct = shouldApplyLiveRiskFreeRate(
+      cur.riskFreeRateAuto,
+      cur.riskFreeRatePct,
+      liveFedRate,
+    );
+    if (nextPct !== null) {
+      onApplyRate({
+        ...cur,
+        riskFreeRatePct: nextPct,
+      });
+    }
+  }, [riskFreeRateAuto, riskFreeRatePct, liveFedRate, settingsRef, onApplyRate]);
 
   const handleRefreshRiskFreeRate = useCallback(async () => {
     setRetryingFedRate(true);

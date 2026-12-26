@@ -12,7 +12,7 @@ import {
   round2,
 } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
-import { formatWeekOrdinal } from '../utils/formatters';
+import { formatWeeklyNoteLabel } from '../utils/formatters';
 import {
   drawdownRTier,
   higherIsBetterTier,
@@ -88,44 +88,6 @@ function getDefaultYear(trades: Trade[]): string {
     if (parts) return parts.year;
   }
   return String(new Date().getFullYear());
-}
-
-function formatWeeklyNoteLabel(dateKey: string, selectedMonth?: string): string {
-  const sundayStr = dateKey.slice(5);
-  const m = sundayStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return `Week of ${sundayStr}`;
-  const sunday = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  if (Number.isNaN(sunday.getTime())) return `Week of ${sundayStr}`;
-
-  let targetYear: number;
-  let targetMonthIdx: number;
-  const sm = selectedMonth?.match(/^(\d{4})-(\d{2})$/);
-  if (sm) {
-    targetYear = Number(sm[1]);
-    targetMonthIdx = Number(sm[2]) - 1;
-  } else {
-    const saturday = new Date(
-      sunday.getFullYear(),
-      sunday.getMonth(),
-      sunday.getDate() + 6,
-    );
-    targetYear = saturday.getFullYear();
-    targetMonthIdx = saturday.getMonth();
-  }
-
-  const firstOfMonth = new Date(targetYear, targetMonthIdx, 1);
-  const firstWeekSunday = new Date(
-    targetYear,
-    targetMonthIdx,
-    1 - firstOfMonth.getDay(),
-  );
-  const weekNum =
-    Math.round(
-      (sunday.getTime() - firstWeekSunday.getTime()) / (7 * 86_400_000),
-    ) + 1;
-  return weekNum >= 1 && weekNum <= 6
-    ? `${formatWeekOrdinal(weekNum)} (${sundayStr})`
-    : `Week of ${sundayStr}`;
 }
 
 export function MonthlyReportModal({
@@ -822,7 +784,12 @@ export function MonthlyReportModal({
                     <div className="mb-1 flex items-center justify-between font-semibold text-cyan-300">
                       <span>
                         {n.date.startsWith('WEEK-')
-                          ? formatWeeklyNoteLabel(n.date, effectiveMonth)
+                          ? formatWeeklyNoteLabel(
+                              n.date,
+                              reportPeriod === 'monthly'
+                                ? effectiveMonth
+                                : undefined,
+                            )
                           : n.date}
                         {n.mode === 'live_account' && n.accountId && accountNameById?.get(n.accountId)
                           ? ` · ${accountNameById.get(n.accountId)}`
