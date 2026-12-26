@@ -20,6 +20,8 @@ export interface RecapCardStats {
   netPct: number;
   winRateExclBe: number | null;
   rulesFollowedPct: number | null;
+  activeDays: number;
+  beDays: number;
   greenDays: number;
   redDays: number;
   bestSession: SessionType | null;
@@ -146,6 +148,9 @@ export function computeRecapCardStats(
     }
   }
 
+  const activeDays = dayMap.size;
+  const beDays = activeDays - greenDays - redDays;
+
   return {
     totalTrades: closed.length,
     tpCount,
@@ -155,6 +160,8 @@ export function computeRecapCardStats(
     netPct,
     winRateExclBe,
     rulesFollowedPct,
+    activeDays,
+    beDays,
     greenDays,
     redDays,
     bestSession,
@@ -428,8 +435,11 @@ export async function exportMonthlyCalendarPng(opts: {
     },
     {
       label: 'ACTIVE DAYS',
-      value: `${stats.greenDays + stats.redDays}`,
-      sub: `${stats.greenDays} green · ${stats.redDays} red`,
+      value: String(stats.activeDays),
+      sub:
+        stats.beDays > 0
+          ? `${stats.greenDays} green · ${stats.beDays} BE · ${stats.redDays} red`
+          : `${stats.greenDays} green · ${stats.redDays} red`,
       color: PALETTE.text,
     },
   ];

@@ -37,6 +37,10 @@ describe('shareCardPng helpers', () => {
       1,
     );
     expect(allBe.winRateExclBe).toBeNull();
+    expect(allBe.activeDays).toBe(1);
+    expect(allBe.beDays).toBe(1);
+    expect(allBe.greenDays).toBe(0);
+    expect(allBe.redDays).toBe(0);
 
     const trades: Trade[] = [
       makeTrade({
@@ -82,6 +86,8 @@ describe('shareCardPng helpers', () => {
     expect(stats.netPct).toBe(2);
     expect(stats.winRateExclBe).toBe(50);
     expect(stats.rulesFollowedPct).toBe(66.67);
+    expect(stats.activeDays).toBe(3);
+    expect(stats.beDays).toBe(1);
     expect(stats.greenDays).toBe(1);
     expect(stats.redDays).toBe(1);
     expect(stats.bestSession).toBe('London');
