@@ -4,7 +4,7 @@ import {
   type Trade,
   type UserSettings,
 } from '../types/trade';
-import { computeQuantSummary, extractDateKey } from './quantMath';
+import { computeQuantSummary, extractDateKey, round2 } from './quantMath';
 import { formatLocalDateKey } from './formatters';
 
 export interface GuardrailBreach {
@@ -59,19 +59,26 @@ export function evaluateGuardrails(
   const todayTrades = trades.filter(
     (t) => extractDateKey(t.dateTime) === todayKey,
   );
-  const todayClosedR = todayTrades
-    .filter((t) => t.status !== 'Running')
+  const todayClosedR = trades
+    .filter(
+      (t) =>
+        t.status !== 'Running' &&
+        extractDateKey(t.closedAt || t.dateTime) === todayKey,
+    )
     .reduce((sum, t) => sum + t.actualGrowthR, 0);
-  const todayLossR = Math.max(0, Number((-todayClosedR).toFixed(2)));
+  const todayLossR = Math.max(0, round2(-todayClosedR));
   const todayTradeCount = todayTrades.length;
 
   const overallDdR =
     maxOverallDdR > 0
-      ? Number(
+      ? round2(
           Math.abs(
-            computeQuantSummary(trades, settings.riskPercentPerTrade)
-              .currentDrawdownR,
-          ).toFixed(2),
+            computeQuantSummary(
+              trades,
+              settings.riskPercentPerTrade,
+              settings.riskFreeRatePct,
+            ).currentDrawdownR,
+          ),
         )
       : 0;
 

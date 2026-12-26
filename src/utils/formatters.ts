@@ -1,3 +1,5 @@
+import { round2, roundTo } from './quantMath';
+
 const SHORT_MONTHS = [
   'Jan',
   'Feb',
@@ -23,12 +25,12 @@ const WEEK_ORDINALS = [
 ] as const;
 
 export function formatSignedR(val: number): string {
-  const n = Math.abs(val) < 0.005 ? 0 : val;
+  const n = round2(val);
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}R`;
 }
 
 export function formatSignedPct(val: number): string {
-  const n = Math.abs(val) < 0.005 ? 0 : val;
+  const n = round2(val);
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 }
 
@@ -104,9 +106,7 @@ export function computeNonBeWinRate(
   lossCount: number,
 ): number | null {
   const nonBeCount = winCount + lossCount;
-  return nonBeCount > 0
-    ? Number(((winCount / nonBeCount) * 100).toFixed(1))
-    : null;
+  return nonBeCount > 0 ? roundTo((winCount / nonBeCount) * 100, 1) : null;
 }
 
 export function formatLocalDateKey(date: Date): string {
@@ -116,7 +116,13 @@ export function formatLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function formatLocalDateTime(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${formatLocalDateKey(date)}T${hh}:${mm}`;
+}
+
 export function computeBreakevenWinRate(triggerR: number): number {
   const safeR = triggerR > 0 ? triggerR : 3;
-  return Number(((1 / (1 + safeR)) * 100).toFixed(1));
+  return roundTo((1 / (1 + safeR)) * 100, 1);
 }

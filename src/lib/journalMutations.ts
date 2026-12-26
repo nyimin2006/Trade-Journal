@@ -8,6 +8,7 @@ import type {
 } from '../types/trade';
 import { round2 } from '../utils/quantMath';
 import { buildSampleDataset } from '../utils/sampleTrades';
+import { formatLocalDateTime } from '../utils/formatters';
 import {
   clampText,
   DB_MAX_ACCOUNT_DESC_LEN,
@@ -93,6 +94,7 @@ export async function quickCloseRunningTrade({
       ...existing,
       status: outcome,
       ...outcomeFields,
+      closedAt: formatLocalDateTime(new Date()),
       version: (existing.version ?? 0) + 1,
       updatedAt: nextMonotonicIsoTimestamp(existing.updatedAt),
       syncStatus: 'pending',
@@ -375,6 +377,12 @@ export async function saveTradeWithAttachments(params: {
     }
     const nowIso = nextMonotonicIsoTimestamp(existing?.updatedAt);
     const tradeUuid = existing?.uuid ?? generateUuid();
+    const resolvedClosedAt =
+      tradeData.status === 'Running'
+        ? undefined
+        : existing?.status === 'Running'
+          ? tradeData.closedAt ?? formatLocalDateTime(new Date())
+          : tradeData.closedAt ?? existing?.closedAt;
 
     const baseTrade: Trade = {
       ...tradeData,
@@ -382,6 +390,7 @@ export async function saveTradeWithAttachments(params: {
       uuid: tradeUuid,
       mode: resolvedMode,
       accountId: resolvedAccountId,
+      closedAt: resolvedClosedAt,
       version: (existing?.version ?? 0) + 1,
       updatedAt: nowIso,
       deletedAt: null,

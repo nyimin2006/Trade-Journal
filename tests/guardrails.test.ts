@@ -239,4 +239,36 @@ describe('risk guardrails enforcement helpers', () => {
     // Trades 3 & 4 leave R:R net current drawdown at only 1R (< 2R) -> unbreached!
     expect(rrCandidate).toEqual([]);
   });
+
+  test('attributes daily_loss to closedAt date when a trade opens on a prior day and closes today', () => {
+    const trades: Trade[] = [
+      makeTrade({
+        id: 1,
+        dateTime: '2026-12-04T15:00',
+        closedAt: '2026-12-05T09:30',
+        status: 'SL Hit',
+        actualGrowthR: -2,
+      }),
+      makeTrade({
+        id: 2,
+        dateTime: '2026-12-04T10:00',
+        status: 'SL Hit',
+        actualGrowthR: -1,
+      }),
+    ];
+    const settings = makeSettings({
+      maxDailyLossR: 2,
+      maxOverallDrawdownR: 0,
+      maxTradesPerDay: 2,
+    });
+
+    const evalToday = evaluateGuardrails(trades, settings, '2026-12-05');
+    expect(evalToday.todayLossR).toBe(2);
+    expect(evalToday.todayTradeCount).toBe(0);
+    expect(evalToday.breaches.map((b) => b.rule)).toEqual(['daily_loss']);
+
+    const evalYesterday = evaluateGuardrails(trades, settings, '2026-12-04');
+    expect(evalYesterday.todayLossR).toBe(1);
+    expect(evalYesterday.todayTradeCount).toBe(2);
+  });
 });

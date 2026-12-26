@@ -53,6 +53,7 @@ import {
   extractCalendarParts,
   isWinningTrade,
   round2,
+  roundTo,
 } from '../utils/quantMath';
 import { kpiTextClass, netRTier } from '../utils/kpiColors';
 import { EdgeLabSection } from './EdgeLabSection';
@@ -177,7 +178,7 @@ export function AnalyticsTab({
         name: 'Trailing SL (Profit)',
         value: closedTrades.filter(
           (t) =>
-            t.status === 'Trailing SL' && !t.reached3R && t.actualGrowthR > 0,
+            t.status === 'Trailing SL' && !t.reached3R && t.actualGrowthR > 1e-9,
         ).length,
         fill: '#1197e2',
       },
@@ -185,7 +186,7 @@ export function AnalyticsTab({
         name: 'Trailing SL (Loss/BE)',
         value: closedTrades.filter(
           (t) =>
-            t.status === 'Trailing SL' && !t.reached3R && t.actualGrowthR <= 0,
+            t.status === 'Trailing SL' && !t.reached3R && t.actualGrowthR <= 1e-9,
         ).length,
         fill: '#ec4899',
       },
@@ -506,7 +507,10 @@ export function AnalyticsTab({
   const q = analytics.quant;
   const triggerR = settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
   const nonBeWinRate = computeNonBeWinRate(q.winCount, q.lossCount);
-  const beThreshold = q.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
+  const beThreshold = roundTo(
+    q.breakEvenWinRate ?? computeBreakevenWinRate(triggerR),
+    1,
+  );
   const beContext = formatBreakevenPayoffContext(
     q.breakEvenWinRate,
     q.payoffRatio,
@@ -523,8 +527,8 @@ export function AnalyticsTab({
       : [
           `You're at ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
           nonBeWinRate !== null
-            ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold}% needed to stay flat ${beContext}.`
-            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold}% needed ${beContext}).`,
+            ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold.toFixed(1)}% needed to stay flat ${beContext}.`
+            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold.toFixed(1)}% needed ${beContext}).`,
           bestSetup
             ? `${bestSetup.name} is leading your book at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
             : `Outcome split: ${q.winCount} TP, ${q.beCount} BE, and ${q.lossCount} SL.`,
@@ -555,8 +559,10 @@ export function AnalyticsTab({
           q.closedCount < 20
             ? `With ${q.closedCount} closed trades, keep logging; 20+ trades will make this read much clearer.`
             : q.pValue !== null && q.pValue < 0.05 && q.meanR > 0
-              ? `Your results are statistically significant (p = ${q.pValue.toFixed(3)}), pointing to a real edge.`
-              : `p-value is ${q.pValue !== null ? q.pValue.toFixed(3) : '-'}; keep executing your plan consistently to confirm edge.`,
+              ? `Your results are statistically significant (two-sided p = ${q.pValue.toFixed(3)}, < 2.5% one-sided luck risk), pointing to a real edge.`
+              : q.pValue !== null && q.pValue < 0.05 && q.meanR < 0
+                ? `Your results show a statistically significant negative edge (two-sided p = ${q.pValue.toFixed(3)}); pause and review your strategy rules.`
+                : `p-value is ${q.pValue !== null ? q.pValue.toFixed(3) : '-'}; keep executing your plan consistently to confirm edge.`,
           disciplineSeries.ruleBreakCount > 0
             ? `Breaking rules on ${disciplineSeries.ruleBreakCount} trade${disciplineSeries.ruleBreakCount === 1 ? '' : 's'} had a net impact of ${disciplineSeries.ruleBreakCostR > 0 ? `-${disciplineSeries.ruleBreakCostR.toFixed(2)}R` : signedR(-disciplineSeries.ruleBreakCostR)}.`
             : 'Clean discipline with zero rule breaks in this view.',

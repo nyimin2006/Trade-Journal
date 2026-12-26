@@ -84,6 +84,7 @@ describe('quickCloseRunningTrade', () => {
       expect(tp?.actualGrowthR).toBe(3);
       expect(tp?.reached3R).toBe(true);
       expect(tp?.aimedRR).toBe(3);
+      expect(tp?.closedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
       expect(txTables[0]).toContain(db.trades);
       expect(txTables[0]).toContain(db.appMeta);
 

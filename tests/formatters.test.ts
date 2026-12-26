@@ -3,6 +3,7 @@ import {
   computeBreakevenWinRate,
   computeNonBeWinRate,
   formatBreakevenPayoffContext,
+  formatLocalDateTime,
   formatMonthWeekOrdinal,
   formatSignedPct,
   formatSignedR,
@@ -23,6 +24,12 @@ describe('formatters', () => {
     expect(formatSignedPct(0)).toBe('0.00%');
     expect(formatSignedPct(-0.004)).toBe('0.00%');
     expect(formatSignedPct(0.004)).toBe('0.00%');
+    expect(formatSignedR(1.005)).toBe('+1.01R');
+    expect(formatSignedR(-1.005)).toBe('-1.01R');
+    expect(formatSignedPct(1.005)).toBe('+1.01%');
+    expect(formatLocalDateTime(new Date(2026, 11, 5, 9, 7))).toBe(
+      '2026-12-05T09:07',
+    );
   });
 
   test('formatWeekOrdinal handles weeks 1-6 and fallback', () => {

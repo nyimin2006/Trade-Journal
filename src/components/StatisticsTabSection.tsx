@@ -63,6 +63,8 @@ export function StatisticsTabSection({
 
   const isSignificant =
     quant.pValue !== null && quant.pValue < 0.05 && quant.meanR > 0;
+  const isStatisticallyNegative =
+    quant.pValue !== null && quant.pValue < 0.05 && quant.meanR < 0;
   const df = Math.max(0, quant.closedCount - 1);
 
   const sqnPerTradeStatus =
@@ -93,7 +95,7 @@ export function StatisticsTabSection({
       : [
           `Rolling ${quant.sqnSampleSize}-trade SQN is ${quant.sqn !== null ? quant.sqn.toFixed(2) : '-'} (${quant.sqnLabel}); SQN-per-Trade is ${quant.sqnPerTrade !== null ? quant.sqnPerTrade.toFixed(2) : '-'} (aim > 0.25); Annual Sharpe (Fed Funds ${quant.riskFreeRatePct.toFixed(2)}%) is ${formatRatio(quant.sharpeRatio)}.`,
           quant.pValue !== null
-            ? `Student-t test (t = ${quant.tStat?.toFixed(2) ?? '-'}, df = ${df}) gives p = ${quant.pValue.toFixed(4)} — ${isSignificant ? 'statistically significant edge (p < 0.05).' : 'not yet below p < 0.05.'}`
+            ? `Student-t test (t = ${quant.tStat?.toFixed(2) ?? '-'}, df = ${df}) gives p = ${quant.pValue.toFixed(4)} — ${isSignificant ? 'statistically significant positive edge (two-sided p < 0.05, < 2.5% one-sided luck risk).' : isStatisticallyNegative ? 'statistically significant negative edge (p < 0.05).' : 'not yet below two-sided p < 0.05.'}`
             : 'Log at least 2 closed trades with non-zero variance for Student-t hypothesis testing.',
           `Expectancy is ${formatSignedR(quant.meanR)} per trade (median ${quant.medianR !== null ? formatSignedR(quant.medianR) : '-'}, SD ${quant.stdDevR.toFixed(2)}R); 95% tail CVaR is ${quant.cvar95R !== null ? `${quant.cvar95R.toFixed(2)}R` : '-'}.`,
         ];
@@ -207,7 +209,7 @@ export function StatisticsTabSection({
             <Sigma className={`h-4 w-4 ${kpiTextClass(pValTier)}`} aria-hidden="true" />
           </div>
           <div
-            title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+            title="Two-sided Student-t p-value (H₀: expectancy = 0R). With positive expectancy, p < 0.05 means < 2.5% one-sided chance of luck; with negative expectancy, it confirms a losing edge."
             className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${kpiTextClass(
               pValTier,
             )}`}
@@ -216,8 +218,10 @@ export function StatisticsTabSection({
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             {isSignificant
-              ? 'p < 0.05: unlikely luck (real edge)'
-              : 'p = chance of luck (aim < 0.05)'}
+              ? 'p < 0.05: < 2.5% luck risk (real edge)'
+              : isStatisticallyNegative
+                ? 'p < 0.05: statistically negative edge'
+                : 'Two-sided p (aim < 0.05 with +R)'}
           </p>
         </div>
 
@@ -613,7 +617,7 @@ export function StatisticsTabSection({
                     : `${quant.payoffRatio.toFixed(2)} : 1`,
               ],
               [
-                'Win % (Excl. BE) vs Breakeven',
+                'Win % (Excl. BE) vs Realized Breakeven',
                 `${quant.nonBeWinRate !== null ? `${quant.nonBeWinRate.toFixed(1)}%` : '-'} vs ${quant.breakEvenWinRate !== null ? `${quant.breakEvenWinRate.toFixed(1)}%` : '-'}`,
               ],
               ['Recovery Factor', formatRatio(quant.recoveryFactor, 'x')],

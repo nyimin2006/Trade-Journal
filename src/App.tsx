@@ -1741,6 +1741,7 @@ export function App() {
       uuid: undefined,
       importFingerprint: undefined,
       dateTime: nowLocal,
+      closedAt: undefined,
       status: 'Running',
       actualGrowthR: 0,
       reached3R: false,

@@ -112,6 +112,7 @@ export interface Trade {
   legacyAccountLabel?: string;
   importFingerprint?: string;
   dateTime: string;
+  closedAt?: string;
   pair: string;
   direction?: TradeDirection;
   session: SessionType;

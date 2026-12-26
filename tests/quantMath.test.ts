@@ -11,6 +11,7 @@ import {
   extractCalendarParts,
   formatFixed,
   reconstructUnscaledRunnerR,
+  round2,
   runMonteCarloSimulation,
 } from '../src/utils/quantMath';
 
@@ -68,7 +69,7 @@ describe('quantMath core benchmark', () => {
     expect(s.recoveryFactor).toBe(3.5);
     expect(s.var95R).toBe(-1);
     expect(s.cvar95R).toBe(-1);
-    expect(s.edgeScore).toBe(93.06);
+    expect(s.edgeScore).toBe(41.62);
   });
 
   test('Edge Score is invariant to riskPct and Drawdown pillar is 0 when closedCount === 0', () => {
@@ -674,5 +675,112 @@ describe('Kelly avgLossR normalization & Statistics tab helpers', () => {
     const qSameDay = computeQuantSummary(sameDay, 1, 4);
     expect(qSameDay.sqnPerTrade).not.toBeNull();
     expect(qSameDay.sharpeRatio).toBeNull();
+  });
+});
+
+describe('audit fixes: round2, t-crit tail, dailySeries EOD DD, Edge Score damping, symmetric histogram, Kelly all-loss', () => {
+  test('round2 and formatFixed round half-away-from-zero cleanly without binary float drift', () => {
+    expect(round2(1.005)).toBe(1.01);
+    expect(round2(-1.005)).toBe(-1.01);
+    expect(round2(35.855)).toBe(35.86);
+    expect(round2(1e-7)).toBe(0);
+    expect(round2(1e21)).toBe(1e21);
+    expect(formatFixed(1.005)).toBe('1.01');
+    expect(formatFixed(-1.005)).toBe('-1.01');
+  });
+
+  test('computeRDistributionBins (>10 distinct values) bins negative halves symmetrically away from zero', () => {
+    const trades: Trade[] = [
+      makeTrade({ id: 1, status: 'SL Hit', actualGrowthR: -0.25 }),
+      makeTrade({ id: 2, status: 'TP Hit', actualGrowthR: 0.25 }),
+      makeTrade({ id: 3, status: 'SL Hit', actualGrowthR: -0.75 }),
+      makeTrade({ id: 4, status: 'TP Hit', actualGrowthR: 0.75 }),
+      ...Array.from({ length: 8 }, (_, i) =>
+        makeTrade({ id: 5 + i, status: 'TP Hit', actualGrowthR: 1.6 + i * 0.2 }),
+      ),
+    ];
+    const bins = computeRDistributionBins(trades);
+    const negHalf = bins.find((b) => b.rMid === -0.5);
+    const posHalf = bins.find((b) => b.rMid === 0.5);
+    const negOne = bins.find((b) => b.rMid === -1);
+    const posOne = bins.find((b) => b.rMid === 1);
+    expect(negHalf?.count).toBe(1);
+    expect(negHalf?.fill).toBe('#f43f5e');
+    expect(posHalf?.count).toBe(1);
+    expect(posHalf?.fill).toBe('#10b981');
+    expect(negOne?.count).toBe(1);
+    expect(posOne?.count).toBe(1);
+  });
+
+  test('dailySeries reports end-of-day relDdPct and compDdPct after same-day recovery', () => {
+    const trades: Trade[] = [
+      makeTrade({ id: 1, dateTime: '2026-10-01T09:00', status: 'SL Hit', actualGrowthR: -2 }),
+      makeTrade({ id: 2, dateTime: '2026-10-01T14:00', status: 'TP Hit', actualGrowthR: 3 }),
+    ];
+    const q = computeQuantSummary(trades, 1);
+    expect(q.maxDrawdownR).toBe(-2);
+    expect(q.dailySeries).toHaveLength(1);
+    expect(q.dailySeries[0].cumR).toBe(1);
+    expect(q.dailySeries[0].relDdPct).toBe(0);
+    expect(q.dailySeries[0].compDdPct).toBe(0);
+  });
+
+  test('studentTCrit95 shrinks smoothly above df = 240 without a step cliff', () => {
+    const mkSample = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        makeTrade({
+          id: i + 1,
+          dateTime: `2026-10-${String((i % 28) + 1).padStart(2, '0')}T10:00`,
+          status: i % 2 === 0 ? 'TP Hit' : 'SL Hit',
+          actualGrowthR: i % 2 === 0 ? 3 : -1,
+        }),
+      );
+    const q241 = computeQuantSummary(mkSample(241), 1);
+    const q242 = computeQuantSummary(mkSample(242), 1);
+    const w241 = (q241.expectancyCiHighR ?? 0) - (q241.expectancyCiLowR ?? 0);
+    const w242 = (q242.expectancyCiHighR ?? 0) - (q242.expectancyCiLowR ?? 0);
+    expect(w242).toBeLessThanOrEqual(w241);
+  });
+
+  test('Edge Score applies sqrt(N/30) small-sample damping below 30 trades and full weight at 30+', () => {
+    const mk = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        makeTrade({
+          id: i + 1,
+          dateTime: `2026-10-${String((i % 28) + 1).padStart(2, '0')}T10:00`,
+          status: i % 2 === 0 ? 'TP Hit' : 'SL Hit',
+          actualGrowthR: i % 2 === 0 ? 3 : -1,
+        }),
+      );
+    const q6 = computeQuantSummary(mk(6), 1);
+    const q18 = computeQuantSummary(mk(18), 1);
+    const q30 = computeQuantSummary(mk(30), 1);
+    expect(q6.edgeScore).not.toBeNull();
+    expect(q18.edgeScore).not.toBeNull();
+    expect(q30.edgeScore).not.toBeNull();
+    expect(q6.edgeScore!).toBeLessThan(q18.edgeScore!);
+    expect(q18.edgeScore!).toBeLessThan(q30.edgeScore!);
+  });
+
+  test('Kelly % returns 0 for all-loss books and null for all-win books', () => {
+    const allLoss = computeQuantSummary(
+      [
+        makeTrade({ id: 1, status: 'SL Hit', actualGrowthR: -1 }),
+        makeTrade({ id: 2, status: 'SL Hit', actualGrowthR: -1 }),
+      ],
+      1,
+    );
+    expect(allLoss.kellyPct).toBe(0);
+    expect(allLoss.halfKellyPct).toBe(0);
+
+    const allWin = computeQuantSummary(
+      [
+        makeTrade({ id: 1, status: 'TP Hit', actualGrowthR: 3 }),
+        makeTrade({ id: 2, status: 'TP Hit', actualGrowthR: 3 }),
+      ],
+      1,
+    );
+    expect(allWin.kellyPct).toBeNull();
+    expect(allWin.halfKellyPct).toBeNull();
   });
 });

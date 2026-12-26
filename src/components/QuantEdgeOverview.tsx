@@ -22,7 +22,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { QuantSummary } from '../utils/quantMath';
-import { formatFixed } from '../utils/quantMath';
+import { formatFixed, round2 } from '../utils/quantMath';
 import {
   drawdownRTier,
   higherIsBetterTier,
@@ -45,10 +45,10 @@ export function QuantEdgeOverview({
   quant,
   maxOverallDrawdownR,
 }: QuantEdgeOverviewProps) {
-  const currentDdAbsR = Math.abs(quant.maxDrawdownR);
+  const openDdAbsR = round2(Math.abs(quant.currentDrawdownR));
   const ddRatio =
     maxOverallDrawdownR > 0
-      ? Math.max(0, Math.min(100, (currentDdAbsR / maxOverallDrawdownR) * 100))
+      ? Math.max(0, Math.min(100, (openDdAbsR / maxOverallDrawdownR) * 100))
       : 0;
 
   const formatRatio = (val: number | null, suffix = ''): string => {
@@ -59,15 +59,19 @@ export function QuantEdgeOverview({
 
   const isStatisticallySignificant =
     quant.pValue !== null && quant.pValue < 0.05 && quant.meanR > 0;
+  const isStatisticallyNegative =
+    quant.pValue !== null && quant.pValue < 0.05 && quant.meanR < 0;
 
   const edgeStatusLabel =
     quant.closedCount === 0
       ? 'No Closed Trades'
       : isStatisticallySignificant
         ? 'Proven Edge'
-        : quant.meanR <= 0
-          ? 'No Edge Yet'
-          : 'Needs More Trades';
+        : isStatisticallyNegative
+          ? 'Negative Edge'
+          : quant.meanR <= 0
+            ? 'No Edge Yet'
+            : 'Needs More Trades';
 
   const expectancyTier = higherIsBetterTier(
     quant.closedCount > 0 ? quant.meanR : null,
@@ -195,7 +199,7 @@ export function QuantEdgeOverview({
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            Actual win rate (excl. BE) vs. breakeven threshold
+            Win % (excl. BE) vs. realized-payoff breakeven
           </p>
         </div>
 
@@ -303,7 +307,7 @@ export function QuantEdgeOverview({
             <Sigma className={`h-4 w-4 ${kpiTextClass(pValTier)}`} aria-hidden="true" />
           </div>
           <div
-            title="p-value (Student-t test): chance these results happened by pure luck if your true expectancy were 0R. Lower is better; below 0.05 (< 5%) rules out luck."
+            title="Two-sided Student-t p-value (H₀: expectancy = 0R). With positive expectancy, p < 0.05 means < 2.5% one-sided chance of luck; with negative expectancy, it confirms a losing edge."
             className={`tabular-nums mt-1.5 cursor-help text-xl font-bold underline decoration-dotted underline-offset-2 ${kpiTextClass(
               pValTier,
             )}`}
@@ -315,7 +319,7 @@ export function QuantEdgeOverview({
             {quant.tStat !== null ? quant.tStat.toFixed(2) : '-'}
           </p>
           <p className="mt-0.5 text-[10px] text-slate-500">
-            p = chance results are luck (aim &lt; 0.05)
+            Two-sided p (with +R, p &lt; 0.05 &rArr; &lt; 2.5% luck)
           </p>
         </div>
       </div>
@@ -485,7 +489,10 @@ export function QuantEdgeOverview({
               </h3>
               <p className="text-[11px] text-slate-400">
                 Weighted 0-100 composite: Win % (15), Profit Factor (25), Avg
-                Win/Loss (20), Drawdown (15), Recovery (10), Consistency (15).
+                Win/Loss (20), Drawdown (15), Recovery (10), Consistency (15)
+                {quant.edgeScore !== null && quant.closedCount < 30
+                  ? ` · Sample-damped (${quant.closedCount}/30 trades)`
+                  : '.'}
               </p>
             </div>
             <div className={`tabular-nums flex items-center gap-2 rounded-xl border px-3 py-1.5 ${kpiBadgeBoxClass(edgeScoreTier)}`}>
@@ -673,20 +680,45 @@ export function QuantEdgeOverview({
               <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">
-                    Max Drawdown Utilization (R)
-                  </span>
-                  <span className={`tabular-nums font-semibold ${kpiTextClass(maxDdTier)}`}>
                     {maxOverallDrawdownR > 0
-                      ? `${currentDdAbsR.toFixed(2)}R / ${maxOverallDrawdownR.toFixed(2)}R`
-                      : `${quant.maxDrawdownR.toFixed(2)}R (No limit)`}
+                      ? 'Open Drawdown Limit (R)'
+                      : 'Open Drawdown / Max DD (R)'}
+                  </span>
+                  <span
+                    className={`tabular-nums font-semibold ${
+                      maxOverallDrawdownR > 0
+                        ? ddRatio >= 100
+                          ? 'text-rose-400'
+                          : ddRatio >= 70
+                            ? 'text-amber-300'
+                            : 'text-emerald-400'
+                        : kpiTextClass(maxDdTier)
+                    }`}
+                  >
+                    {maxOverallDrawdownR > 0
+                      ? `${openDdAbsR.toFixed(2)}R / ${maxOverallDrawdownR.toFixed(2)}R`
+                      : `Cur ${quant.currentDrawdownR.toFixed(2)}R · Max ${quant.maxDrawdownR.toFixed(2)}R (No limit)`}
                   </span>
                 </div>
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#18181b]">
                   <div
-                    className="h-full rounded-full bg-rose-400 transition-all"
+                    className={`h-full rounded-full transition-all ${
+                      maxOverallDrawdownR > 0
+                        ? ddRatio >= 100
+                          ? 'bg-rose-500'
+                          : ddRatio >= 70
+                            ? 'bg-amber-400'
+                            : 'bg-emerald-400'
+                        : 'bg-rose-400'
+                    }`}
                     style={{ width: `${ddRatio}%` }}
                   />
                 </div>
+                {maxOverallDrawdownR > 0 && (
+                  <p className="tabular-nums mt-1.5 text-[10px] text-slate-400">
+                    Peak-to-trough Max DD: {quant.maxDrawdownR.toFixed(2)}R
+                  </p>
+                )}
               </div>
             </div>
           </div>

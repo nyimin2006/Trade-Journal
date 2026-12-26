@@ -17,6 +17,7 @@ import {
   extractCalendarParts,
   isWinningTrade,
   round2,
+  roundTo,
 } from '../utils/quantMath';
 import { getSetupLabel } from '../utils/settings';
 import {
@@ -122,8 +123,10 @@ export function SummaryTab({
     const slCount = quant.lossCount;
 
     const nonBeWinRate = computeNonBeWinRate(quant.winCount, quant.lossCount);
-    const breakevenWinRate =
-      quant.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
+    const breakevenWinRate = roundTo(
+      quant.breakEvenWinRate ?? computeBreakevenWinRate(triggerR),
+      1,
+    );
     const breakevenContext = formatBreakevenPayoffContext(
       quant.breakEvenWinRate,
       quant.payoffRatio,
@@ -131,7 +134,7 @@ export function SummaryTab({
     );
     const breakevenMarginPct =
       nonBeWinRate !== null
-        ? Number((nonBeWinRate - breakevenWinRate).toFixed(1))
+        ? roundTo(nonBeWinRate - breakevenWinRate, 1)
         : null;
 
     const setupBuckets = SETUPS.map((s) => {
@@ -555,7 +558,7 @@ export function SummaryTab({
               </div>
               <p className="mt-2 text-[11px] text-slate-400">
                 {summary.nonBeWinRate}% actual vs {summary.breakevenWinRate}%
-                needed (excl. BE)
+                needed {summary.breakevenContext} (excl. BE)
               </p>
             </>
           ) : (
@@ -564,8 +567,8 @@ export function SummaryTab({
                 -
               </div>
               <p className="mt-2 text-[11px] text-slate-400">
-                No decisive trades yet ({summary.breakevenWinRate}% needed excl.
-                BE)
+                No decisive trades yet ({summary.breakevenWinRate}% needed{' '}
+                {summary.breakevenContext}, excl. BE)
               </p>
             </>
           )}

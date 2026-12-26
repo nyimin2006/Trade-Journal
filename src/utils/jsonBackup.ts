@@ -286,6 +286,12 @@ function sanitizeImportedTrades(
       accountId,
       legacyAccountLabel,
       dateTime,
+      closedAt:
+        status !== 'Running' &&
+        typeof record.closedAt === 'string' &&
+        record.closedAt.trim()
+          ? clampText(record.closedAt.trim(), DB_MAX_DATE_TIME_LEN)
+          : undefined,
       pair,
       direction,
       session,

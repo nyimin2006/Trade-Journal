@@ -314,6 +314,14 @@ export function toLocalTradeFromRemote(
   const mode: OperatingMode =
     rt.mode === 'live_account' ? 'live_account' : 'rr';
 
+  const status = (rt.status as Trade['status']) ?? 'Running';
+  const closedAt =
+    status === 'Running'
+      ? undefined
+      : typeof rt.closed_at === 'string' && rt.closed_at.trim()
+        ? rt.closed_at.trim()
+        : lt?.closedAt;
+
   return {
     ...lt,
     uuid: String(rt.id),
@@ -322,6 +330,7 @@ export function toLocalTradeFromRemote(
     legacyAccountLabel: (rt.legacy_account_label as string | null) ?? undefined,
     importFingerprint: (rt.import_fingerprint as string | null) ?? undefined,
     dateTime: String(rt.date_time ?? ''),
+    closedAt,
     pair: String(rt.pair ?? ''),
     direction: (rt.direction as Trade['direction']) ?? undefined,
     session: (rt.session as Trade['session']) ?? 'London',

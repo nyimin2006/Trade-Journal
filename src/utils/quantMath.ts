@@ -4,11 +4,26 @@ const EPS = 1e-9;
 
 const EDGE_SCORE_VERSION = 2;
 
-export function round2(value: number): number {
+export function roundTo(value: number, digits = 2): number {
   if (!Number.isFinite(value)) return 0;
   const normalized = Math.abs(value) < EPS ? 0 : value;
-  const rounded = Number(normalized.toFixed(2));
+  if (normalized === 0) return 0;
+  const d = Math.max(0, Math.min(10, Math.floor(digits)));
+  const sign = normalized < 0 ? -1 : 1;
+  const abs = Math.abs(normalized);
+  if (abs >= 1e15) return normalized;
+  const factor = 10 ** d;
+  const str = abs.toString();
+  const scaled =
+    str.includes('e') || str.includes('E')
+      ? abs * factor
+      : Number(`${str}e${d}`);
+  const rounded = sign * (Math.round(scaled) / factor);
   return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+export function round2(value: number): number {
+  return roundTo(value, 2);
 }
 
 export function normalizeRiskPct(riskPct: number): number {
@@ -29,7 +44,9 @@ export function normalizeRiskFreeRatePct(rfPct?: number): number {
 
 /** toFixed() that never renders a negative zero (e.g. "-0.00"). */
 export function formatFixed(value: number, digits = 2): string {
-  const out = value.toFixed(digits);
+  if (!Number.isFinite(value)) return String(value);
+  const d = Math.max(0, Math.min(10, Math.floor(digits)));
+  const out = roundTo(value, d).toFixed(d);
   return /^-0(?:\.0+)?$/.test(out) ? out.slice(1) : out;
 }
 
@@ -61,30 +78,19 @@ const T_CRIT_95: Record<number, number> = {
   26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042,
 };
 
-// Two-sided 95% Student-t critical values for tail df > 30
-const T_CRIT_95_TAIL: Array<[number, number]> = [
-  [30, 2.042],
-  [40, 2.021],
-  [50, 2.009],
-  [60, 2.0],
-  [80, 1.99],
-  [100, 1.984],
-  [120, 1.98],
-  [240, 1.97],
-];
-
 function studentTCrit95(df: number): number {
-  if (df <= 0) return 1.96;
-  if (df <= 30) return T_CRIT_95[df] ?? 1.96;
-  for (let i = 1; i < T_CRIT_95_TAIL.length; i += 1) {
-    const [d0, v0] = T_CRIT_95_TAIL[i - 1];
-    const [d1, v1] = T_CRIT_95_TAIL[i];
-    if (df <= d1) {
-      const ratio = (df - d0) / (d1 - d0);
-      return v0 + (v1 - v0) * ratio;
-    }
-  }
-  return 1.96;
+  if (df <= 0) return 1.959964;
+  if (df <= 30) return T_CRIT_95[Math.floor(df)] ?? 1.959964;
+  const z = 1.959963984540054;
+  const z3 = z * z * z;
+  const z5 = z3 * z * z;
+  const z7 = z5 * z * z;
+  return (
+    z +
+    (z3 + z) / (4 * df) +
+    (5 * z5 + 16 * z3 + 3 * z) / (96 * df * df) +
+    (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * df * df * df)
+  );
 }
 
 export function isWinningTrade(t: Trade): boolean {
@@ -532,9 +538,9 @@ export function computeQuantSummary(
       dayR: prev.dayR + t.actualGrowthR,
       count: prev.count + 1,
       endCumR: eqPt.cumulativeR,
-      endRelDdPct: Math.min(prev.endRelDdPct, eqPt.relativeDdPct),
+      endRelDdPct: eqPt.relativeDdPct,
       endCompPct: eqPt.compoundPct,
-      endCompDdPct: Math.min(prev.endCompDdPct, eqPt.compoundDrawdownPct),
+      endCompDdPct: eqPt.compoundDrawdownPct,
     });
   });
 
@@ -691,8 +697,10 @@ export function computeQuantSummary(
       sRecovery * 10 +
       sConsistency * 15) /
     100;
+  const edgeSampleFactor =
+    closedCount > 0 ? Math.min(1, Math.sqrt(closedCount / 30)) : 0;
   const edgeScore: number | null =
-    closedCount >= 5 ? Math.round(weighted * 100) / 100 : null;
+    closedCount >= 5 ? round2(weighted * edgeSampleFactor) : null;
 
   const tStat: number | null =
     closedCount >= 2 && stdErrorR > EPS ? round2(meanR / stdErrorR) : null;
@@ -734,7 +742,10 @@ export function computeQuantSummary(
 
   let kellyPct: number | null = null;
   let halfKellyPct: number | null = null;
-  if (
+  if (lossCount > 0 && winCount === 0) {
+    kellyPct = 0;
+    halfKellyPct = 0;
+  } else if (
     nonBeCount > 0 &&
     payoffRatio !== null &&
     payoffRatio > 0 &&
@@ -1285,8 +1296,10 @@ export function computeRDistributionBins(
   // Otherwise group into 0.5R histogram bins
   const binMap = new Map<number, number>();
   for (const t of closedTrades) {
-    const bucket = Math.round(t.actualGrowthR * 2) / 2;
-    const normalized = Object.is(bucket, -0) ? 0 : bucket;
+    const r = round2(t.actualGrowthR);
+    const absHalf = Math.round(Math.abs(r) * 2) / 2;
+    const bucket = r < 0 ? -absHalf : absHalf;
+    const normalized = Math.abs(bucket) < EPS ? 0 : bucket;
     binMap.set(normalized, (binMap.get(normalized) ?? 0) + 1);
   }
   return Array.from(binMap.entries())

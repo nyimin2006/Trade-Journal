@@ -44,8 +44,23 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             <span className="rounded bg-[#17171b] px-1.5 py-0.5 text-[10px] text-slate-400">
               v{quant.edgeScoreVersion}
             </span>
+            {quant.edgeScore !== null && quant.closedCount < 30 && (
+              <span
+                title={`Sample-damped for ${quant.closedCount}/30 closed trades`}
+                className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300"
+              >
+                {quant.closedCount}/30t
+              </span>
+            )}
           </div>
-          <div className="tabular-nums">
+          <div
+            className="tabular-nums"
+            title={
+              quant.edgeScore !== null && quant.closedCount < 30
+                ? `Sample-damped for ${quant.closedCount}/30 closed trades`
+                : undefined
+            }
+          >
             {quant.edgeScore !== null ? (
               <span className={`text-lg font-bold ${kpiTextClass(edgeScoreTier)}`}>
                 {quant.edgeScore.toFixed(2)}
@@ -59,7 +74,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
           </div>
         </div>
 
-        <div role="img" aria-label="Edge Score 5-pillar radar chart">
+        <div role="img" aria-label="Edge Score 6-pillar radar chart">
           <ResponsiveContainer width="100%" height={240}>
           <RadarChart data={quant.edgePillars}>
             <PolarGrid stroke="#222228" />
