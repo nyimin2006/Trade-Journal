@@ -29,6 +29,7 @@ import * as supabaseModule from '../src/lib/supabaseClient';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  reconcilePlaybookDefinitions,
   sanitizeUserSettings,
   saveSettings,
 } from '../src/utils/settings';
@@ -2188,5 +2189,39 @@ describe('cold-audit regression fixes', () => {
         delete (globalThis as { navigator?: Navigator }).navigator;
       }
     }
+  });
+
+  test('reconcilePlaybookDefinitions adopts incoming cloud/import updates for untouched fields while preserving unsaved local edits', () => {
+    const step1 = reconcilePlaybookDefinitions(
+      { def1: '', def2: '', def3: '' },
+      { def1: '', def2: '', def3: '' },
+      { def1: 'Sweep Asian low', def2: 'OB retest', def3: '' },
+    );
+    expect(step1.nextDraft).toEqual({
+      def1: 'Sweep Asian low',
+      def2: 'OB retest',
+      def3: '',
+    });
+    expect(step1.nextSynced).toEqual({
+      def1: 'Sweep Asian low',
+      def2: 'OB retest',
+      def3: '',
+    });
+
+    const step2 = reconcilePlaybookDefinitions(
+      { def1: 'Unsaved local edit', def2: 'OB retest', def3: '' },
+      step1.nextSynced,
+      { def1: 'Remote v2', def2: 'Remote OB v2', def3: 'Sniper v2' },
+    );
+    expect(step2.nextDraft).toEqual({
+      def1: 'Unsaved local edit',
+      def2: 'Remote OB v2',
+      def3: 'Sniper v2',
+    });
+    expect(step2.nextSynced).toEqual({
+      def1: 'Remote v2',
+      def2: 'Remote OB v2',
+      def3: 'Sniper v2',
+    });
   });
 });

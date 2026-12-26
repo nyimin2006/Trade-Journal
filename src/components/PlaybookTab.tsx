@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Check, CheckSquare, Save } from 'lucide-react';
 import type { SetupType, Trade, UserSettings } from '../types/trade';
 import { DB_MAX_NOTE_LEN } from '../lib/dbLimits';
 import { isWinningTrade, round2 } from '../utils/quantMath';
+import {
+  reconcilePlaybookDefinitions,
+  type PlaybookDefinitions,
+} from '../utils/settings';
 
 interface PlaybookTabProps {
   trades?: Trade[];
@@ -20,19 +24,44 @@ export function PlaybookTab({
   const [def3, setDef3] = useState(settings.setup3Definition ?? '');
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const isDirty =
-    def1 !== (settings.setup1Definition ?? '') ||
-    def2 !== (settings.setup2Definition ?? '') ||
-    def3 !== (settings.setup3Definition ?? '');
+  const syncedRef = useRef<PlaybookDefinitions>({
+    def1: settings.setup1Definition ?? '',
+    def2: settings.setup2Definition ?? '',
+    def3: settings.setup3Definition ?? '',
+  });
+  const draftRef = useRef<PlaybookDefinitions>({ def1, def2, def3 });
+  draftRef.current = { def1, def2, def3 };
+  const savedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isDirty) {
-      setDef1(settings.setup1Definition ?? '');
-      setDef2(settings.setup2Definition ?? '');
-      setDef3(settings.setup3Definition ?? '');
-    }
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const isDirty =
+    def1.trim() !== (settings.setup1Definition ?? '').trim() ||
+    def2.trim() !== (settings.setup2Definition ?? '').trim() ||
+    def3.trim() !== (settings.setup3Definition ?? '').trim();
+
+  useEffect(() => {
+    const incoming: PlaybookDefinitions = {
+      def1: settings.setup1Definition ?? '',
+      def2: settings.setup2Definition ?? '',
+      def3: settings.setup3Definition ?? '',
+    };
+    const { nextDraft, nextSynced } = reconcilePlaybookDefinitions(
+      draftRef.current,
+      syncedRef.current,
+      incoming,
+    );
+    syncedRef.current = nextSynced;
+    if (nextDraft.def1 !== draftRef.current.def1) setDef1(nextDraft.def1);
+    if (nextDraft.def2 !== draftRef.current.def2) setDef2(nextDraft.def2);
+    if (nextDraft.def3 !== draftRef.current.def3) setDef3(nextDraft.def3);
   }, [
-    isDirty,
     settings.setup1Definition,
     settings.setup2Definition,
     settings.setup3Definition,
@@ -57,14 +86,27 @@ export function PlaybookTab({
   }, [trades]);
 
   const handleSave = () => {
+    const trimmed1 = def1.trim();
+    const trimmed2 = def2.trim();
+    const trimmed3 = def3.trim();
+    setDef1(trimmed1);
+    setDef2(trimmed2);
+    setDef3(trimmed3);
+    syncedRef.current = { def1: trimmed1, def2: trimmed2, def3: trimmed3 };
     onSaveSettings({
       ...settings,
-      setup1Definition: def1.trim(),
-      setup2Definition: def2.trim(),
-      setup3Definition: def3.trim(),
+      setup1Definition: trimmed1,
+      setup2Definition: trimmed2,
+      setup3Definition: trimmed3,
     });
     setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 2000);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      savedTimerRef.current = null;
+      setSavedNotice(false);
+    }, 2000);
   };
 
   const setups = [

@@ -327,3 +327,24 @@ export function getSetupLabel(setup: SetupType, settings: UserSettings): string 
   if (setup === 'Setup 2') return settings.setup2Name;
   return settings.setup3Name;
 }
+
+export interface PlaybookDefinitions {
+  def1: string;
+  def2: string;
+  def3: string;
+}
+
+export function reconcilePlaybookDefinitions(
+  draft: PlaybookDefinitions,
+  lastSynced: PlaybookDefinitions,
+  incoming: PlaybookDefinitions,
+): { nextDraft: PlaybookDefinitions; nextSynced: PlaybookDefinitions } {
+  return {
+    nextDraft: {
+      def1: draft.def1 === lastSynced.def1 ? incoming.def1 : draft.def1,
+      def2: draft.def2 === lastSynced.def2 ? incoming.def2 : draft.def2,
+      def3: draft.def3 === lastSynced.def3 ? incoming.def3 : draft.def3,
+    },
+    nextSynced: { ...incoming },
+  };
+}
