@@ -1,6 +1,6 @@
 import type { Trade, UserSettings } from '../types/trade';
 import { getSetupLabel } from './settings';
-import { formatFixed } from './quantMath';
+import { formatFixed, normalizeRiskPct } from './quantMath';
 import { formatLocalDateKey } from './formatters';
 import { isSafeHttpUrl } from './image';
 
@@ -74,7 +74,7 @@ export function buildCsvContent(
   ];
 
   const rows = trades.map((trade) => {
-    const rawPct = trade.actualGrowthR * settings.riskPercentPerTrade;
+    const rawPct = trade.actualGrowthR * normalizeRiskPct(settings.riskPercentPerTrade);
     const pct = formatFixed(Math.abs(rawPct) < 1e-9 ? 0 : rawPct);
     const modeLabel =
       trade.mode === 'live_account' ? 'Live Account' : 'R:R Mode';

@@ -15,7 +15,7 @@ import {
 import type { ChartSlide, Trade, UserSettings } from '../types/trade';
 import { buildChartSlides, isCloudRef } from '../utils/image';
 import { getSetupLabel } from '../utils/settings';
-import { formatFixed, round2 } from '../utils/quantMath';
+import { formatFixed, normalizeRiskPct, round2 } from '../utils/quantMath';
 
 interface TradeReviewDrawerProps {
   trade: Trade;
@@ -92,7 +92,7 @@ export function TradeReviewDrawer({
       : undefined;
 
   const slides = buildChartSlides(trade);
-  const pctVal = round2(trade.actualGrowthR * settings.riskPercentPerTrade);
+  const pctVal = round2(trade.actualGrowthR * normalizeRiskPct(settings.riskPercentPerTrade));
   const pctStr = formatFixed(pctVal);
   const triggerLabel = `${settings.partialTriggerR}R`;
 
@@ -170,7 +170,7 @@ export function TradeReviewDrawer({
               disabled={!hasNext}
               onClick={onNext}
               aria-label="Next trade"
-              title="Next trade (←’)"
+              title="Next trade (→)"
               className="rounded-lg border border-slate-700 bg-[#08080a] p-1.5 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

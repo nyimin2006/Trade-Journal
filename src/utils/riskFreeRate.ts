@@ -170,11 +170,21 @@ export async function fetchLiveRiskFreeRateWithStatus(options?: {
   }
 }
 
-export async function fetchLiveRiskFreeRate(options?: {
-  force?: boolean;
-  fetchImpl?: typeof fetch;
-  nowMs?: number;
-}): Promise<LiveRiskFreeRate | null> {
-  const res = await fetchLiveRiskFreeRateWithStatus(options);
-  return res.rate;
+export function resolveAutoRiskFreeRatePct(
+  liveFedRate: LiveRiskFreeRate | null | undefined,
+  savedRatePct: number | undefined,
+  fallback = 4.14,
+): number {
+  if (liveFedRate && Number.isFinite(liveFedRate.ratePct)) {
+    return liveFedRate.ratePct;
+  }
+  if (
+    typeof savedRatePct === 'number' &&
+    Number.isFinite(savedRatePct) &&
+    savedRatePct >= 0 &&
+    savedRatePct <= 100
+  ) {
+    return savedRatePct;
+  }
+  return fallback;
 }

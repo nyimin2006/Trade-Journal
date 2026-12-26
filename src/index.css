@@ -198,6 +198,7 @@ html[data-theme='light'] .text-slate-500 {
 /* Darken bright 200/300/400 pastel accents in Light Theme so text stays WCAG AA readable */
 html[data-theme='light'] .text-sky-200,
 html[data-theme='light'] .text-sky-300,
+html[data-theme='light'] .text-sky-400,
 html[data-theme='light'] .text-cyan-200,
 html[data-theme='light'] .text-cyan-300,
 html[data-theme='light'] .text-cyan-400,

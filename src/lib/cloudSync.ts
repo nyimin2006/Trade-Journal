@@ -1564,6 +1564,15 @@ async function executeCloudSyncInternal(
               brandSubtitle: remoteSettings.brand_subtitle,
               theme: remoteSettings.theme,
               riskPercentPerTrade: Number(remoteSettings.risk_percent_per_trade),
+              riskFreeRatePct:
+                remoteSettings.risk_free_rate_pct !== undefined &&
+                remoteSettings.risk_free_rate_pct !== null
+                  ? Number(remoteSettings.risk_free_rate_pct)
+                  : undefined,
+              riskFreeRateAuto:
+                typeof remoteSettings.risk_free_rate_auto === 'boolean'
+                  ? remoteSettings.risk_free_rate_auto
+                  : undefined,
               partialTriggerR: Number(remoteSettings.partial_trigger_r),
               partialClosePct: Number(remoteSettings.partial_close_pct),
               maxDailyLossR: Number(remoteSettings.max_daily_loss_r),
@@ -1598,6 +1607,8 @@ async function executeCloudSyncInternal(
             brand_subtitle: activeLocalSettings.brandSubtitle,
             theme: activeLocalSettings.theme,
             risk_percent_per_trade: activeLocalSettings.riskPercentPerTrade,
+            risk_free_rate_pct: activeLocalSettings.riskFreeRatePct ?? 4.14,
+            risk_free_rate_auto: activeLocalSettings.riskFreeRateAuto ?? true,
             partial_trigger_r: activeLocalSettings.partialTriggerR,
             partial_close_pct: activeLocalSettings.partialClosePct,
             max_daily_loss_r: activeLocalSettings.maxDailyLossR,

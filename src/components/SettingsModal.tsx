@@ -20,7 +20,10 @@ import {
   DB_MAX_LABEL_LEN,
 } from '../lib/dbLimits';
 import { sanitizeUserSettings } from '../utils/settings';
-import type { LiveRiskFreeRate } from '../utils/riskFreeRate';
+import {
+  resolveAutoRiskFreeRatePct,
+  type LiveRiskFreeRate,
+} from '../utils/riskFreeRate';
 
 interface SettingsModalProps {
   settings: UserSettings;
@@ -395,8 +398,15 @@ export function SettingsModal({
                     onClick={() => {
                       const nextAuto = !riskFreeAuto;
                       setRiskFreeAuto(nextAuto);
-                      if (nextAuto && liveFedRate) {
-                        setRiskFreeStr(String(liveFedRate.ratePct));
+                      if (nextAuto) {
+                        setRiskFreeStr(
+                          String(
+                            resolveAutoRiskFreeRatePct(
+                              liveFedRate,
+                              settings.riskFreeRatePct,
+                            ),
+                          ),
+                        );
                       }
                     }}
                     className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${

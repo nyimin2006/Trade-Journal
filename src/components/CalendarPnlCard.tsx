@@ -306,7 +306,7 @@ export function CalendarPnlCard({
     }
   }, [targetIdentity, persistedNote, persistedMood]);
 
-  const { year, monthIndex, monthLabel, weeks, monthSummary, rawDailyMap: _unused } = (() => {
+  const { year, monthIndex, monthLabel, weeks, monthSummary } = useMemo(() => {
     const [yStr, mStr] = viewMonth.split('-');
     const y = Number(yStr) || new Date().getFullYear();
     const mIdx = (Number(mStr) || 1) - 1;
@@ -317,18 +317,6 @@ export function CalendarPnlCard({
     const label = firstDay.toLocaleDateString(undefined, {
       month: 'long',
       year: 'numeric',
-    });
-
-    const rawByDate = new Map<string, { rawR: number; count: number }>();
-    trades.forEach((t) => {
-      if (t.status === 'Running') return;
-      const key = toLocalDateKey(t.dateTime);
-      if (!key) return;
-      const prev = rawByDate.get(key) ?? { rawR: 0, count: 0 };
-      rawByDate.set(key, {
-        rawR: prev.rawR + t.actualGrowthR,
-        count: prev.count + 1,
-      });
     });
 
     type GridCell = {
@@ -360,7 +348,7 @@ export function CalendarPnlCard({
     for (let d = 1; d <= daysInMonth; d += 1) {
       const dateKey = `${y}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const stats = dailyMap.get(dateKey) ?? null;
-      const rawDay = rawByDate.get(dateKey);
+      const rawDay = rawDailyMap.get(dateKey);
       if (rawDay && stats) {
         netRawR += rawDay.rawR;
         totalTrades += rawDay.count;
@@ -415,7 +403,7 @@ export function CalendarPnlCard({
           sundayDate.getMonth(),
           sundayDate.getDate() + offset,
         );
-        const rawDay = rawByDate.get(formatLocalDateKey(dObj));
+        const rawDay = rawDailyMap.get(formatLocalDateKey(dObj));
         if (rawDay) {
           wRawR += rawDay.rawR;
           wCount += rawDay.count;
@@ -437,7 +425,6 @@ export function CalendarPnlCard({
       monthIndex: mIdx,
       monthLabel: label,
       weeks: weekRows,
-      rawDailyMap: rawByDate,
       monthSummary: {
         netR: round2(netRawR),
         netPct: round2(netRawR * safeRiskPct),
@@ -446,7 +433,7 @@ export function CalendarPnlCard({
         totalTrades,
       },
     };
-  })();
+  }, [viewMonth, dailyMap, rawDailyMap, safeRiskPct]);
 
   return (
     <section className="rounded-2xl border border-slate-800 bg-[#101013] p-5 shadow-lg">

@@ -58,7 +58,6 @@ interface SidebarShellProps {
   filtersOpen: boolean;
   reportOpen?: boolean;
   tradeCount: number;
-  playbookCount: number;
   needsBackup: boolean;
   lastBackupAt: number;
   autoSaveFileName: string | null;

@@ -56,11 +56,7 @@ import {
   type TradingAccount,
   type UserSettings,
 } from './types/trade';
-import {
-  fetchLiveRiskFreeRateWithStatus,
-  readCachedRiskFreeRate,
-  type LiveRiskFreeRate,
-} from './utils/riskFreeRate';
+import { useRiskFreeRate } from './hooks/useRiskFreeRate';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -236,12 +232,25 @@ export function App() {
   const [filters, setFilters] = useState<GlobalFilters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
-  const [liveFedRate, setLiveFedRate] = useState<LiveRiskFreeRate | null>(() =>
-    readCachedRiskFreeRate(),
-  );
-  const [fedRateError, setFedRateError] = useState<string | null>(null);
-  const [fedRateWarningDismissed, setFedRateWarningDismissed] = useState(false);
-  const [retryingFedRate, setRetryingFedRate] = useState(false);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const applyAutoRiskFreeRate = useCallback((next: UserSettings) => {
+    settingsRef.current = next;
+    setSettings(next);
+    saveSettings(next);
+  }, []);
+  const {
+    liveFedRate,
+    fedRateError,
+    fedRateWarningDismissed,
+    setFedRateWarningDismissed,
+    retryingFedRate,
+    handleRefreshRiskFreeRate,
+  } = useRiskFreeRate({
+    riskFreeRateAuto: settings.riskFreeRateAuto,
+    settingsRef,
+    onApplyRate: applyAutoRiskFreeRate,
+  });
 
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [tradeModalGuardrailOverride, setTradeModalGuardrailOverride] =
@@ -269,8 +278,6 @@ export function App() {
   const [linkedFileHandle, setLinkedFileHandle] =
     useState<WritableFileHandleLike | null>(null);
   const linkedFileHandleRef = useRef<WritableFileHandleLike | null>(null);
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
   const [toastState, setToastState] = useState<{
     message: string;
@@ -966,16 +973,6 @@ export function App() {
         filters,
       ),
     [hydratedTrades, filters],
-  );
-
-  const playbookCount = useMemo(
-    () =>
-      filteredTrades.filter(
-        (t) =>
-          Boolean(t.m15Chart.trim()) ||
-          t.m1Charts.some((c) => Boolean(c.trim())),
-      ).length,
-    [filteredTrades],
   );
 
   const secondaryFilterCount = useMemo(() => {
@@ -2156,61 +2153,6 @@ export function App() {
     }
   };
 
-  useEffect(() => {
-    if (settings.riskFreeRateAuto === false) {
-      setFedRateError(null);
-      setFedRateWarningDismissed(false);
-      return;
-    }
-    let cancelled = false;
-    void fetchLiveRiskFreeRateWithStatus().then((res) => {
-      if (cancelled) return;
-      setFedRateError(res.error);
-      if (res.error) setFedRateWarningDismissed(false);
-      if (!res.rate) return;
-      setLiveFedRate(res.rate);
-      const cur = settingsRef.current;
-      if (
-        cur.riskFreeRateAuto !== false &&
-        Math.abs((cur.riskFreeRatePct ?? 4.14) - res.rate.ratePct) > 1e-6
-      ) {
-        const next: UserSettings = {
-          ...cur,
-          riskFreeRatePct: res.rate.ratePct,
-        };
-        setSettings(next);
-        saveSettings(next);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [settings.riskFreeRateAuto]);
-
-  const handleRefreshRiskFreeRate = useCallback(async () => {
-    setRetryingFedRate(true);
-    try {
-      const res = await fetchLiveRiskFreeRateWithStatus({ force: true });
-      setFedRateError(res.error);
-      if (!res.error) setFedRateWarningDismissed(false);
-      if (res.rate) {
-        setLiveFedRate(res.rate);
-        const cur = settingsRef.current;
-        if (cur.riskFreeRateAuto !== false) {
-          const next: UserSettings = {
-            ...cur,
-            riskFreeRatePct: res.rate.ratePct,
-          };
-          setSettings(next);
-          saveSettings(next);
-        }
-      }
-      return res.rate;
-    } finally {
-      setRetryingFedRate(false);
-    }
-  }, []);
-
   const handleSaveSettings = (next: UserSettings) => {
     if (isVerifyingUserScope) {
       showToast('Verifying account workspace...');
@@ -2471,7 +2413,6 @@ export function App() {
         filtersOpen={filtersOpen}
         reportOpen={reportOpen}
         tradeCount={filteredTrades.length}
-        playbookCount={playbookCount}
         needsBackup={needsBackup}
         lastBackupAt={backupTimestamps.lastBackupAt}
         autoSaveFileName={linkedFileHandle?.name ?? null}

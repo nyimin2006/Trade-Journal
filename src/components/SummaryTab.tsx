@@ -121,7 +121,8 @@ export function SummaryTab({
     const slCount = quant.lossCount;
 
     const nonBeWinRate = computeNonBeWinRate(quant.winCount, quant.lossCount);
-    const breakevenWinRate = computeBreakevenWinRate(triggerR);
+    const breakevenWinRate =
+      quant.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
     const breakevenMarginPct =
       nonBeWinRate !== null
         ? Number((nonBeWinRate - breakevenWinRate).toFixed(1))

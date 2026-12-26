@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import {
   EFFR_CACHE_KEY,
   EFFR_CACHE_TTL_MS,
-  fetchLiveRiskFreeRate,
   fetchLiveRiskFreeRateWithStatus,
   parseNyFedEffrPayload,
+  resolveAutoRiskFreeRatePct,
 } from '../src/utils/riskFreeRate';
 
 describe('NY Fed EFFR live risk-free rate', () => {
@@ -63,40 +63,40 @@ describe('NY Fed EFFR live risk-free rate', () => {
     }) as unknown as typeof fetch;
 
     const t0 = Date.parse('2026-12-26T00:00:00Z');
-    const first = await fetchLiveRiskFreeRate({
+    const first = await fetchLiveRiskFreeRateWithStatus({
       fetchImpl: mockFetch,
       nowMs: t0,
     });
     expect(calls).toBe(1);
-    expect(first?.ratePct).toBe(4.14);
-    expect(first?.effectiveDate).toBe('2026-12-23');
+    expect(first.rate?.ratePct).toBe(4.14);
+    expect(first.rate?.effectiveDate).toBe('2026-12-23');
 
     // Within 12h TTL: returns cache without calling fetch
-    const cached = await fetchLiveRiskFreeRate({
+    const cached = await fetchLiveRiskFreeRateWithStatus({
       fetchImpl: mockFetch,
       nowMs: t0 + 60_000,
     });
     expect(calls).toBe(1);
-    expect(cached?.ratePct).toBe(4.14);
+    expect(cached.rate?.ratePct).toBe(4.14);
 
     // Force refresh bypasses TTL
-    const forced = await fetchLiveRiskFreeRate({
+    const forced = await fetchLiveRiskFreeRateWithStatus({
       force: true,
       fetchImpl: mockFetch,
       nowMs: t0 + 60_000,
     });
     expect(calls).toBe(2);
-    expect(forced?.ratePct).toBe(4.14);
+    expect(forced.rate?.ratePct).toBe(4.14);
 
     // Network error after TTL falls back cleanly to cached entry
     const failingFetch = (async () => {
       throw new Error('offline');
     }) as unknown as typeof fetch;
-    const fallback = await fetchLiveRiskFreeRate({
+    const fallback = await fetchLiveRiskFreeRateWithStatus({
       fetchImpl: failingFetch,
       nowMs: t0 + EFFR_CACHE_TTL_MS + 1000,
     });
-    expect(fallback?.ratePct).toBe(4.14);
+    expect(fallback.rate?.ratePct).toBe(4.14);
   });
 
   test('fetchLiveRiskFreeRateWithStatus surfaces HTTP, format, timeout, and network errors and clears on recovery', async () => {
@@ -156,5 +156,22 @@ describe('NY Fed EFFR live risk-free rate', () => {
     expect(recovered.error).toBeNull();
     expect(recovered.fromCache).toBe(false);
     expect(recovered.rate?.ratePct).toBe(4.14);
+  });
+
+  test('resolveAutoRiskFreeRatePct prefers live rate, falls back to saved rate offline, then 4.14', () => {
+    expect(
+      resolveAutoRiskFreeRatePct(
+        {
+          ratePct: 4.33,
+          effectiveDate: '2026-12-23',
+          source: 'NY Fed EFFR',
+          fetchedAt: '2026-12-26T00:00:00Z',
+        },
+        4.14,
+      ),
+    ).toBe(4.33);
+    expect(resolveAutoRiskFreeRatePct(null, 4.25)).toBe(4.25);
+    expect(resolveAutoRiskFreeRatePct(null, undefined)).toBe(4.14);
+    expect(resolveAutoRiskFreeRatePct(null, -1)).toBe(4.14);
   });
 });

@@ -505,7 +505,7 @@ export function AnalyticsTab({
   const q = analytics.quant;
   const triggerR = settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
   const nonBeWinRate = computeNonBeWinRate(q.winCount, q.lossCount);
-  const beThreshold = computeBreakevenWinRate(triggerR);
+  const beThreshold = q.breakEvenWinRate ?? computeBreakevenWinRate(triggerR);
   const signedR = formatSignedR;
 
   const bestSetup = [...analytics.setupData]
