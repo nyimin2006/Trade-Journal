@@ -73,7 +73,7 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
             aria-label="Simulation Horizon"
             value={horizon}
             onChange={(e) => setHorizon(Number(e.target.value) as 25 | 50 | 100)}
-            className="rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs text-slate-200 outline-none"
+            className="rounded-lg border border-slate-700 bg-[#08080a] px-2.5 py-1 text-xs text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <option value={25}>Next 25 Trades</option>
             <option value={50}>Next 50 Trades</option>

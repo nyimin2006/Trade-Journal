@@ -34,14 +34,16 @@ export function ChartLightbox({
   const [zoomed, setZoomed] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [splitErrors, setSplitErrors] = useState<Record<number, boolean>>({});
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  useDialogFocus(dialogRef, true);
-
+  const maxIndex = Math.max(0, slides.length - 1);
+  const safeIndex = Math.min(index, maxIndex);
+  const safeLeftIndex = Math.min(leftIndex, maxIndex);
+  const safeRightIndex = Math.min(rightIndex, maxIndex);
   const canSplit = slides.length >= 2;
-  const current = slides[index];
-  const leftSlide = slides[Math.min(leftIndex, Math.max(0, slides.length - 1))];
-  const rightSlide =
-    slides[Math.min(rightIndex, Math.max(0, slides.length - 1))];
+  const current = slides[safeIndex];
+  const leftSlide = slides[safeLeftIndex];
+  const rightSlide = slides[safeRightIndex];
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(dialogRef, Boolean(current));
 
   useEffect(() => {
     setImgError(false);
@@ -129,7 +131,7 @@ export function ChartLightbox({
           </span>
           {!splitMode && (
             <span className="text-xs text-slate-400">
-              {index + 1} / {slides.length}
+              {safeIndex + 1} / {slides.length}
             </span>
           )}
         </div>
@@ -143,7 +145,7 @@ export function ChartLightbox({
                 setSplitMode(next);
                 if (next) {
                   setLeftIndex(0);
-                  setRightIndex(index === 0 ? 1 : index);
+                  setRightIndex(safeIndex === 0 ? 1 : safeIndex);
                 }
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
@@ -222,8 +224,8 @@ export function ChartLightbox({
 
           <div className="grid flex-1 grid-cols-1 gap-3 overflow-auto lg:grid-cols-2">
             {[
-              { paneKey: 0 as const, slide: leftSlide, selectedIdx: leftIndex, setSelectedIdx: setLeftIndex, title: 'Left Pane (HTF)' },
-              { paneKey: 1 as const, slide: rightSlide, selectedIdx: rightIndex, setSelectedIdx: setRightIndex, title: 'Right Pane (Execution)' },
+              { paneKey: 0 as const, slide: leftSlide, selectedIdx: safeLeftIndex, setSelectedIdx: setLeftIndex, title: 'Left Pane (HTF)' },
+              { paneKey: 1 as const, slide: rightSlide, selectedIdx: safeRightIndex, setSelectedIdx: setRightIndex, title: 'Right Pane (Execution)' },
             ].map(({ paneKey, slide, selectedIdx, setSelectedIdx, title }) => {
               const paneHref = getExternalHref(slide);
               const broken = Boolean(splitErrors[paneKey]);

@@ -41,11 +41,28 @@ export function FilterBar({
   const [namingView, setNamingView] = useState(false);
   const [viewNameDraft, setViewNameDraft] = useState('');
 
+  const hasAny =
+    filters.pair !== 'All' ||
+    filters.direction !== 'All' ||
+    filters.session !== 'All' ||
+    filters.setup !== 'All' ||
+    filters.grade !== 'All' ||
+    filters.status !== 'All' ||
+    filters.followedRules !== 'All' ||
+    filters.marketCondition !== 'All' ||
+    filters.htfBias !== 'All' ||
+    filters.tag !== 'All' ||
+    filters.datePreset !== 'All';
+
   useEffect(() => {
     if (open) {
       setSavedViews(loadSavedFilterViews());
     }
-  }, [open]);
+    if (!open || !hasAny) {
+      setNamingView(false);
+      setViewNameDraft('');
+    }
+  }, [open, hasAny]);
 
   if (!open) return null;
 
@@ -62,19 +79,6 @@ export function FilterBar({
     filters.tag !== 'All' && !availableTags.includes(filters.tag)
       ? [filters.tag, ...availableTags]
       : availableTags;
-
-  const hasAny =
-    filters.pair !== 'All' ||
-    filters.direction !== 'All' ||
-    filters.session !== 'All' ||
-    filters.setup !== 'All' ||
-    filters.grade !== 'All' ||
-    filters.status !== 'All' ||
-    filters.followedRules !== 'All' ||
-    filters.marketCondition !== 'All' ||
-    filters.htfBias !== 'All' ||
-    filters.tag !== 'All' ||
-    filters.datePreset !== 'All';
 
   const selectClass =
     'rounded-lg border border-[#222228] bg-[#101013] px-2.5 py-1.5 text-xs text-slate-200 outline-none transition focus:border-[#1197e2] focus-visible:ring-2 focus-visible:ring-cyan-400';
@@ -318,7 +322,11 @@ export function FilterBar({
         {hasAny && (
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              setNamingView(false);
+              setViewNameDraft('');
+              onReset();
+            }}
             className="inline-flex items-center gap-1 rounded-lg border border-[#222228] bg-[#17171b] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
@@ -381,7 +389,7 @@ export function FilterBar({
             </button>
           )}
 
-          {namingView && (
+          {hasAny && namingView && (
             <div className="inline-flex items-center gap-1">
               <input
                 type="text"

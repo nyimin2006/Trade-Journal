@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { Trade } from '../types/trade';
+import type { AppTheme, Trade } from '../types/trade';
 import {
   computeDisciplineWhatIfSeries,
   computeModeComparison,
@@ -24,6 +24,7 @@ interface EdgeLabSectionProps {
   allFilteredTrades?: Trade[];
   riskPercentPerTrade: number;
   closedCount: number;
+  theme?: AppTheme;
 }
 
 interface TooltipEntry {
@@ -86,7 +87,9 @@ export function EdgeLabSection({
   allFilteredTrades,
   riskPercentPerTrade,
   closedCount,
+  theme,
 }: EdgeLabSectionProps) {
+  const isLight = theme === 'light';
   const [rollingEdgeWindow, setRollingEdgeWindow] = useState<10 | 20 | 50>(20);
   const [gapScope, setGapScope] = useState<'all_time' | 'filtered'>('all_time');
 
@@ -153,14 +156,14 @@ export function EdgeLabSection({
                 <YAxis
                   yAxisId="left"
                   domain={[0, 100]}
-                  stroke="#10b981"
+                  stroke={isLight ? '#047857' : '#10b981'}
                   fontSize={11}
                   tickFormatter={(v: number) => `${v}%`}
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  stroke="#06b6d4"
+                  stroke={isLight ? '#0369a1' : '#06b6d4'}
                   fontSize={11}
                 />
                 <Tooltip shared={true} content={<LabTooltip />} />

@@ -69,12 +69,16 @@ export function StatisticsTabSection({
 
   const sqnPerTradeStatus =
     quant.sqnPerTrade === null
-      ? 'Need 2+ trades'
-      : quant.sqnPerTrade > 0.25
-        ? 'Strong (> 0.25)'
+      ? quant.closedCount < 2
+        ? 'Need 2+ trades'
+        : 'Zero variance'
+      : quant.sqnPerTrade >= 0.25
+        ? 'Strong (>= 0.25)'
         : quant.sqnPerTrade > 0
           ? 'Developing (0-0.25)'
-          : 'Negative';
+          : Math.abs(quant.sqnPerTrade) < 1e-9
+            ? 'Breakeven (0.00)'
+            : 'Negative';
 
   const sqnTier = higherIsBetterTier(quant.sqn, 2.5, 1.6);
   const sqnPerTradeTier = higherIsBetterTier(quant.sqnPerTrade, 0.25, 0);
@@ -592,7 +596,7 @@ export function StatisticsTabSection({
           <dl className="tabular-nums space-y-2 text-xs">
             {[
               [
-                `Rolling ${quant.sqnSampleSize}t SQN`,
+                `Rolling ${quant.closedCount > 0 ? quant.sqnSampleSize : 100}t SQN`,
                 quant.sqn !== null ? `${quant.sqn.toFixed(2)} (${quant.sqnLabel})` : '-',
               ],
               [

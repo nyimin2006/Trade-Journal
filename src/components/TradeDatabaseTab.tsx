@@ -142,7 +142,9 @@ export function TradeDatabaseTab({
   const [sortField, setSortField] = useState<SortField>('dateTime');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [closingTradeId, setClosingTradeId] = useState<number | null>(null);
+  const [closingTradeIds, setClosingTradeIds] = useState<Set<number>>(
+    () => new Set(),
+  );
   const [bulkTag, setBulkTag] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -211,6 +213,8 @@ export function TradeDatabaseTab({
     setSelectedIds((prev) => prev.filter((id) => validIds.has(id)));
   }, [displayedTrades]);
 
+  const hasTrades = trades.length > 0;
+
   useEffect(() => {
     const container = tableScrollRef.current;
     const table = tableRef.current;
@@ -232,7 +236,7 @@ export function TradeDatabaseTab({
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [displayedTrades.length]);
+  }, [hasTrades, displayedTrades.length]);
 
   const handleTopScroll = () => {
     if (syncingScrollRef.current === 'table') {
@@ -723,7 +727,10 @@ export function TradeDatabaseTab({
                                     <button
                                       key={btn.outcome}
                                       type="button"
-                                      disabled={closingTradeId === trade.id}
+                                      disabled={
+                                        trade.id !== undefined &&
+                                        closingTradeIds.has(trade.id)
+                                      }
                                       title={`Close as ${btn.outcome}`}
                                       aria-label={`Close ${trade.pair} as ${btn.outcome}`}
                                       onClick={async (e) => {
@@ -734,14 +741,25 @@ export function TradeDatabaseTab({
                                         ) {
                                           return;
                                         }
-                                        setClosingTradeId(trade.id);
+                                        const tradeId = trade.id;
+                                        setClosingTradeIds((prev) => {
+                                          const next = new Set(prev);
+                                          next.add(tradeId);
+                                          return next;
+                                        });
                                         try {
                                           await onQuickCloseTrade(
                                             trade,
                                             btn.outcome,
                                           );
+                                        } catch {
+                                          // Handled via parent toast
                                         } finally {
-                                          setClosingTradeId(null);
+                                          setClosingTradeIds((prev) => {
+                                            const next = new Set(prev);
+                                            next.delete(tradeId);
+                                            return next;
+                                          });
                                         }
                                       }}
                                       className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${btn.cls}`}
@@ -878,6 +896,7 @@ export function TradeDatabaseTab({
                           </button>
                           <button
                             type="button"
+                            disabled={bulkBusy}
                             title="Delete trade"
                             aria-label={`Delete ${trade.pair} trade`}
                             onClick={(e) => {
@@ -889,7 +908,7 @@ export function TradeDatabaseTab({
                                 });
                               }
                             }}
-                            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400 sm:p-1.5"
+                            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400 disabled:opacity-40 sm:p-1.5"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

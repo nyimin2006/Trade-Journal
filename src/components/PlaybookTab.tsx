@@ -11,7 +11,7 @@ import {
 interface PlaybookTabProps {
   trades?: Trade[];
   settings: UserSettings;
-  onSaveSettings: (next: UserSettings) => void;
+  onSaveSettings: (next: UserSettings) => boolean | void;
 }
 
 export function PlaybookTab({
@@ -92,13 +92,13 @@ export function PlaybookTab({
     setDef1(trimmed1);
     setDef2(trimmed2);
     setDef3(trimmed3);
-    syncedRef.current = { def1: trimmed1, def2: trimmed2, def3: trimmed3 };
-    onSaveSettings({
+    const saved = onSaveSettings({
       ...settings,
       setup1Definition: trimmed1,
       setup2Definition: trimmed2,
       setup3Definition: trimmed3,
     });
+    if (saved === false) return;
     setSavedNotice(true);
     if (savedTimerRef.current !== null) {
       window.clearTimeout(savedTimerRef.current);

@@ -137,7 +137,10 @@ export function DashboardTab({
   onQuickCloseTrade,
 }: DashboardTabProps) {
   const [activityTab, setActivityTab] = useState<'recent' | 'open'>('recent');
-  const [closingTradeId, setClosingTradeId] = useState<number | null>(null);
+  const [closingTradeIds, setClosingTradeIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const [loadingDemo, setLoadingDemo] = useState(false);
 
   const quant = useMemo(
     () =>
@@ -210,11 +213,21 @@ export function DashboardTab({
           {activeMode === 'rr' && (
             <button
               type="button"
-              onClick={onLoadSampleData}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2c2c34] bg-[#18181b] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-[#222228]"
+              disabled={loadingDemo}
+              onClick={async () => {
+                setLoadingDemo(true);
+                try {
+                  await onLoadSampleData();
+                } catch {
+                  // Handled via parent toast
+                } finally {
+                  setLoadingDemo(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2c2c34] bg-[#18181b] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-[#222228] disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4 text-[#1197e2]" />
-              <span>Load Demo Data</span>
+              <span>{loadingDemo ? 'Loading...' : 'Load Demo Data'}</span>
             </button>
           )}
           <button
@@ -299,16 +312,16 @@ export function DashboardTab({
               netReturnTier,
             )}`}
           >
-            {quant.totalGrowthR > 0 ? '+' : ''}
-            {quant.totalGrowthR.toFixed(2)}R
+            {Number(formatFixed(quant.totalGrowthR)) > 0 ? '+' : ''}
+            {formatFixed(quant.totalGrowthR)}R
           </div>
           <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
             <span>{quant.closedCount} closed</span>
             <span>
-              {quant.totalGrowthPct > 0 ? '+' : ''}
-              {quant.totalGrowthPct.toFixed(2)}% (Comp{' '}
-              {quant.endingCompoundPct > 0 ? '+' : ''}
-              {quant.endingCompoundPct.toFixed(2)}%)
+              {Number(formatFixed(quant.totalGrowthPct)) > 0 ? '+' : ''}
+              {formatFixed(quant.totalGrowthPct)}% (Comp{' '}
+              {Number(formatFixed(quant.endingCompoundPct)) > 0 ? '+' : ''}
+              {formatFixed(quant.endingCompoundPct)}%)
             </span>
           </div>
         </div>
@@ -403,13 +416,13 @@ export function DashboardTab({
               expectancyTier,
             )}`}
           >
-            {quant.meanR > 0 ? '+' : ''}
-            {quant.meanR.toFixed(2)}R
+            {Number(formatFixed(quant.meanR)) > 0 ? '+' : ''}
+            {formatFixed(quant.meanR)}R
           </div>
           <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
             <span>
-              {quant.meanPct > 0 ? '+' : ''}
-              {quant.meanPct.toFixed(2)}% / trade
+              {Number(formatFixed(quant.meanPct)) > 0 ? '+' : ''}
+              {formatFixed(quant.meanPct)}% / trade
             </span>
             <span>
               Rules: {quant.rulesFollowedRate.toFixed(0)}%
@@ -569,10 +582,10 @@ export function DashboardTab({
               maxDdTier,
             )}`}
           >
-            {quant.closedCount > 0 ? `${quant.maxDrawdownR.toFixed(2)}R` : '-'}
+            {quant.closedCount > 0 ? `${formatFixed(quant.maxDrawdownR)}R` : '-'}
           </div>
           <div className="tabular-nums mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>Cur {quant.currentDrawdownR.toFixed(2)}R</span>
+            <span>Cur {formatFixed(quant.currentDrawdownR)}R</span>
             <span>Ulcer {quant.ulcerIndexR.toFixed(2)}R</span>
           </div>
         </div>
@@ -762,18 +775,31 @@ export function DashboardTab({
                               <button
                                 key={btn.outcome}
                                 type="button"
-                                disabled={closingTradeId === t.id}
+                                disabled={
+                                  t.id !== undefined && closingTradeIds.has(t.id)
+                                }
                                 title={`Close ${t.pair} as ${btn.outcome}`}
                                 aria-label={`Close ${t.pair} as ${btn.outcome}`}
                                 onClick={async () => {
                                   if (t.id === undefined || !onQuickCloseTrade) {
                                     return;
                                   }
-                                  setClosingTradeId(t.id);
+                                  const tradeId = t.id;
+                                  setClosingTradeIds((prev) => {
+                                    const next = new Set(prev);
+                                    next.add(tradeId);
+                                    return next;
+                                  });
                                   try {
                                     await onQuickCloseTrade(t, btn.outcome);
+                                  } catch {
+                                    // Handled via parent toast
                                   } finally {
-                                    setClosingTradeId(null);
+                                    setClosingTradeIds((prev) => {
+                                      const next = new Set(prev);
+                                      next.delete(tradeId);
+                                      return next;
+                                    });
                                   }
                                 }}
                                 className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${btn.cls}`}

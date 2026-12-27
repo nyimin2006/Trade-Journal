@@ -42,7 +42,10 @@ export function ConfirmDialog({
 
   return (
     <div
-      onClick={() => !busy && onCancel()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!busy) onCancel();
+      }}
       className="no-print fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div

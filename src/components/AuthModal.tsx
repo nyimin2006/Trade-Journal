@@ -188,6 +188,7 @@ export function AuthModal({
   };
 
   return (
+    <>
     <div
       onClick={() => !busy && !recoveryPending && onClose()}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -555,6 +556,7 @@ export function AuthModal({
           </form>
         )}
       </div>
+    </div>
       {wipeConfirmOpen && (
         <ConfirmDialog
           title="Wipe Cloud & R2 Storage"
@@ -592,6 +594,6 @@ export function AuthModal({
           }}
         />
       )}
-    </div>
+    </>
   );
 }

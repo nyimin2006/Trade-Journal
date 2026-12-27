@@ -227,18 +227,23 @@ export function CalendarPnlCard({
       const prevHasDateNote =
         Boolean(prev) && dateNotes.some((n) => n.accountId === prev);
 
+      const firstAttributedAccountId =
+        dateNotes.find((n) => Boolean(n.accountId))?.accountId ?? null;
+
       if (!targetChanged) {
         if (prevKnownInAccounts || prevHasDateNote) {
           return prev;
         }
-        return dateNotes[0]?.accountId ?? liveAccountOptions[0]?.id ?? '';
+        return firstAttributedAccountId ?? liveAccountOptions[0]?.id ?? '';
       }
 
       if (dateNotes.length > 0) {
         if (prevHasDateNote) {
           return prev;
         }
-        return dateNotes[0].accountId ?? '';
+        if (firstAttributedAccountId) {
+          return firstAttributedAccountId;
+        }
       }
       if (
         prev &&

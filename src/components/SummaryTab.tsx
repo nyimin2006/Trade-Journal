@@ -445,12 +445,14 @@ export function SummaryTab({
             Across <strong className="text-white">{totalClosed}</strong> closed
             trade{totalClosed === 1 ? '' : 's'}, you booked{' '}
             <strong className="text-emerald-400">
-              {summary.tpCount} TP (+{triggerR}R)
+              {summary.tpCount} win{summary.tpCount === 1 ? '' : 's'} (&gt;0R)
             </strong>
             ,{' '}
             <strong className="text-amber-300">{summary.beCount} BE (0R)</strong>
             , and{' '}
-            <strong className="text-rose-400">{summary.slCount} SL (-1R)</strong>
+            <strong className="text-rose-400">
+              {summary.slCount} loss{summary.slCount === 1 ? '' : 'es'} (&lt;0R)
+            </strong>
             , averaging{' '}
             <strong
               className={q.meanR >= 0 ? 'text-emerald-400' : 'text-rose-400'}
@@ -482,7 +484,7 @@ export function SummaryTab({
             <p>
               To stay flat {summary.breakevenContext}, you need to win{' '}
               <strong className="text-white">{summary.breakevenWinRate}%</strong>{' '}
-              of decisive trades. No TP or SL trades have closed
+              of decisive trades. No winning or losing trades have closed
               yet (all {summary.beCount} closed{' '}
               {summary.beCount === 1 ? 'trade' : 'trades'} ended at breakeven).
             </p>
@@ -511,13 +513,13 @@ export function SummaryTab({
           </div>
           <div className="mt-2 flex items-baseline justify-between text-xs">
             <span className="font-semibold text-emerald-400 tabular-nums">
-              {summary.tpCount} TP
+              {summary.tpCount} W
             </span>
             <span className="font-semibold text-amber-300 tabular-nums">
               {summary.beCount} BE
             </span>
             <span className="font-semibold text-rose-400 tabular-nums">
-              {summary.slCount} SL
+              {summary.slCount} L
             </span>
           </div>
           <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#18181b]">
@@ -535,8 +537,8 @@ export function SummaryTab({
             )}
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
-            {tpPct.toFixed(0)}% TP · {bePct.toFixed(0)}% BE · {slPct.toFixed(0)}
-            % SL
+            {tpPct.toFixed(0)}% W · {bePct.toFixed(0)}% BE · {slPct.toFixed(0)}
+            % L
           </p>
         </div>
 
@@ -589,7 +591,7 @@ export function SummaryTab({
           <p className="mt-2 text-[11px] text-slate-400">
             {Math.abs(q.currentDrawdownR) < 1e-9
               ? 'Currently at equity peak'
-              : `Currently ${q.currentDrawdownR.toFixed(2)}R below peak`}
+              : `Currently ${Math.abs(q.currentDrawdownR).toFixed(2)}R below peak`}
           </p>
         </div>
 
@@ -625,9 +627,9 @@ export function SummaryTab({
               <tr className="border-b border-[#222228] bg-[#08080a] text-[11px] uppercase tracking-wider text-slate-400">
                 <th className="px-5 py-2.5">Setup</th>
                 <th className="px-3 py-2.5 text-right">Trades</th>
-                <th className="px-3 py-2.5 text-right">TP (+{triggerR}R)</th>
+                <th className="px-3 py-2.5 text-right">Wins (&gt;0R)</th>
                 <th className="px-3 py-2.5 text-right">BE (0R)</th>
-                <th className="px-3 py-2.5 text-right">SL (-1R)</th>
+                <th className="px-3 py-2.5 text-right">Losses (&lt;0R)</th>
                 <th className="px-3 py-2.5 text-right">Win %</th>
                 <th className="px-3 py-2.5 text-right">Net R</th>
                 <th className="px-5 py-2.5 text-right">Takeaway</th>

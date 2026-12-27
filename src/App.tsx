@@ -2086,10 +2086,10 @@ export function App() {
     }
   };
 
-  const handleSaveSettings = (next: UserSettings) => {
+  const handleSaveSettings = (next: UserSettings): boolean => {
     if (isVerifyingUserScope) {
       showToast('Verifying account workspace...');
-      return;
+      return false;
     }
     const stamped = sanitizeUserSettings(
       {
@@ -2106,6 +2106,7 @@ export function App() {
     saveSettings(stamped, { markExplicit: true });
     void onJournalMutated();
     showToast('Settings saved.');
+    return true;
   };
 
   const handleToggleTheme = () => {
@@ -2398,14 +2399,14 @@ export function App() {
                         type="button"
                         disabled={retryingFedRate}
                         onClick={() => void handleRefreshRiskFreeRate()}
-                        className="rounded-md border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-50"
+                        className="rounded-md border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50"
                       >
                         {retryingFedRate ? 'Retrying...' : 'Retry'}
                       </button>
                       <button
                         type="button"
                         onClick={handleOpenSettings}
-                        className="rounded-md border border-amber-500/30 bg-[#08080a]/60 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-[#08080a]"
+                        className="rounded-md border border-amber-500/30 bg-[#08080a]/80 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-[#08080a]"
                       >
                         Settings
                       </button>
@@ -2413,7 +2414,7 @@ export function App() {
                         type="button"
                         aria-label="Dismiss Fed Funds warning"
                         onClick={() => setFedRateWarningDismissed(true)}
-                        className="rounded px-1.5 py-0.5 text-amber-300/80 hover:text-amber-100"
+                        className="rounded px-1.5 py-0.5 text-amber-300 hover:text-amber-200"
                       >
                         &times;
                       </button>

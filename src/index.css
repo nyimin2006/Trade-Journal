@@ -180,6 +180,7 @@ html[data-theme='light'] .calendar-outside-cell {
   background-color: #f3f2ed !important;
 }
 html[data-theme='light'] .text-white,
+html[data-theme='light'] .hover\:text-white:hover,
 html[data-theme='light'] .text-\[\#f4f4f4\],
 html[data-theme='light'] .text-slate-100,
 html[data-theme='light'] .text-slate-200 {
@@ -198,7 +199,10 @@ html[data-theme='light'] .text-slate-500 {
 /* Darken bright 200/300/400 pastel accents in Light Theme so text stays WCAG AA readable */
 html[data-theme='light'] .text-sky-200,
 html[data-theme='light'] .text-sky-300,
+html[data-theme='light'] .text-sky-300\/80,
 html[data-theme='light'] .text-sky-400,
+html[data-theme='light'] .text-sky-400\/80,
+html[data-theme='light'] .text-sky-400\/60,
 html[data-theme='light'] .text-cyan-200,
 html[data-theme='light'] .text-cyan-300,
 html[data-theme='light'] .text-cyan-400,
@@ -271,6 +275,7 @@ html[data-theme='light'] .lightbox-dark .hover\:bg-slate-700:hover {
   background-color: #1e293b !important;
 }
 html[data-theme='light'] .lightbox-dark .text-white,
+html[data-theme='light'] .lightbox-dark .hover\:text-white:hover,
 html[data-theme='light'] .lightbox-dark .text-slate-100,
 html[data-theme='light'] .lightbox-dark .text-slate-200,
 html[data-theme='light'] .lightbox-dark .text-slate-300,

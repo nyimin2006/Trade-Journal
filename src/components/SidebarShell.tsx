@@ -620,54 +620,57 @@ export function SidebarShell({
                 </button>
               </div>
 
-              {activeMode === 'live_account' && (
+              {activeMode === 'live_account' && (() => {
+                const nonDeletedAccounts = accounts.filter((a) => !a.deletedAt);
+                const visibleAccounts = nonDeletedAccounts.filter(
+                  (a) => !a.isArchived || a.id === activeAccountId,
+                );
+                const hasCombinedScope =
+                  nonDeletedAccounts.length > 0 &&
+                  (nonDeletedAccounts.some((a) => !a.isArchived) ||
+                    activeAccountId === ALL_LIVE_ACCOUNTS_ID);
+                const hasValidSelection =
+                  Boolean(activeAccountId) &&
+                  (visibleAccounts.some((a) => a.id === activeAccountId) ||
+                    (hasCombinedScope && activeAccountId === ALL_LIVE_ACCOUNTS_ID));
+                return (
                 <div className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-[#101013] px-2 py-1 text-xs">
                   <Wallet className="h-3.5 w-3.5 text-emerald-400" />
                   <select
                     aria-label="Active Live Account"
-                    value={activeAccountId ?? ''}
+                    value={hasValidSelection ? activeAccountId! : ''}
                     onChange={(e) => onAccountChange(e.target.value)}
                     className="bg-transparent text-xs font-medium text-white outline-none"
                   >
-                    {(() => {
-                      const nonDeletedAccounts = accounts.filter(
-                        (a) => !a.deletedAt,
-                      );
-                      const visibleAccounts = nonDeletedAccounts.filter(
-                        (a) => !a.isArchived || a.id === activeAccountId,
-                      );
-                      const hasCombinedScope =
-                        nonDeletedAccounts.length > 0 &&
-                        (nonDeletedAccounts.some((a) => !a.isArchived) ||
-                          activeAccountId === ALL_LIVE_ACCOUNTS_ID);
-                      if (visibleAccounts.length === 0 && !hasCombinedScope) {
-                        return (
-                          <option value="" className="bg-[#101013]">
-                            No live accounts
+                    {visibleAccounts.length === 0 && !hasCombinedScope ? (
+                      <option value="" className="bg-[#101013]">
+                        No live accounts
+                      </option>
+                    ) : (
+                      <>
+                        {!hasValidSelection && (
+                          <option value="" disabled className="bg-[#101013]">
+                            Select account...
                           </option>
-                        );
-                      }
-                      return (
-                        <>
-                          {visibleAccounts.map((acc) => (
-                            <option
-                              key={acc.id}
-                              value={acc.id}
-                              className="bg-[#101013]"
-                            >
-                              {acc.name}
-                              {acc.isArchived ? ' (Archived)' : ''}
-                            </option>
-                          ))}
+                        )}
+                        {visibleAccounts.map((acc) => (
                           <option
-                            value={ALL_LIVE_ACCOUNTS_ID}
+                            key={acc.id}
+                            value={acc.id}
                             className="bg-[#101013]"
                           >
-                            All Live Accounts (Combined)
+                            {acc.name}
+                            {acc.isArchived ? ' (Archived)' : ''}
                           </option>
-                        </>
-                      );
-                    })()}
+                        ))}
+                        <option
+                          value={ALL_LIVE_ACCOUNTS_ID}
+                          className="bg-[#101013]"
+                        >
+                          All Live Accounts (Combined)
+                        </option>
+                      </>
+                    )}
                   </select>
                   <button
                     type="button"
@@ -677,7 +680,8 @@ export function SidebarShell({
                     Manage
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

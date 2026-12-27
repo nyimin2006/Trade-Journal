@@ -209,7 +209,7 @@ export function StrategyEdgeCards({
                               {cell.netR > 0 ? '+' : ''}
                               {cell.netR.toFixed(2)}R
                             </div>
-                            <div className="text-[10px] text-slate-300/90">
+                            <div className="text-[10px] text-slate-300">
                               {cell.winRate}% W · {cell.rate3R}%{' '}
                               {settings.partialTriggerR}R
                             </div>

@@ -51,11 +51,12 @@ import {
   computeDisciplineWhatIfSeries,
   computeQuantSummary,
   extractCalendarParts,
+  formatFixed,
   isWinningTrade,
   round2,
   roundTo,
 } from '../utils/quantMath';
-import { kpiTextClass, netRTier } from '../utils/kpiColors';
+import { drawdownRTier, kpiTextClass, netRTier } from '../utils/kpiColors';
 import { EdgeLabSection } from './EdgeLabSection';
 import { MonteCarloCard } from './MonteCarloCard';
 import { QuantEdgeOverview } from './QuantEdgeOverview';
@@ -479,6 +480,7 @@ export function AnalyticsTab({
     settings.riskPercentPerTrade,
     settings.riskFreeRatePct,
     settings.partialTriggerR,
+    settings.partialClosePct,
     settings.setup1Name,
     settings.setup2Name,
     settings.setup3Name,
@@ -528,10 +530,10 @@ export function AnalyticsTab({
           `You're at ${signedR(q.totalGrowthR)} (${q.totalGrowthPct > 0 ? '+' : ''}${q.totalGrowthPct.toFixed(2)}%) across ${q.closedCount} closed trade${q.closedCount === 1 ? '' : 's'}.`,
           nonBeWinRate !== null
             ? `Excluding breakevens, you're winning ${nonBeWinRate}% (${q.winCount}W / ${q.lossCount}L) versus the ${beThreshold.toFixed(1)}% needed to stay flat ${beContext}.`
-            : `No decisive TP or SL trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold.toFixed(1)}% needed ${beContext}).`,
+            : `No decisive winning or losing trades yet (all ${q.beCount} closed ${q.beCount === 1 ? 'trade' : 'trades'} ended at breakeven; ${beThreshold.toFixed(1)}% needed ${beContext}).`,
           bestSetup
             ? `${bestSetup.name} is leading your book at ${signedR(bestSetup.growthR)} (${bestSetup.winRate}% win rate).`
-            : `Outcome split: ${q.winCount} TP, ${q.beCount} BE, and ${q.lossCount} SL.`,
+            : `Outcome split: ${q.winCount} W, ${q.beCount} BE, and ${q.lossCount} L.`,
         ];
 
   const bestMonth = [...analytics.monthlyPnlData].sort(
@@ -544,11 +546,13 @@ export function AnalyticsTab({
     q.closedCount === 0
       ? ['Close a trade to see your drawdown and monthly rhythm.']
       : [
-          `Your deepest pullback was ${q.maxDrawdownR < 0 ? `${q.maxDrawdownR.toFixed(2)}R` : '0.00R'}; ${Math.abs(q.currentDrawdownR) < 1e-9 ? "you're sitting at your equity high." : `you're ${q.currentDrawdownR.toFixed(2)}R below your peak.`}`,
+          `Your deepest pullback was ${q.maxDrawdownR < 0 ? `${q.maxDrawdownR.toFixed(2)}R` : '0.00R'}; ${Math.abs(q.currentDrawdownR) < 1e-9 ? "you're sitting at your equity high." : `you're ${Math.abs(q.currentDrawdownR).toFixed(2)}R below your peak.`}`,
           `Each trade averages ${signedR(q.meanR)} with a ${q.profitFactor === null ? '-' : !Number.isFinite(q.profitFactor) ? 'Infinity' : q.profitFactor.toFixed(2)} profit factor.`,
-          bestMonth
-            ? `Best month: ${bestMonth.month} (${signedR(bestMonth.growthR)})${worstMonth ? `; toughest month: ${worstMonth.month} (${signedR(worstMonth.growthR)}).` : '.'}`
-            : 'No monthly breakdown yet.',
+          !bestMonth
+            ? 'No monthly breakdown yet.'
+            : worstMonth && worstMonth.month === bestMonth.month
+              ? `Only active month: ${bestMonth.month} (${signedR(bestMonth.growthR)}).`
+              : `${bestMonth.growthR >= 0 ? 'Best' : 'Strongest'} month: ${bestMonth.month} (${signedR(bestMonth.growthR)})${worstMonth ? `; toughest month: ${worstMonth.month} (${signedR(worstMonth.growthR)}).` : '.'}`,
         ];
 
   const edgeLabSummaryPoints =
@@ -581,10 +585,12 @@ export function AnalyticsTab({
       ? ['Close a trade to see how discipline and pairs are shaping your results.']
       : [
           `You stuck to your rules on ${q.rulesFollowedRate.toFixed(0)}% of trades (${rulesYes ? signedR(rulesYes.growthR) : '0.00R'} when disciplined${rulesNo && rulesNo.trades > 0 ? ` vs ${signedR(rulesNo.growthR)} when breaking rules` : ''}).`,
-          bestPair
-            ? `Best pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; toughest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`
-            : 'Log trades across pairs to compare pair performance.',
-          analytics.directionData.length > 0
+          !bestPair
+            ? 'Log trades across pairs to compare pair performance.'
+            : worstPair && worstPair.pair === bestPair.pair
+              ? `Only active pair: ${bestPair.pair} (${signedR(bestPair.growthR)}).`
+              : `${bestPair.growthR >= 0 ? 'Best' : 'Strongest'} pair: ${bestPair.pair} (${signedR(bestPair.growthR)})${worstPair ? `; toughest pair: ${worstPair.pair} (${signedR(worstPair.growthR)}).` : '.'}`,
+          analytics.directionData.some((d) => d.trades > 0)
             ? `Direction split: ${analytics.directionData.map((d) => `${d.name} ${signedR(d.growthR)} (${d.winRate}% W)`).join(' · ')}.`
             : 'No Long/Short direction tags logged yet.',
         ];
@@ -721,17 +727,22 @@ export function AnalyticsTab({
                           </td>
                           <td className="py-2 text-right">{row.profitFactor}</td>
                           <td
-                            className={`py-2 text-right font-semibold ${
-                              row.totalGrowthR >= 0
-                                ? 'text-emerald-400'
-                                : 'text-rose-400'
-                            }`}
+                            className={`py-2 text-right font-semibold ${kpiTextClass(
+                              netRTier(row.totalGrowthR, row.closedCount),
+                            )}`}
                           >
-                            {row.totalGrowthR > 0 ? '+' : ''}
-                            {row.totalGrowthR}R
+                            {row.closedCount === 0
+                              ? '-'
+                              : formatSignedR(row.totalGrowthR)}
                           </td>
-                          <td className="py-2 text-right text-rose-400">
-                            {row.maxDrawdownR}R
+                          <td
+                            className={`py-2 text-right ${kpiTextClass(
+                              drawdownRTier(row.maxDrawdownR, row.closedCount),
+                            )}`}
+                          >
+                            {row.closedCount === 0
+                              ? '-'
+                              : `${formatFixed(row.maxDrawdownR)}R`}
                           </td>
                         </tr>
                       ))}
@@ -745,6 +756,7 @@ export function AnalyticsTab({
           <QuantEdgeOverview
             quant={q}
             maxOverallDrawdownR={settings.maxOverallDrawdownR}
+            theme={settings.theme}
           />
 
           <StrategyEdgeCards
@@ -1267,6 +1279,7 @@ export function AnalyticsTab({
             allFilteredTrades={allFilteredTrades}
             riskPercentPerTrade={settings.riskPercentPerTrade}
             closedCount={q.closedCount}
+            theme={settings.theme}
           />
           <SubTabSummaryCard
             title="Quick Takeaway: Edge Lab"

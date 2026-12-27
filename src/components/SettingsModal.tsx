@@ -33,7 +33,7 @@ interface SettingsModalProps {
   onRefreshRiskFreeRate?: () => Promise<LiveRiskFreeRate | null>;
   onLoadSampleData: () => Promise<void>;
   onClearSampleData: () => Promise<void>;
-  onSave: (next: UserSettings) => void;
+  onSave: (next: UserSettings) => boolean | void;
   onClose: () => void;
 }
 
@@ -117,6 +117,7 @@ export function SettingsModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (demoBusy) return;
     const parseFiniteNum = (raw: string): number => {
       const s = raw.trim();
       if (!s) return NaN;
@@ -135,12 +136,20 @@ export function SettingsModal({
       setValidationError('Partial Trigger (R) must be at least 0.01R.');
       return;
     }
+    if (parsedTriggerR > 9999.99) {
+      setValidationError('Fixed TP Target (R) must be 9999.99R or less.');
+      return;
+    }
     if (!Number.isFinite(parsedClosePct) || parsedClosePct < 0 || parsedClosePct > 100) {
       setValidationError('Partial Close (%) must be between 0 and 100.');
       return;
     }
     if (!Number.isFinite(parsedRisk) || parsedRisk < 0.01) {
       setValidationError('Theoretical Risk / Trade (%) must be at least 0.01%.');
+      return;
+    }
+    if (parsedRisk > 9999.99) {
+      setValidationError('Theoretical Risk / Trade (%) must be 9999.99% or less.');
       return;
     }
     if (!Number.isFinite(parsedRiskFree) || parsedRiskFree < 0 || parsedRiskFree > 100) {
@@ -151,17 +160,29 @@ export function SettingsModal({
       setValidationError('Max Daily Loss (R) must be 0 or greater.');
       return;
     }
+    if (parsedDailyLossR > 999999.99) {
+      setValidationError('Max Daily Loss (R) must be 999999.99R or less.');
+      return;
+    }
     if (!Number.isFinite(parsedOverallDdR) || parsedOverallDdR < 0) {
       setValidationError('Max Overall Drawdown (R) must be 0 or greater.');
+      return;
+    }
+    if (parsedOverallDdR > 999999.99) {
+      setValidationError('Max Overall Drawdown (R) must be 999999.99R or less.');
       return;
     }
     if (!Number.isFinite(parsedMaxTrades) || parsedMaxTrades < 0) {
       setValidationError('Max Trades / Day must be 0 or greater.');
       return;
     }
+    if (parsedMaxTrades > 2147483647) {
+      setValidationError('Max Trades / Day must be 2147483647 or less.');
+      return;
+    }
     setValidationError('');
 
-    onSave(
+    const saved = onSave(
       sanitizeUserSettings(
         {
           ...settings,
@@ -190,7 +211,9 @@ export function SettingsModal({
         settings,
       ),
     );
-    onClose();
+    if (saved !== false) {
+      onClose();
+    }
   };
 
   return (
@@ -222,7 +245,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           {/* Appearance & Desk Branding */}
           <div className="rounded-xl border border-slate-800 bg-[#08080a] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-200">
@@ -295,10 +318,14 @@ export function SettingsModal({
           {/* Setup Names */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                htmlFor="settings-setup-1"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Setup 1 Label
               </label>
               <input
+                id="settings-setup-1"
                 type="text"
                 maxLength={DB_MAX_LABEL_LEN}
                 value={setup1Name}
@@ -309,10 +336,14 @@ export function SettingsModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                htmlFor="settings-setup-2"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Setup 2 Label
               </label>
               <input
+                id="settings-setup-2"
                 type="text"
                 maxLength={DB_MAX_LABEL_LEN}
                 value={setup2Name}
@@ -323,10 +354,14 @@ export function SettingsModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                htmlFor="settings-setup-3"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Setup 3 Label
               </label>
               <input
+                id="settings-setup-3"
                 type="text"
                 maxLength={DB_MAX_LABEL_LEN}
                 value={setup3Name}
@@ -509,10 +544,14 @@ export function SettingsModal({
             </div>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label
+                  htmlFor="settings-max-daily-loss"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
                   Max Daily Loss (R)
                 </label>
                 <input
+                  id="settings-max-daily-loss"
                   type="number"
                   step="0.01"
                   min="0"
@@ -523,10 +562,14 @@ export function SettingsModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label
+                  htmlFor="settings-max-overall-dd"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
                   Max Overall Drawdown (R)
                 </label>
                 <input
+                  id="settings-max-overall-dd"
                   type="number"
                   step="0.01"
                   min="0"
@@ -537,10 +580,14 @@ export function SettingsModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label
+                  htmlFor="settings-max-trades-day"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
                   Max Trades / Day
                 </label>
                 <input
+                  id="settings-max-trades-day"
                   type="number"
                   step="1"
                   min="0"
@@ -695,6 +742,9 @@ export function SettingsModal({
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={remindBackupOnLeave}
+                aria-label="Backup prompt on leave"
                 onClick={() => setRemindBackupOnLeave((v) => !v)}
                 className={`shrink-0 rounded-md px-3 py-1 text-xs font-semibold transition ${
                   remindBackupOnLeave

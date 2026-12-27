@@ -2,7 +2,12 @@ import { Cloud, ExternalLink, ImagePlus, Maximize2, X } from 'lucide-react';
 import { DB_MAX_EXTERNAL_URL_LEN } from '../lib/dbLimits';
 import { isR2SignedUrl } from '../lib/r2Media';
 import type { ChartSlide, TradeAttachment } from '../types/trade';
-import { isCloudRef, isSafeHttpUrl, resolveChartUrl } from '../utils/image';
+import {
+  isCloudRef,
+  isSafeHttpUrl,
+  isValidBase64DataImage,
+  resolveChartUrl,
+} from '../utils/image';
 
 export type ChartSlotTarget = 'm15' | 0 | 1 | 2 | 3 | 4;
 
@@ -48,8 +53,8 @@ export function TradeChartSlot({
   const trimmedVal = value.trim();
   const isCloudPlaceholder = isCloudRef(trimmedVal);
   const isR2Signed = isR2SignedUrl(trimmedVal);
-  const isManagedImage =
-    trimmedVal.startsWith('data:image/') || isCloudPlaceholder || isR2Signed;
+  const isBase64Image = isValidBase64DataImage(trimmedVal);
+  const isManagedImage = isBase64Image || isCloudPlaceholder || isR2Signed;
   const resolvedSrc = resolveChartUrl(value);
   const slideIndex = slides.findIndex((s) => s.label === label);
 
@@ -112,7 +117,7 @@ export function TradeChartSlot({
         <div className="flex items-center gap-1">
           {trimmedVal && (
             <>
-              {!isCloudPlaceholder && (
+              {!isCloudPlaceholder && Boolean(resolvedSrc) && slideIndex >= 0 && (
                 <button
                   type="button"
                   aria-label={`View ${label} in lightbox`}
@@ -232,7 +237,11 @@ export function TradeChartSlot({
             tabIndex={-1}
             aria-hidden="true"
             className="hidden"
-            onChange={(e) => onFileUpload(target, e.target.files?.[0])}
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              onFileUpload(target, file);
+            }}
           />
         </div>
       )}
@@ -242,6 +251,7 @@ export function TradeChartSlot({
           <input
             type="text"
             inputMode="url"
+            aria-label={`${label} replacement image URL`}
             maxLength={DB_MAX_EXTERNAL_URL_LEN}
             value={replaceUrlDraft}
             onChange={(e) => onReplaceDraftChange(target, e.target.value)}
@@ -261,11 +271,11 @@ export function TradeChartSlot({
             }}
             onClick={(e) => e.stopPropagation()}
             placeholder={
-              trimmedVal.startsWith('data:image/')
+              isBase64Image
                 ? 'Compressed Base64 (paste URL + Enter)'
                 : 'Synced in R2 (paste URL + Enter to replace)'
             }
-            className="w-full rounded-md border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-cyan-500"
+            className="w-full rounded-md border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-400 outline-none focus:border-cyan-500"
           />
           {replaceUrlDraft.trim() && (
             <button

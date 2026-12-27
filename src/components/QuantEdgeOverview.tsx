@@ -21,6 +21,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
+import type { AppTheme } from '../types/trade';
 import type { QuantSummary } from '../utils/quantMath';
 import { formatFixed, round2 } from '../utils/quantMath';
 import {
@@ -39,11 +40,13 @@ import {
 interface QuantEdgeOverviewProps {
   quant: QuantSummary;
   maxOverallDrawdownR: number;
+  theme?: AppTheme;
 }
 
 export function QuantEdgeOverview({
   quant,
   maxOverallDrawdownR,
+  theme,
 }: QuantEdgeOverviewProps) {
   const openDdAbsR = round2(Math.abs(quant.currentDrawdownR));
   const ddRatio =
@@ -517,7 +520,7 @@ export function QuantEdgeOverview({
                   <PolarGrid stroke="#1e1e24" />
                   <PolarAngleAxis
                     dataKey="subject"
-                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    tick={{ fill: theme === 'light' ? '#4a4945' : '#94a3b8', fontSize: 11 }}
                   />
                   <PolarRadiusAxis
                     domain={[0, 100]}

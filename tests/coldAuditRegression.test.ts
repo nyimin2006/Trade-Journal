@@ -2224,4 +2224,29 @@ describe('cold-audit regression fixes', () => {
       def3: 'Sniper v2',
     });
   });
+
+  test('isValidBase64DataImage rejects partial/truncated data:image/ strings', () => {
+    expect(isValidBase64DataImage('data:image/')).toBe(false);
+    expect(isValidBase64DataImage('data:image/png;base64,')).toBe(false);
+    expect(isValidBase64DataImage('data:image/png;base64,not!valid')).toBe(false);
+    expect(isValidBase64DataImage('data:image/png;base64,AQID')).toBe(true);
+  });
+
+  test('sanitizeUserSettings enforces upper bounds matching SettingsModal', () => {
+    const out = sanitizeUserSettings(
+      {
+        partialTriggerR: 10000,
+        riskPercentPerTrade: 10000,
+        maxDailyLossR: 1000000,
+        maxOverallDrawdownR: 1000000,
+        maxTradesPerDay: 2147483648,
+      },
+      DEFAULT_SETTINGS,
+    );
+    expect(out.partialTriggerR).toBe(DEFAULT_SETTINGS.partialTriggerR);
+    expect(out.riskPercentPerTrade).toBe(DEFAULT_SETTINGS.riskPercentPerTrade);
+    expect(out.maxDailyLossR).toBe(DEFAULT_SETTINGS.maxDailyLossR);
+    expect(out.maxOverallDrawdownR).toBe(DEFAULT_SETTINGS.maxOverallDrawdownR);
+    expect(out.maxTradesPerDay).toBe(2147483647);
+  });
 });
