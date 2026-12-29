@@ -448,6 +448,7 @@ export function SidebarShell({
             <button
               type="button"
               onClick={onExportJson}
+              aria-label="Save JSON Backup"
               title="Save JSON Backup"
               className="flex w-full items-center justify-center rounded-lg border border-[#222228] bg-[#101013] p-2 text-slate-300 hover:text-white"
             >
@@ -463,6 +464,7 @@ export function SidebarShell({
             setMobileOpen(false);
             onToggleTheme();
           }}
+          aria-label="Switch Color Theme"
           title="Switch Color Theme"
           className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-[#121216] hover:text-slate-200"
         >
@@ -565,7 +567,7 @@ export function SidebarShell({
         {/* Clean LuxAlgo-style Single-Row Topbar */}
         <header className="no-print sticky top-0 z-30 border-b border-[#222228] bg-[#08080a]/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -634,13 +636,13 @@ export function SidebarShell({
                   (visibleAccounts.some((a) => a.id === activeAccountId) ||
                     (hasCombinedScope && activeAccountId === ALL_LIVE_ACCOUNTS_ID));
                 return (
-                <div className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-[#101013] px-2 py-1 text-xs">
-                  <Wallet className="h-3.5 w-3.5 text-emerald-400" />
+                <div className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-emerald-500/30 bg-[#101013] px-2 py-1 text-xs">
+                  <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <select
                     aria-label="Active Live Account"
                     value={hasValidSelection ? activeAccountId! : ''}
                     onChange={(e) => onAccountChange(e.target.value)}
-                    className="bg-transparent text-xs font-medium text-white outline-none"
+                    className="min-w-0 max-w-[160px] truncate bg-transparent text-xs font-medium text-white outline-none sm:max-w-[240px]"
                   >
                     {visibleAccounts.length === 0 && !hasCombinedScope ? (
                       <option value="" className="bg-[#101013]">
@@ -687,7 +689,7 @@ export function SidebarShell({
             <div className="flex flex-wrap items-center gap-2">
               <span
                 title={`Current dataset scope: ${scopeLabel}`}
-                className="hidden rounded-md border border-[#222228] bg-[#101013] px-2 py-1 text-[11px] text-slate-300 xl:inline-flex"
+                className="hidden max-w-[240px] truncate rounded-md border border-[#222228] bg-[#101013] px-2 py-1 text-[11px] text-slate-300 xl:inline-flex"
               >
                 {scopeLabel}
               </span>

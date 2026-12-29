@@ -124,7 +124,7 @@ export function ChartLightbox({
       className="no-print lightbox-dark fixed inset-0 z-[70] flex flex-col bg-black/95 backdrop-blur-md outline-none"
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="rounded-md bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-300">
             {splitMode ? 'Split Review (HTF + Entry)' : current.label}
@@ -136,10 +136,11 @@ export function ChartLightbox({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canSplit && (
             <button
               type="button"
+              aria-label={splitMode ? 'Single View' : 'Split View'}
               onClick={() => {
                 const next = !splitMode;
                 setSplitMode(next);
@@ -148,32 +149,35 @@ export function ChartLightbox({
                   setRightIndex(safeIndex === 0 ? 1 : safeIndex);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
                 splitMode
                   ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-200'
                   : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
               }`}
             >
               <Columns2 className="h-4 w-4" />
-              <span>{splitMode ? 'Single View' : 'Split View'}</span>
+              <span className="hidden sm:inline">
+                {splitMode ? 'Single View' : 'Split View'}
+              </span>
             </button>
           )}
 
           {!splitMode && !isCloudRef(current.src) && !imgError && (
             <button
               type="button"
+              aria-label={zoomed ? 'Fit image' : 'Zoom image'}
               onClick={() => setZoomed((z) => !z)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:px-3"
             >
               {zoomed ? (
                 <>
                   <ZoomOut className="h-4 w-4" />
-                  <span>Fit</span>
+                  <span className="hidden sm:inline">Fit</span>
                 </>
               ) : (
                 <>
                   <ZoomIn className="h-4 w-4" />
-                  <span>Zoom</span>
+                  <span className="hidden sm:inline">Zoom</span>
                 </>
               )}
             </button>
@@ -184,10 +188,11 @@ export function ChartLightbox({
               href={externalHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              aria-label="Open chart link in new tab"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 sm:px-3"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              <span>Open Link</span>
+              <span className="hidden sm:inline">Open Link</span>
             </a>
           )}
 
@@ -242,7 +247,7 @@ export function ChartLightbox({
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <select
-                      aria-label="Select chart for split pane"
+                      aria-label={`Select chart for ${title}`}
                       value={selectedIdx}
                       onChange={(e) => setSelectedIdx(Number(e.target.value))}
                       className="rounded-md border border-slate-700 bg-[#08080a] px-2 py-1 text-xs font-medium text-cyan-300 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
@@ -258,7 +263,7 @@ export function ChartLightbox({
                         href={paneHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="Open chart in new tab"
+                        aria-label={`Open ${title} chart in new tab`}
                         className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-md border border-slate-700 bg-slate-800/80 p-1 text-slate-300 hover:text-white"
                         title="Open in new tab"
                       >

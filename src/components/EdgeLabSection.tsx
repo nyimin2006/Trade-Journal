@@ -167,7 +167,12 @@ export function EdgeLabSection({
                   fontSize={11}
                 />
                 <Tooltip shared={true} content={<LabTooltip />} />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Legend
+                wrapperStyle={{ fontSize: '11px' }}
+                formatter={(value) => (
+                  <span className="text-slate-300">{value}</span>
+                )}
+              />
                 <Line
                   yAxisId="right"
                   type="monotone"
@@ -457,7 +462,12 @@ export function EdgeLabSection({
               <YAxis stroke="#686760" fontSize={11} />
               <ReferenceLine y={0} stroke="#475569" strokeDasharray="3 3" />
               <Tooltip shared={true} content={<LabTooltip />} />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Legend
+                wrapperStyle={{ fontSize: '11px' }}
+                formatter={(value) => (
+                  <span className="text-slate-300">{value}</span>
+                )}
+              />
               <Line
                 type="monotone"
                 dataKey="actualCumR"
@@ -500,7 +510,7 @@ export function EdgeLabSection({
                 >
                   <span className="font-medium">{item.tag}</span>
                   <span className="font-bold text-rose-400">{item.totalR}R</span>
-                  <span className="text-[10px] text-rose-300/75">
+                  <span className="text-[10px] text-rose-300 opacity-75">
                     ({item.count})
                   </span>
                 </span>

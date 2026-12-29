@@ -628,7 +628,7 @@ export function DashboardTab({
             </div>
           }
         >
-          <DashboardChartsRow quant={quant} />
+          <DashboardChartsRow quant={quant} theme={settings.theme} />
         </Suspense>
       </ErrorBoundary>
         </>

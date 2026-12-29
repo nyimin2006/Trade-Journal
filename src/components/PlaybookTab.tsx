@@ -137,7 +137,7 @@ export function PlaybookTab({
     <div className="space-y-4">
       <div className="card-sheen flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#222228] bg-[#101013] p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1197e2]/15 text-[#1197e2]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1197e2]/15 text-[#1197e2]">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -152,16 +152,18 @@ export function PlaybookTab({
           <span className="rounded-lg border border-[#222228] bg-[#08080a] px-2.5 py-1 text-[11px] font-medium text-slate-300">
             Rule: SL -1R · BE 0R · TP +{settings.partialTriggerR}R
           </span>
-          {savedNotice && (
-            <span
-              role="status"
-              aria-live="polite"
-              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
-            >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Saved</span>
-            </span>
-          )}
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
+          >
+            {savedNotice && (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Saved</span>
+              </>
+            )}
+          </span>
           <button
             type="button"
             disabled={!isDirty}
@@ -189,7 +191,7 @@ export function PlaybookTab({
                 >
                   {setup.name}
                 </label>
-                <span className="tabular-nums text-[11px] font-medium text-slate-400">
+                <span className="tabular-nums shrink-0 whitespace-nowrap text-[11px] font-medium text-slate-400">
                   Setup {idx + 1}
                 </span>
               </div>

@@ -161,7 +161,7 @@ export function StrategyEdgeCards({
       )}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* 1. Setup x Session Heatmap Matrix */}
-        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+        <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Grid className="h-4 w-4 text-cyan-400" />
@@ -229,7 +229,7 @@ export function StrategyEdgeCards({
         </div>
 
         {/* 2. Outcome Distribution (TP +3R / BE 0R / SL -1R) */}
-        <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-5">
+        <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Split className="h-4 w-4 text-emerald-400" />
@@ -258,7 +258,7 @@ export function StrategyEdgeCards({
             {whatIfChartData.map((item, idx) => (
               <div
                 key={item.strategy}
-                className="rounded-xl border border-[#222228] bg-[#08080a] p-2.5 text-xs"
+                className="min-w-0 rounded-xl border border-[#222228] bg-[#08080a] p-2.5 text-xs"
               >
                 <div className="truncate text-[11px] text-slate-400">
                   {item.strategy}

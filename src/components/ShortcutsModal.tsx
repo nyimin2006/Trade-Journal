@@ -49,7 +49,7 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps) {
         aria-modal="true"
         aria-labelledby="shortcuts-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#101013] p-6 shadow-2xl outline-none"
+        className="max-h-[92vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-slate-800 bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">

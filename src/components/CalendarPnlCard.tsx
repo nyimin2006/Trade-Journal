@@ -687,6 +687,8 @@ export function CalendarPnlCard({
               {/* Weekly Summary & Review Cell */}
               <button
                 type="button"
+                aria-label={`Weekly review for ${week.weekLabel}`}
+                title={week.weekLabel}
                 onClick={() =>
                   setSelectedReviewTarget({
                     key: week.weekKey,

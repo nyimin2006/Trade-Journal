@@ -205,6 +205,7 @@ html[data-theme='light'] .text-sky-400\/80,
 html[data-theme='light'] .text-sky-400\/60,
 html[data-theme='light'] .text-cyan-200,
 html[data-theme='light'] .text-cyan-300,
+html[data-theme='light'] .hover\:text-cyan-300:hover,
 html[data-theme='light'] .text-cyan-400,
 html[data-theme='light'] .text-cyan-400\/90,
 html[data-theme='light'] .text-blue-300,
@@ -215,7 +216,9 @@ html[data-theme='light'] .text-\[\#38bdf8\] {
 }
 html[data-theme='light'] .text-emerald-200,
 html[data-theme='light'] .text-emerald-300,
-html[data-theme='light'] .text-emerald-400 {
+html[data-theme='light'] .hover\:text-emerald-300:hover,
+html[data-theme='light'] .text-emerald-400,
+html[data-theme='light'] .text-\[\#0ca30c\] {
   color: #047857 !important;
 }
 html[data-theme='light'] .text-teal-300,
@@ -224,14 +227,24 @@ html[data-theme='light'] .text-teal-400 {
 }
 html[data-theme='light'] .text-amber-200,
 html[data-theme='light'] .text-amber-300,
+html[data-theme='light'] .hover\:text-amber-300:hover,
 html[data-theme='light'] .text-amber-400 {
   color: #b45309 !important;
 }
 html[data-theme='light'] .text-rose-100,
 html[data-theme='light'] .text-rose-200,
 html[data-theme='light'] .text-rose-300,
-html[data-theme='light'] .text-rose-400 {
+html[data-theme='light'] .text-rose-300\/75,
+html[data-theme='light'] .text-rose-400,
+html[data-theme='light'] .hover\:text-rose-400:hover,
+html[data-theme='light'] .text-\[\#d03b3b\] {
   color: #be123c !important;
+}
+html[data-theme='light'] .recharts-polar-angle-axis-tick-value {
+  fill: #4a4945 !important;
+}
+html[data-theme='light'] .recharts-legend-item-text {
+  color: #4a4945 !important;
 }
 html[data-theme='light'] .bg-cyan-500,
 html[data-theme='light'] .bg-cyan-500 .text-slate-950 {
@@ -269,6 +282,12 @@ html[data-theme='light'] .lightbox-dark .bg-\[\#070b14\],
 html[data-theme='light'] .lightbox-dark .bg-slate-800\/80,
 html[data-theme='light'] .lightbox-dark .bg-slate-900\/90 {
   background-color: #0b1120 !important;
+}
+html[data-theme='light'] .lightbox-dark .bg-\[\#101013\] {
+  background-color: #101013 !important;
+}
+html[data-theme='light'] .lightbox-dark .bg-\[\#08080a\] {
+  background-color: #08080a !important;
 }
 html[data-theme='light'] .lightbox-dark .hover\:bg-slate-800:hover,
 html[data-theme='light'] .lightbox-dark .hover\:bg-slate-700:hover {

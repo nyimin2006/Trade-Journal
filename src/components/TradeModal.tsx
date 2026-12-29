@@ -244,6 +244,7 @@ export function TradeModal({
   const [customTagInput, setCustomTagInput] = useState('');
   const [activeSlot, setActiveSlot] = useState<PasteTarget>(null);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [submitError, setSubmitError] = useState('');
   const [pasteNotice, setPasteNotice] = useState('');
   const [failedSlots, setFailedSlots] = useState<Record<string, boolean>>({});
@@ -612,6 +613,7 @@ export function TradeModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     setSubmitError('');
     if (guardrailBlocked) {
       setSubmitError(
@@ -653,6 +655,7 @@ export function TradeModal({
       );
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       const cleanedChecklist =
@@ -713,6 +716,7 @@ export function TradeModal({
         err instanceof Error ? err.message : 'Failed to save trade.',
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -800,10 +804,14 @@ export function TradeModal({
           {/* Row 1: Date, Pair, Direction, Session, Setup */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
             <div className="lg:col-span-3">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                htmlFor="trade-datetime"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Date &amp; Time
               </label>
               <input
+                id="trade-datetime"
                 type="datetime-local"
                 required
                 value={dateTime}
@@ -819,10 +827,14 @@ export function TradeModal({
             </div>
 
             <div className="lg:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                htmlFor="trade-pair"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Trading Pair
               </label>
               <input
+                id="trade-pair"
                 type="text"
                 list="pair-suggestions"
                 required
@@ -961,7 +973,10 @@ export function TradeModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {tradeMode === 'live_account' && (
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label
+                  htmlFor="trade-live-account"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
                   Live Trading Account
                 </label>
                 {selectableAccounts.length === 0 ? (
@@ -970,6 +985,7 @@ export function TradeModal({
                   </div>
                 ) : (
                   <select
+                    id="trade-live-account"
                     required
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}
@@ -1325,10 +1341,14 @@ export function TradeModal({
             {showCustomOverride && (
               <div className="grid grid-cols-1 gap-3 border-t border-[#222228] pt-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                  <label
+                    htmlFor="trade-actual-growth-r"
+                    className="mb-1 block text-[11px] font-medium text-slate-400"
+                  >
                     Actual Growth (R)
                   </label>
                   <input
+                    id="trade-actual-growth-r"
                     type="text"
                     inputMode="decimal"
                     value={actualGrowthStr}
@@ -1338,10 +1358,14 @@ export function TradeModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                  <label
+                    htmlFor="trade-aimed-rr"
+                    className="mb-1 block text-[11px] font-medium text-slate-400"
+                  >
                     Aimed RR
                   </label>
                   <input
+                    id="trade-aimed-rr"
                     type="number"
                     step="0.01"
                     min="0"
@@ -1524,10 +1548,14 @@ export function TradeModal({
 
           {/* Row 6: Notes */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label
+              htmlFor="trade-notes"
+              className="mb-1.5 block text-xs font-medium text-slate-300"
+            >
               Psychology, Execution &amp; Management Notes
             </label>
             <textarea
+              id="trade-notes"
               rows={3}
               maxLength={DB_MAX_NOTE_LEN}
               value={notes}

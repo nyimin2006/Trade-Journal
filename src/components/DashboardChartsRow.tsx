@@ -17,6 +17,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import type { AppTheme } from '../types/trade';
 import { formatFixed, type QuantSummary } from '../utils/quantMath';
 import {
   higherIsBetterTier,
@@ -26,9 +27,10 @@ import {
 
 interface DashboardChartsRowProps {
   quant: QuantSummary;
+  theme?: AppTheme;
 }
 
-export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
+export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
   const [cumMode, setCumMode] = useState<'fixed' | 'compound'>('fixed');
   const edgeScoreTier = higherIsBetterTier(quant.edgeScore, 70, 50);
 
@@ -80,7 +82,7 @@ export function DashboardChartsRow({ quant }: DashboardChartsRowProps) {
             <PolarGrid stroke="#222228" />
             <PolarAngleAxis
               dataKey="subject"
-              tick={{ fill: '#9c9ca6', fontSize: 10 }}
+              tick={{ fill: theme === 'light' ? '#4a4945' : '#9c9ca6', fontSize: 10 }}
             />
             <PolarRadiusAxis
               domain={[0, 100]}

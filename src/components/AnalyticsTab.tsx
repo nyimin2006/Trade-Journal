@@ -93,6 +93,13 @@ export function AnalyticsTab({
 }: AnalyticsTabProps) {
   const [subTab, setSubTab] = useState<AnalyticsSubTab>('edge');
   const [equityMode, setEquityMode] = useState<'fixed' | 'compound'>('fixed');
+  const isLight = settings.theme === 'light';
+  const axisEmerald = isLight ? '#047857' : '#10b981';
+  const axisCyan = isLight ? '#0369a1' : '#06b6d4';
+  const axisBlue = isLight ? '#0369a1' : '#1197e2';
+  const axisSlate = isLight ? '#4a4945' : '#94a3b8';
+  const axisAmber = isLight ? '#b45309' : '#eab308';
+  const axisRose = isLight ? '#be123c' : '#f43f5e';
 
   const analytics = useMemo(() => {
     const quant = computeQuantSummary(
@@ -1016,8 +1023,8 @@ export function AnalyticsTab({
                 <BarChart data={analytics.monthlyPnlData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                   <XAxis dataKey="month" stroke="#686760" fontSize={11} />
-                  <YAxis yAxisId="r" domain={monthlyDomains.rDomain} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                  <YAxis yAxisId="pct" orientation="right" domain={monthlyDomains.pctDomain} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                  <YAxis yAxisId="r" domain={monthlyDomains.rDomain} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                  <YAxis yAxisId="pct" orientation="right" domain={monthlyDomains.pctDomain} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                   {monthlyDomains.hasNegative && (
                     <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                   )}
@@ -1081,8 +1088,8 @@ export function AnalyticsTab({
                 <BarChart data={analytics.yearlyPnlData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                   <XAxis dataKey="year" stroke="#686760" fontSize={11} />
-                  <YAxis yAxisId="r" domain={yearlyDomains.rDomain} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                  <YAxis yAxisId="pct" orientation="right" domain={yearlyDomains.pctDomain} stroke="#1197e2" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                  <YAxis yAxisId="r" domain={yearlyDomains.rDomain} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                  <YAxis yAxisId="pct" orientation="right" domain={yearlyDomains.pctDomain} stroke={axisBlue} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                   {yearlyDomains.hasNegative && (
                     <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                   )}
@@ -1148,10 +1155,10 @@ export function AnalyticsTab({
                       const fill = !entry || entry.trades === 0
                         ? '#686760'
                         : entry.growthR > 0
-                          ? '#10b981'
+                          ? axisEmerald
                           : entry.growthR < 0
-                            ? '#f43f5e'
-                            : '#eab308';
+                            ? axisRose
+                            : axisAmber;
                       return (
                         <text
                           x={Number(props.x ?? 0)}
@@ -1210,14 +1217,14 @@ export function AnalyticsTab({
                     <YAxis
                       yAxisId="left"
                       domain={[0, 100]}
-                      stroke="#10b981"
+                      stroke={axisEmerald}
                       fontSize={11}
                       tickFormatter={(v: number) => `${v}%`}
                     />
                     <YAxis
                       yAxisId="right"
                       orientation="right"
-                      stroke="#06b6d4"
+                      stroke={axisCyan}
                       fontSize={11}
                     />
                     <Tooltip
@@ -1300,8 +1307,8 @@ export function AnalyticsTab({
               <BarChart data={analytics.sessionData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="name" stroke="#686760" fontSize={11} />
-                <YAxis yAxisId="r" domain={sessionDomains.rDomain} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                <YAxis yAxisId="pct" orientation="right" domain={sessionDomains.pctDomain} ticks={sessionDomains.pctTicks} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                <YAxis yAxisId="r" domain={sessionDomains.rDomain} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                <YAxis yAxisId="pct" orientation="right" domain={sessionDomains.pctDomain} ticks={sessionDomains.pctTicks} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                 {sessionDomains.hasNegative && (
                   <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                 )}
@@ -1345,8 +1352,8 @@ export function AnalyticsTab({
               <BarChart data={analytics.setupData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="name" stroke="#686760" fontSize={11} />
-                <YAxis yAxisId="r" domain={setupDomains.rDomain} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                <YAxis yAxisId="pct" orientation="right" domain={setupDomains.pctDomain} ticks={setupDomains.pctTicks} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                <YAxis yAxisId="r" domain={setupDomains.rDomain} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                <YAxis yAxisId="pct" orientation="right" domain={setupDomains.pctDomain} ticks={setupDomains.pctTicks} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                 {setupDomains.hasNegative && (
                   <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                 )}
@@ -1393,7 +1400,7 @@ export function AnalyticsTab({
                 <YAxis
                   type="category"
                   dataKey="pair"
-                  stroke="#94a3b8"
+                  stroke={axisSlate}
                   fontSize={11}
                   width={70}
                 />
@@ -1426,8 +1433,8 @@ export function AnalyticsTab({
               <BarChart data={analytics.directionData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="name" stroke="#686760" fontSize={11} />
-                <YAxis yAxisId="r" domain={directionDomains.rDomain} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                <YAxis yAxisId="pct" orientation="right" domain={directionDomains.pctDomain} ticks={directionDomains.pctTicks} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                <YAxis yAxisId="r" domain={directionDomains.rDomain} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                <YAxis yAxisId="pct" orientation="right" domain={directionDomains.pctDomain} ticks={directionDomains.pctTicks} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                 {directionDomains.hasNegative && (
                   <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                 )}
@@ -1489,8 +1496,8 @@ export function AnalyticsTab({
               <BarChart data={analytics.rulesData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="name" stroke="#686760" fontSize={11} />
-                <YAxis yAxisId="r" domain={rulesDomains.rDomain} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                <YAxis yAxisId="pct" orientation="right" domain={rulesDomains.pctDomain} ticks={rulesDomains.pctTicks} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                <YAxis yAxisId="r" domain={rulesDomains.rDomain} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                <YAxis yAxisId="pct" orientation="right" domain={rulesDomains.pctDomain} ticks={rulesDomains.pctTicks} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                 {rulesDomains.hasNegative && (
                   <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                 )}
@@ -1541,8 +1548,8 @@ export function AnalyticsTab({
               <BarChart data={analytics.gradeData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="name" stroke="#686760" fontSize={11} />
-                <YAxis yAxisId="r" domain={gradeDomains.rDomain} stroke="#10b981" fontSize={11} tickFormatter={(v: number) => `${v}R`} />
-                <YAxis yAxisId="pct" orientation="right" domain={gradeDomains.pctDomain} ticks={gradeDomains.pctTicks} stroke="#06b6d4" fontSize={11} tickFormatter={(v: number) => `${v}%`} />
+                <YAxis yAxisId="r" domain={gradeDomains.rDomain} stroke={axisEmerald} fontSize={11} tickFormatter={(v: number) => `${v}R`} />
+                <YAxis yAxisId="pct" orientation="right" domain={gradeDomains.pctDomain} ticks={gradeDomains.pctTicks} stroke={axisCyan} fontSize={11} tickFormatter={(v: number) => `${v}%`} />
                 {gradeDomains.hasNegative && (
                   <ReferenceLine yAxisId="r" y={0} stroke="#475569" />
                 )}
@@ -1607,7 +1614,7 @@ export function AnalyticsTab({
                   <YAxis
                     type="category"
                     dataKey="tag"
-                    stroke="#94a3b8"
+                    stroke={axisSlate}
                     fontSize={11}
                     width={100}
                   />

@@ -62,6 +62,22 @@ export function SettingsModal({
   const [riskFreeAuto, setRiskFreeAuto] = useState(
     settings.riskFreeRateAuto ?? true,
   );
+  const riskFreeAutoRef = useRef(riskFreeAuto);
+  riskFreeAutoRef.current = riskFreeAuto;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (riskFreeAuto) {
+      setRiskFreeStr(
+        String(resolveAutoRiskFreeRatePct(liveFedRate, settings.riskFreeRatePct)),
+      );
+    }
+  }, [riskFreeAuto, liveFedRate, settings.riskFreeRatePct]);
   const [refreshingRate, setRefreshingRate] = useState(false);
   const [partialTriggerRStr, setPartialTriggerRStr] = useState(
     String(settings.partialTriggerR),
@@ -133,7 +149,7 @@ export function SettingsModal({
     const parsedMaxTrades = parseFiniteNum(maxTradesStr);
 
     if (!Number.isFinite(parsedTriggerR) || parsedTriggerR < 0.01) {
-      setValidationError('Partial Trigger (R) must be at least 0.01R.');
+      setValidationError('Fixed TP Target (R) must be at least 0.01R.');
       return;
     }
     if (parsedTriggerR > 9999.99) {
@@ -286,10 +302,17 @@ export function SettingsModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <label
+                  id="settings-theme-label"
+                  className="mb-1 block text-xs font-medium text-slate-300"
+                >
                   Color Theme
                 </label>
-                <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-700 bg-[#101013] p-1">
+                <div
+                  role="group"
+                  aria-labelledby="settings-theme-label"
+                  className="grid grid-cols-3 gap-1 rounded-lg border border-slate-700 bg-[#101013] p-1"
+                >
                   {(
                     [
                       { id: 'obsidian', label: 'Obsidian' },
@@ -300,6 +323,7 @@ export function SettingsModal({
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={theme === opt.id}
                       onClick={() => setTheme(opt.id)}
                       className={`rounded-md py-1 text-[11px] font-semibold transition ${
                         theme === opt.id
@@ -475,11 +499,17 @@ export function SettingsModal({
                         setRefreshingRate(true);
                         try {
                           const live = await onRefreshRiskFreeRate();
-                          if (live) {
+                          if (
+                            live &&
+                            mountedRef.current &&
+                            riskFreeAutoRef.current
+                          ) {
                             setRiskFreeStr(String(live.ratePct));
                           }
                         } finally {
-                          setRefreshingRate(false);
+                          if (mountedRef.current) {
+                            setRefreshingRate(false);
+                          }
                         }
                       }}
                       className="shrink-0 rounded-lg border border-[#2c2c34] bg-[#101013] p-2 text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-40"

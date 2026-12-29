@@ -20,7 +20,7 @@ export function SessionClockPill() {
         setOpen(false);
       }
     };
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -29,17 +29,28 @@ export function SessionClockPill() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('pointerdown', onPointerDown);
     };
   }, [open]);
 
   const snap = getMarketSessionSnapshot(now);
 
   return (
-    <div ref={containerRef} className="relative hidden md:inline-flex">
+    <div
+      ref={containerRef}
+      onBlur={(e) => {
+        if (
+          open &&
+          !e.currentTarget.contains(e.relatedTarget as Node | null)
+        ) {
+          setOpen(false);
+        }
+      }}
+      className="relative hidden md:inline-flex"
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -79,7 +90,7 @@ export function SessionClockPill() {
         <div
           role="dialog"
           aria-label="Market session clocks"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-[#222228] bg-[#101013] p-3 text-xs shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-[#222228] bg-[#101013] p-3 text-xs shadow-2xl xl:left-auto xl:right-0"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="tabular-nums text-[11px] font-semibold text-slate-200">

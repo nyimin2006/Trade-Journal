@@ -138,13 +138,16 @@ export function ImportModal({
     }
   };
 
+  const importingRef = useRef(false);
+
   const handleConfirm = async () => {
-    if (!parsedBackup) return;
+    if (!parsedBackup || importingRef.current) return;
     if (importMode === 'overwrite' && !confirmedOverwrite) {
       setError('Please confirm the destructive overwrite checkbox first.');
       return;
     }
 
+    importingRef.current = true;
     setIsImporting(true);
     setError('');
     const startScopeEpoch = getLocalScopeEpoch();
@@ -177,6 +180,7 @@ export function ImportModal({
         setError(err instanceof Error ? err.message : 'Import failed.');
       }
     } finally {
+      importingRef.current = false;
       if (guardActive) {
         onAfterImport?.();
       }
@@ -198,7 +202,7 @@ export function ImportModal({
         aria-modal="true"
         aria-labelledby="import-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-[#222228] bg-[#101013] p-6 shadow-2xl outline-none"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-[#222228] bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id="import-modal-title" className="text-lg font-semibold text-white">
@@ -236,7 +240,7 @@ export function ImportModal({
               className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#222228] bg-[#08080a] px-4 py-5 text-center transition hover:border-[#1197e2] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FileJson className="h-8 w-8 text-[#1197e2]" />
-              <span className="text-xs font-medium text-slate-200">
+              <span className="min-w-0 max-w-full break-all text-xs font-medium text-slate-200">
                 {fileName || 'Click to select a .json backup file'}
               </span>
               {parsedBackup !== null && (
@@ -294,6 +298,7 @@ export function ImportModal({
             >
               <button
                 type="button"
+                aria-pressed={importMode === 'merge'}
                 disabled={isImporting}
                 onClick={() => {
                   setImportMode('merge');
@@ -312,6 +317,7 @@ export function ImportModal({
               </button>
               <button
                 type="button"
+                aria-pressed={importMode === 'overwrite'}
                 disabled={isImporting}
                 onClick={() => setImportMode('overwrite')}
                 className={`rounded-lg border px-3 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${

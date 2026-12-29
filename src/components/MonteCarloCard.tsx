@@ -262,7 +262,12 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
                   String(name),
                 ]}
               />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Legend
+                wrapperStyle={{ fontSize: '11px' }}
+                formatter={(value) => (
+                  <span className="text-slate-300">{value}</span>
+                )}
+              />
               <Area
                 type="monotone"
                 dataKey="p90"

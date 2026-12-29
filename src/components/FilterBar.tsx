@@ -289,7 +289,7 @@ export function FilterBar({
         </select>
 
         {filters.datePreset === 'Custom' && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <input
               type="date"
               aria-label="From date"

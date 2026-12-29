@@ -470,7 +470,7 @@ export function CloudMigrationModal({
         aria-modal="true"
         aria-labelledby="cloud-migration-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-[#222228] bg-[#101013] p-6 shadow-2xl outline-none"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[#222228] bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">

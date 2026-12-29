@@ -246,8 +246,11 @@ export function TradeDatabaseTab({
     const top = topScrollRef.current;
     const tableContainer = tableScrollRef.current;
     if (!top || !tableContainer) return;
-    syncingScrollRef.current = 'top';
+    const prev = tableContainer.scrollLeft;
     tableContainer.scrollLeft = top.scrollLeft;
+    if (tableContainer.scrollLeft !== prev) {
+      syncingScrollRef.current = 'top';
+    }
   };
 
   const handleTableScroll = () => {
@@ -258,8 +261,11 @@ export function TradeDatabaseTab({
     const top = topScrollRef.current;
     const tableContainer = tableScrollRef.current;
     if (!top || !tableContainer) return;
-    syncingScrollRef.current = 'table';
+    const prev = top.scrollLeft;
     top.scrollLeft = tableContainer.scrollLeft;
+    if (top.scrollLeft !== prev) {
+      syncingScrollRef.current = 'table';
+    }
   };
 
   const displayedIds = useMemo(

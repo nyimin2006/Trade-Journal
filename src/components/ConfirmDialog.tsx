@@ -67,7 +67,7 @@ export function ConfirmDialog({
                   : 'bg-[#1197e2]/15 text-[#1197e2]'
               }`}
             >
-              <AlertTriangle className="h-4.5 w-4.5" />
+              <AlertTriangle className="h-[18px] w-[18px]" />
             </div>
             <h2
               id="confirm-dialog-title"

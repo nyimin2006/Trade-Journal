@@ -59,6 +59,7 @@ export function AccountManagerModal({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [editError, setEditError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogFocus(dialogRef, true);
@@ -179,7 +180,7 @@ export function AccountManagerModal({
       >
         <div className="flex items-center justify-between border-b border-[#222228] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
               <Wallet className="h-5 w-5" />
             </div>
             <div>
@@ -199,7 +200,7 @@ export function AccountManagerModal({
             aria-label="Close"
             disabled={busy}
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-[#222228] hover:text-white disabled:opacity-40"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-[#222228] hover:text-white disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
@@ -217,6 +218,7 @@ export function AccountManagerModal({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <input
                 type="text"
+                aria-label="New account name"
                 maxLength={DB_MAX_ACCOUNT_NAME_LEN}
                 value={newName}
                 onChange={(e) => {
@@ -228,6 +230,7 @@ export function AccountManagerModal({
               />
               <input
                 type="text"
+                aria-label="New account note"
                 maxLength={DB_MAX_ACCOUNT_DESC_LEN}
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
@@ -251,6 +254,14 @@ export function AccountManagerModal({
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               <span>Your Live Accounts ({visibleAccounts.length})</span>
             </div>
+            {actionError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300"
+              >
+                {actionError}
+              </p>
+            )}
 
             {visibleAccounts.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#222228] py-8 text-center text-slate-400">
@@ -291,6 +302,8 @@ export function AccountManagerModal({
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <input
                             type="text"
+                            aria-label="Edit account name"
+                            placeholder="Account name"
                             autoFocus
                             maxLength={DB_MAX_ACCOUNT_NAME_LEN}
                             value={editName}
@@ -302,6 +315,7 @@ export function AccountManagerModal({
                           />
                           <input
                             type="text"
+                            aria-label="Edit account description"
                             maxLength={DB_MAX_ACCOUNT_DESC_LEN}
                             value={editDesc}
                             onChange={(e) => setEditDesc(e.target.value)}
@@ -336,9 +350,9 @@ export function AccountManagerModal({
                       </form>
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="min-w-0 max-w-full">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-white">
+                            <span className="max-w-full break-words font-semibold text-white">
                               {acc.name}
                             </span>
                             {isSelected && (
@@ -356,7 +370,7 @@ export function AccountManagerModal({
                             </span>
                           </div>
                           {acc.description && (
-                            <p className="mt-0.5 text-[11px] text-slate-400">
+                            <p className="mt-0.5 max-w-full break-words text-[11px] text-slate-400">
                               {acc.description}
                             </p>
                           )}
@@ -409,11 +423,11 @@ export function AccountManagerModal({
                             }
                             onClick={async () => {
                               setBusy(true);
-                              setError('');
+                              setActionError('');
                               try {
                                 await onToggleArchive(acc.id, !acc.isArchived);
                               } catch (err) {
-                                setError(
+                                setActionError(
                                   err instanceof Error
                                     ? err.message
                                     : 'Failed to update account archive state.',
@@ -460,8 +474,9 @@ export function AccountManagerModal({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
+                            disabled={busy}
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded border border-rose-400/30 px-2 py-0.5 text-slate-200"
+                            className="rounded border border-rose-400/30 px-2 py-0.5 text-slate-200 disabled:opacity-40"
                           >
                             Cancel
                           </button>
@@ -470,12 +485,12 @@ export function AccountManagerModal({
                             disabled={busy}
                             onClick={async () => {
                               setBusy(true);
-                              setError('');
+                              setActionError('');
                               try {
                                 await onDeleteAccount(acc.id);
                                 setConfirmDeleteId(null);
                               } catch (err) {
-                                setError(
+                                setActionError(
                                   err instanceof Error
                                     ? err.message
                                     : 'Failed to delete account.',
