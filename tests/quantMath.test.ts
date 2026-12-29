@@ -8,6 +8,7 @@ import {
   computeRDistributionBins,
   computeRollingEdgeSeries,
   computeRollingSqnSeries,
+  computeTrailingSlGrowthR,
   extractCalendarParts,
   formatFixed,
   reconstructUnscaledRunnerR,
@@ -782,5 +783,25 @@ describe('audit fixes: round2, t-crit tail, dailySeries EOD DD, Edge Score dampi
     );
     expect(allWin.kellyPct).toBeNull();
     expect(allWin.halfKellyPct).toBeNull();
+  });
+
+  test('computeTrailingSlGrowthR handles 100% exit, partial close, and round-trips with reconstructUnscaledRunnerR', () => {
+    expect(computeTrailingSlGrowthR(1.5, false, 3, 100)).toBe(1.5);
+    expect(computeTrailingSlGrowthR(-0.5, false, 3, 100)).toBe(-0.5);
+    expect(computeTrailingSlGrowthR(0, false, 3, 100)).toBe(0);
+    expect(computeTrailingSlGrowthR(4.2, true, 3, 100)).toBe(4.2);
+    expect(computeTrailingSlGrowthR(1.5, false, 3, 50)).toBe(1.5);
+    expect(computeTrailingSlGrowthR(5, true, 3, 50)).toBe(4);
+    const reconstructed = reconstructUnscaledRunnerR(
+      makeTrade({
+        status: 'Trailing SL',
+        reached3R: true,
+        actualGrowthR: computeTrailingSlGrowthR(5, true, 3, 50),
+        closedRR: undefined,
+      }),
+      3,
+      50,
+    );
+    expect(reconstructed).toBe(5);
   });
 });

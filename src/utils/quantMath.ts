@@ -1357,6 +1357,19 @@ export interface PartialWhatIfItem {
   fill: string;
 }
 
+export function computeTrailingSlGrowthR(
+  exitR: number,
+  reachedPartial: boolean,
+  triggerR: number,
+  partialClosePct: number,
+): number {
+  const p = Math.min(1, Math.max(0, partialClosePct / 100));
+  if (reachedPartial && p > 0 && p < 1) {
+    return round2(p * triggerR + (1 - p) * exitR);
+  }
+  return round2(exitR);
+}
+
 export function reconstructUnscaledRunnerR(
   trade: Trade,
   partialTriggerR: number,

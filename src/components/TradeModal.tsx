@@ -11,7 +11,11 @@ import {
 import { TradeChartSlot, type ChartSlotTarget } from './TradeChartSlot';
 import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
 import { ConfirmDialog } from './ConfirmDialog';
-import { normalizeRiskPct, round2 } from '../utils/quantMath';
+import {
+  computeTrailingSlGrowthR,
+  normalizeRiskPct,
+  round2,
+} from '../utils/quantMath';
 import { formatSignedR } from '../utils/formatters';
 import {
   clampText,
@@ -200,7 +204,8 @@ export function TradeModal({
     settings.partialTriggerR > 0 ? settings.partialTriggerR : 3;
   const isLegacyCustomTrade = Boolean(
     initialTrade &&
-      (initialTrade.status === 'Trailing SL' ||
+      ((initialTrade.status === 'Trailing SL' &&
+        initialTrade.closedRR === undefined) ||
         (initialTrade.status === 'TP Hit' &&
           Math.abs(initialTrade.actualGrowthR - partialTriggerR) > 1e-6) ||
         (initialTrade.status === 'BE Hit' &&
@@ -363,6 +368,35 @@ export function TradeModal({
     ) {
       autoEnabled3RByGrowthRef.current = false;
       setReached3R(false);
+    }
+  };
+
+  const handleTrailingExitChange = (val: string) => {
+    setClosedRRStr(val);
+    const trimmed = val.trim();
+    if (trimmed === '') {
+      setActualGrowthStr('');
+      if (settings.partialClosePct >= 100) {
+        setReached3R(false);
+      }
+      return;
+    }
+    if (!isValidSignedNumber(val)) return;
+    const exitR = Number(trimmed);
+    if (settings.partialClosePct >= 100) {
+      setReached3R(exitR >= partialTriggerR);
+      setActualGrowthStr(String(round2(exitR)));
+    } else {
+      setActualGrowthStr(
+        String(
+          computeTrailingSlGrowthR(
+            exitR,
+            reached3R,
+            partialTriggerR,
+            settings.partialClosePct,
+          ),
+        ),
+      );
     }
   };
 
@@ -995,11 +1029,11 @@ export function TradeModal({
 
           {/* Row 2: Strict 3R Outcome Selector + Followed Rules */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-8">
+            <div className="lg:col-span-9">
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Trade Outcome
               </label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {(
                   [
                     {
@@ -1015,6 +1049,13 @@ export function TradeModal({
                       sub: `+${partialTriggerR}R`,
                       activeClass:
                         'border-emerald-500/50 bg-emerald-500/15 text-emerald-300',
+                    },
+                    {
+                      id: 'Trailing SL',
+                      label: 'Trailing SL',
+                      sub: 'Custom R',
+                      activeClass:
+                        'border-sky-500/50 bg-sky-500/15 text-sky-300',
                     },
                     {
                       id: 'BE Hit',
@@ -1041,6 +1082,27 @@ export function TradeModal({
                       onClick={() => {
                         autoEnabled3RByGrowthRef.current = false;
                         manual3ROverrideRef.current = false;
+                        if (opt.id === 'Trailing SL') {
+                          if (status === 'Trailing SL') return;
+                          setStatus('Trailing SL');
+                          setAimedRRStr(String(partialTriggerR));
+                          if (initialTrade?.status === 'Trailing SL') {
+                            setClosedRRStr(
+                              initialTrade.closedRR !== undefined
+                                ? String(initialTrade.closedRR)
+                                : '',
+                            );
+                            setActualGrowthStr(
+                              String(initialTrade.actualGrowthR),
+                            );
+                            setReached3R(initialTrade.reached3R);
+                          } else {
+                            setClosedRRStr('');
+                            setActualGrowthStr('');
+                            setReached3R(false);
+                          }
+                          return;
+                        }
                         setStatus(opt.id);
                         setClosedRRStr('');
                         setAimedRRStr(String(partialTriggerR));
@@ -1058,14 +1120,14 @@ export function TradeModal({
                           }
                         }
                       }}
-                      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                      className={`flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
                         active
                           ? opt.activeClass
                           : 'border-[#222228] bg-[#08080a] text-slate-400 hover:border-[#2c2c34] hover:text-slate-200'
                       }`}
                     >
                       <span>{opt.label}</span>
-                      <span className="tabular-nums text-[11px] opacity-90">
+                      <span className="tabular-nums text-[10px] opacity-90">
                         {opt.sub}
                       </span>
                     </button>
@@ -1074,7 +1136,7 @@ export function TradeModal({
               </div>
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-3">
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Followed Rules?
               </label>
@@ -1178,15 +1240,18 @@ export function TradeModal({
                 </span>
                 <span
                   className={`tabular-nums rounded-md px-2.5 py-1 text-xs font-bold ${
-                    parsedActualR > 0
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : parsedActualR < 0
-                        ? 'bg-rose-500/15 text-rose-400'
-                        : 'bg-slate-800 text-slate-300'
+                    status === 'Trailing SL' && actualGrowthStr.trim() === ''
+                      ? 'bg-slate-800 text-slate-400'
+                      : parsedActualR > 0
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : parsedActualR < 0
+                          ? 'bg-rose-500/15 text-rose-400'
+                          : 'bg-slate-800 text-slate-300'
                   }`}
                 >
-                  {formatSignedR(parsedActualR)} ({parsedActualR > 0 ? '+' : ''}
-                  {equivalentPct}%)
+                  {status === 'Trailing SL' && actualGrowthStr.trim() === ''
+                    ? 'Enter exit R'
+                    : `${formatSignedR(parsedActualR)} (${parsedActualR > 0 ? '+' : ''}${equivalentPct}%)`}
                 </span>
               </div>
 
@@ -1200,6 +1265,62 @@ export function TradeModal({
                   : 'Legacy / Custom R Override'}
               </button>
             </div>
+
+            {status === 'Trailing SL' && (
+              <div className="grid grid-cols-1 gap-3 border-t border-[#222228] pt-3 sm:grid-cols-2 sm:items-end">
+                <div>
+                  <label
+                    htmlFor="trade-trailing-exit-r"
+                    className="mb-1 block text-[11px] font-medium text-slate-300"
+                  >
+                    Trailing SL Exit (R)
+                  </label>
+                  <input
+                    id="trade-trailing-exit-r"
+                    type="text"
+                    inputMode="decimal"
+                    value={closedRRStr}
+                    onChange={(e) => handleTrailingExitChange(e.target.value)}
+                    placeholder="e.g. 1.5, -0.5, or 4.2"
+                    className="tabular-nums w-full rounded-lg border border-[#2c2c34] bg-[#101013] px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-cyan-500"
+                  />
+                </div>
+                {settings.partialClosePct > 0 &&
+                  settings.partialClosePct < 100 && (
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#222228] bg-[#101013] px-3 py-1.5 text-[11px] text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={reached3R}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          manual3ROverrideRef.current = true;
+                          setReached3R(next);
+                          if (
+                            closedRRStr.trim() !== '' &&
+                            isValidSignedNumber(closedRRStr)
+                          ) {
+                            setActualGrowthStr(
+                              String(
+                                computeTrailingSlGrowthR(
+                                  Number(closedRRStr.trim()),
+                                  next,
+                                  partialTriggerR,
+                                  settings.partialClosePct,
+                                ),
+                              ),
+                            );
+                          }
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-600 bg-[#08080a] text-cyan-500"
+                      />
+                      <span>
+                        Took {settings.partialClosePct}% partial at{' '}
+                        {partialTriggerR}R
+                      </span>
+                    </label>
+                  )}
+              </div>
+            )}
 
             {showCustomOverride && (
               <div className="grid grid-cols-1 gap-3 border-t border-[#222228] pt-3 sm:grid-cols-2">
@@ -1232,12 +1353,20 @@ export function TradeModal({
               </div>
             )}
 
-            {(!isActualGrowthValid ||
-              !isClosedRRValid ||
-              !isAimedRRValid) && (
-              <p className="text-[11px] font-medium text-rose-400">
-                Enter a valid number (e.g. -1, 0, or {partialTriggerR}).
+            {status === 'Trailing SL' &&
+            closedRRStr.trim() === '' &&
+            actualGrowthStr.trim() === '' ? (
+              <p className="text-[11px] font-medium text-sky-300">
+                Enter the R-multiple where your trailing stop closed (e.g. 1.5, -0.5, or 4.2).
               </p>
+            ) : (
+              (!isActualGrowthValid ||
+                !isClosedRRValid ||
+                !isAimedRRValid) && (
+                <p className="text-[11px] font-medium text-rose-400">
+                  Enter a valid number (e.g. -1, 0, or {partialTriggerR}).
+                </p>
+              )
             )}
 
             {status !== 'Running' && (

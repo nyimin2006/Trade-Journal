@@ -186,17 +186,16 @@ export function FilterBar({
         >
           <option value="All">All Outcomes</option>
           <option value="TP Hit">TP Hit (+{settings.partialTriggerR}R)</option>
-          <option value="BE Hit">BE Hit (0R)</option>
-          <option value="SL Hit">SL Hit (-1R)</option>
-          <option value="Running">Running</option>
-          {filters.status === 'Trailing SL' && (
-            <option value="Trailing SL">Trailing SL</option>
-          )}
-          {filters.status === '3R + Trailing SL' && (
+          <option value="Trailing SL">Trailing SL</option>
+          {(settings.partialClosePct < 100 ||
+            filters.status === '3R + Trailing SL') && (
             <option value="3R + Trailing SL">
               {settings.partialTriggerR}R + Trailing SL
             </option>
           )}
+          <option value="BE Hit">BE Hit (0R)</option>
+          <option value="SL Hit">SL Hit (-1R)</option>
+          <option value="Running">Running</option>
         </select>
 
         <select

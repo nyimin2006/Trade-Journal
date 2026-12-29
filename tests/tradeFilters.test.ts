@@ -43,6 +43,7 @@ describe('tradeFilters', () => {
 
     expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, session: 'Asia' }).map((t) => t.id)).toEqual([2]);
     expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, session: 'Sydney' }).map((t) => t.id)).toEqual([3]);
+    expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, status: 'Trailing SL' }).map((t) => t.id)).toEqual([2]);
     expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, status: '3R + Trailing SL' }).map((t) => t.id)).toEqual([2]);
     expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, followedRules: 'No', tag: 'FOMO' }).map((t) => t.id)).toEqual([2]);
     expect(applySecondaryFilters(trades, { ...INITIAL_FILTERS, pair: 'GBPUSD', marketCondition: 'Volatile', htfBias: 'Neutral' }).map((t) => t.id)).toEqual([3]);
