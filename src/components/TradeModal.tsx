@@ -852,14 +852,22 @@ export function TradeModal({
             </div>
 
             <div className="lg:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                id="trade-direction-label"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Direction
               </label>
-              <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1">
+              <div
+                role="group"
+                aria-labelledby="trade-direction-label"
+                className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1"
+              >
                 {(['Long', 'Short'] as const).map((dir) => (
                   <button
                     key={dir}
                     type="button"
+                    aria-pressed={direction === dir}
                     onClick={() => setDirection(dir)}
                     className={`rounded-md py-1.5 text-xs font-semibold transition ${
                       direction === dir
@@ -919,16 +927,24 @@ export function TradeModal({
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                id="trade-setup-label"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Setup Type
               </label>
-              <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1">
+              <div
+                role="group"
+                aria-labelledby="trade-setup-label"
+                className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1"
+              >
                 {(['Setup 1', 'Setup 2', 'Setup 3'] as const).map((st) => {
                   const label = getSetupLabel(st, settings);
                   return (
                     <button
                       key={st}
                       type="button"
+                      aria-pressed={setup === st}
                       title={label}
                       onClick={() => setSetup(st)}
                       className={`truncate rounded-md px-2 py-1.5 text-xs font-semibold transition ${
@@ -1003,14 +1019,22 @@ export function TradeModal({
             )}
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                id="trade-grade-label"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Execution Grade (Optional)
               </label>
-              <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1 sm:max-w-xs">
+              <div
+                role="group"
+                aria-labelledby="trade-grade-label"
+                className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-700 bg-[#08080a] p-1 sm:max-w-xs"
+              >
                 {TRADE_GRADES.map((g) => (
                   <button
                     key={g}
                     type="button"
+                    aria-pressed={grade === g}
                     onClick={() => {
                       const nextGrade = grade === g ? undefined : g;
                       setGrade(nextGrade);
@@ -1153,11 +1177,16 @@ export function TradeModal({
             </div>
 
             <div className="lg:col-span-3">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label
+                id="trade-followed-rules-label"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Followed Rules?
               </label>
               <button
                 type="button"
+                aria-labelledby="trade-followed-rules-label"
+                aria-pressed={followedRules && !forceRuleBreak}
                 disabled={forceRuleBreak}
                 title={
                   forceRuleBreak
@@ -1178,12 +1207,12 @@ export function TradeModal({
               >
                 {followedRules && !forceRuleBreak ? (
                   <>
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Yes</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-3.5 w-3.5" />
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>No</span>
                   </>
                 )}
@@ -1195,7 +1224,10 @@ export function TradeModal({
           {settings.checklistRules.length > 0 && (
             <div className="rounded-xl border border-slate-800 bg-[#08080a] p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-300">
+                <span
+                  id="trade-checklist-label"
+                  className="text-xs font-semibold text-slate-300"
+                >
                   Pre-Trade Rule Checklist
                 </span>
                 <span className="text-[11px] text-slate-400">
@@ -1206,13 +1238,18 @@ export function TradeModal({
                   / {settings.checklistRules.length} verified (all checked sets Rules: Yes)
                 </span>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-labelledby="trade-checklist-label"
+                className="flex flex-wrap gap-2"
+              >
                 {settings.checklistRules.map((rule) => {
                   const checked = Boolean(checklist[rule]);
                   return (
                     <button
                       key={rule}
                       type="button"
+                      aria-pressed={checked}
                       onClick={() => {
                         const nextChecklist = {
                           ...checklist,
@@ -1235,9 +1272,9 @@ export function TradeModal({
                       }`}
                     >
                       {checked ? (
-                        <CheckSquare className="h-3.5 w-3.5 text-emerald-400" />
+                        <CheckSquare className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                       ) : (
-                        <Square className="h-3.5 w-3.5 text-slate-500" />
+                        <Square className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                       )}
                       <span>{rule}</span>
                     </button>
@@ -1456,16 +1493,24 @@ export function TradeModal({
 
           {/* Row 5: Psychology & Mistake Tags */}
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-300">
+            <label
+              id="trade-tags-label"
+              className="block text-xs font-medium text-slate-300"
+            >
               Psychology &amp; Mistake Tags
             </label>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div
+              role="group"
+              aria-labelledby="trade-tags-label"
+              className="flex flex-wrap items-center gap-1.5"
+            >
               {Array.from(new Set([...DEFAULT_TAGS, ...tags])).map((tag) => {
                 const active = tags.includes(tag);
                 return (
                   <button
                     key={tag}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
                       const removing = tags.includes(tag);
                       if (removing) {

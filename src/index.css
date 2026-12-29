@@ -246,6 +246,13 @@ html[data-theme='light'] .recharts-polar-angle-axis-tick-value {
 html[data-theme='light'] .recharts-legend-item-text {
   color: #4a4945 !important;
 }
+html[data-theme='light'] .recharts-pie-label-text {
+  fill: #0b0b0b !important;
+}
+html[data-theme='light'] ::placeholder {
+  color: #5e5d57 !important;
+  opacity: 1;
+}
 html[data-theme='light'] .bg-cyan-500,
 html[data-theme='light'] .bg-cyan-500 .text-slate-950 {
   color: #0b0b0b !important;

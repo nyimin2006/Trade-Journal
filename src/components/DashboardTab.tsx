@@ -77,14 +77,26 @@ interface DashboardTabProps {
 function SemiCircleGauge({
   pct,
   color = '#1197e2',
+  isLight = false,
 }: {
   pct: number;
   color?: string;
+  isLight?: boolean;
 }) {
   const clamped = Math.max(0, Math.min(100, pct));
   const r = 30;
   const halfC = Math.PI * r;
   const dash = (clamped / 100) * halfC;
+  const trackColor = isLight ? '#d8d6ce' : '#222228';
+  const arcColor = isLight
+    ? color === '#10b981'
+      ? '#047857'
+      : color === '#38bdf8' || color === '#06b6d4' || color === '#1197e2'
+        ? '#0369a1'
+        : color === '#f43f5e'
+          ? '#be123c'
+          : '#5e5d57'
+    : color;
 
   return (
     <svg
@@ -97,14 +109,14 @@ function SemiCircleGauge({
       <path
         d="M 8 38 A 30 30 0 0 1 68 38"
         fill="none"
-        stroke="#222228"
+        stroke={trackColor}
         strokeWidth="6"
         strokeLinecap="round"
       />
       <path
         d="M 8 38 A 30 30 0 0 1 68 38"
         fill="none"
-        stroke={color}
+        stroke={arcColor}
         strokeWidth="6"
         strokeLinecap="round"
         strokeDasharray={`${dash} ${halfC}`}
@@ -337,6 +349,7 @@ export function DashboardTab({
               <SemiCircleGauge
                 pct={quant.fullWinRate}
                 color={kpiHexColor(tradeWinTier)}
+                isLight={settings.theme === 'light'}
               />
               <div
                 className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(
@@ -365,6 +378,7 @@ export function DashboardTab({
               <SemiCircleGauge
                 pct={winRateExclBe ?? 0}
                 color={kpiHexColor(winExclBeKpiTier)}
+                isLight={settings.theme === 'light'}
               />
               <div
                 className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(
@@ -441,6 +455,7 @@ export function DashboardTab({
               <SemiCircleGauge
                 pct={quant.profitableDaysPct}
                 color={kpiHexColor(dayWinTier)}
+                isLight={settings.theme === 'light'}
               />
               <div
                 className={`tabular-nums -mt-1 text-lg font-bold ${kpiTextClass(

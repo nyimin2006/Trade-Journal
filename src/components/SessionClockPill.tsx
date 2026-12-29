@@ -44,7 +44,8 @@ export function SessionClockPill() {
       onBlur={(e) => {
         if (
           open &&
-          !e.currentTarget.contains(e.relatedTarget as Node | null)
+          e.relatedTarget instanceof Node &&
+          !e.currentTarget.contains(e.relatedTarget)
         ) {
           setOpen(false);
         }
@@ -88,6 +89,7 @@ export function SessionClockPill() {
 
       {open && (
         <div
+          tabIndex={-1}
           role="dialog"
           aria-label="Market session clocks"
           className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-[#222228] bg-[#101013] p-3 text-xs shadow-2xl xl:left-auto xl:right-0"

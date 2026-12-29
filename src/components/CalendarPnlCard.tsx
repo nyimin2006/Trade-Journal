@@ -878,7 +878,7 @@ export function CalendarPnlCard({
 
           {isCombinedLiveView && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#101013] px-3 py-2">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 <label
                   htmlFor="calendar-note-account"
                   className="text-[11px] font-medium text-slate-400"
@@ -890,7 +890,7 @@ export function CalendarPnlCard({
                     id="calendar-note-account"
                     value={selectedAccountId}
                     onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="rounded-md border border-slate-700 bg-[#08080a] px-2 py-1 text-xs font-medium text-cyan-200 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    className="max-w-full truncate rounded-md border border-slate-700 bg-[#08080a] px-2 py-1 text-xs font-medium text-cyan-200 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
                     {selectableAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>

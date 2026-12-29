@@ -219,7 +219,7 @@ export function SidebarShell({
   };
 
   const renderSidebarInner = (isCollapsed: boolean) => (
-    <div className="flex h-full flex-col justify-between bg-[#08080a] text-slate-200">
+    <div className="flex min-h-full flex-col justify-between bg-[#08080a] text-slate-200">
       <div>
         {/* Brand Row */}
         <div className="flex h-14 items-center justify-between border-b border-[#222228] px-3.5">
