@@ -103,8 +103,10 @@ export function ConfirmDialog({
           <button
             type="button"
             aria-label="Close"
-            disabled={busy}
-            onClick={onCancel}
+            disabled={isBusy}
+            onClick={() => {
+              if (!isBusy) onCancel();
+            }}
             className="rounded-lg p-1 text-slate-400 transition hover:bg-[#222228] hover:text-white disabled:opacity-40"
           >
             <X className="h-4 w-4" />
@@ -131,7 +133,7 @@ export function ConfirmDialog({
               id="confirm-dialog-input"
               data-autofocus
               type="text"
-              disabled={busy}
+              disabled={isBusy}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               placeholder={requireTypedText}

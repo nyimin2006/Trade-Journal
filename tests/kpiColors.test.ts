@@ -24,6 +24,11 @@ describe('kpiColors 3-tier classification', () => {
     expect(kpiHexColor('bad')).toBe('#fb7185');
     expect(kpiHexColor('none')).toBe('#94a3b8');
 
+    expect(kpiHexColor('good', true)).toBe('#047857');
+    expect(kpiHexColor('average', true)).toBe('#0369a1');
+    expect(kpiHexColor('bad', true)).toBe('#be123c');
+    expect(kpiHexColor('none', true)).toBe('#5e5d57');
+
     expect(kpiBarClass('good')).toBe('bg-emerald-400');
     expect(kpiBarClass('average')).toBe('bg-sky-400');
     expect(kpiBarClass('bad')).toBe('bg-rose-400');

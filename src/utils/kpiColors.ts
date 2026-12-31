@@ -7,11 +7,11 @@ export function kpiTextClass(tier: KpiTier): string {
   return 'text-slate-400';
 }
 
-export function kpiHexColor(tier: KpiTier): string {
-  if (tier === 'good') return '#34d399';
-  if (tier === 'average') return '#38bdf8';
-  if (tier === 'bad') return '#fb7185';
-  return '#94a3b8';
+export function kpiHexColor(tier: KpiTier, isLight = false): string {
+  if (tier === 'good') return isLight ? '#047857' : '#34d399';
+  if (tier === 'average') return isLight ? '#0369a1' : '#38bdf8';
+  if (tier === 'bad') return isLight ? '#be123c' : '#fb7185';
+  return isLight ? '#5e5d57' : '#94a3b8';
 }
 
 export function kpiBarClass(tier: KpiTier): string {

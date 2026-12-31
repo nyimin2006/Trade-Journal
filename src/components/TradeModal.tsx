@@ -443,7 +443,7 @@ export function TradeModal({
   // Smart Ctrl+V paste handler
   useEffect(() => {
     const handlePaste = async (e: ClipboardEvent) => {
-      if (lightboxOpenRef.current) return;
+      if (lightboxOpenRef.current || !isTopmostDialog(dialogRef.current)) return;
       const activeEl = document.activeElement;
       if (
         activeEl instanceof HTMLTextAreaElement ||
@@ -885,7 +885,10 @@ export function TradeModal({
 
             <div className="lg:col-span-2">
               <div className="mb-1.5 flex items-center justify-between gap-1">
-                <span className="text-xs font-medium text-slate-300">
+                <span
+                  id="trade-session-label"
+                  className="text-xs font-medium text-slate-300"
+                >
                   Session
                 </span>
                 <span
@@ -895,7 +898,11 @@ export function TradeModal({
                   NYC {nycInfo.nycTime}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#08080a] p-1">
+              <div
+                role="group"
+                aria-labelledby="trade-session-label"
+                className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#08080a] p-1"
+              >
                 {(session === 'Asia' || session === 'Sydney'
                   ? (['London', 'NY', session] as const)
                   : (['London', 'NY'] as const)
@@ -1070,10 +1077,17 @@ export function TradeModal({
           {/* Row 2: Strict 3R Outcome Selector + Followed Rules */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-9">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <span
+                id="trade-outcome-label"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
+              >
                 Trade Outcome
-              </label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              </span>
+              <div
+                role="group"
+                aria-labelledby="trade-outcome-label"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+              >
                 {(
                   [
                     {
@@ -1304,7 +1318,7 @@ export function TradeModal({
                 >
                   {status === 'Trailing SL' && actualGrowthStr.trim() === ''
                     ? 'Enter exit R'
-                    : `${formatSignedR(parsedActualR)} (${parsedActualR > 0 ? '+' : ''}${equivalentPct}%)`}
+                    : `${formatSignedR(parsedActualR)} (${Number(equivalentPct) > 0 ? '+' : ''}${equivalentPct}%)`}
                 </span>
               </div>
 
