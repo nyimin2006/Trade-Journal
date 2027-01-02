@@ -109,6 +109,7 @@ export function SettingsModal({
     settings.remindBackupOnLeave,
   );
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const backdropMouseDownRef = useRef(false);
   useDialogFocus(dialogRef, true);
 
   useEffect(() => {
@@ -123,11 +124,16 @@ export function SettingsModal({
   }, [demoBusy, onClose]);
 
   const handleAddRule = () => {
-    const clean = newRuleInput.trim();
+    const clean = newRuleInput.trim().slice(0, DB_MAX_LABEL_LEN);
     if (!clean) return;
     if (!checklistRules.includes(clean)) {
+      if (checklistRules.length >= 50) {
+        setValidationError('Maximum 50 checklist rules allowed.');
+        return;
+      }
       setChecklistRules((prev) => [...prev, clean]);
     }
+    setValidationError('');
     setNewRuleInput('');
   };
 
@@ -234,7 +240,19 @@ export function SettingsModal({
 
   return (
     <div
-      onClick={() => !demoBusy && onClose()}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          backdropMouseDownRef.current &&
+          !demoBusy
+        ) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -667,6 +685,7 @@ export function SettingsModal({
               <input
                 type="text"
                 aria-label="Add checklist rule"
+                maxLength={DB_MAX_LABEL_LEN}
                 value={newRuleInput}
                 onChange={(e) => setNewRuleInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -753,7 +772,10 @@ export function SettingsModal({
               )}
             </div>
             {demoError && (
-              <p className="sm:col-span-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300">
+              <p
+                role="alert"
+                className="sm:col-span-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300"
+              >
                 {demoError}
               </p>
             )}
@@ -788,7 +810,10 @@ export function SettingsModal({
           </div>
 
           {validationError && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            >
               {validationError}
             </p>
           )}

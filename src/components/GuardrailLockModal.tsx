@@ -44,21 +44,21 @@ export function GuardrailLockModal({
         aria-labelledby="guardrail-lock-title"
         aria-describedby="guardrail-lock-desc"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#101013] p-6 shadow-2xl outline-none"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-rose-500/40 bg-[#101013] p-6 shadow-2xl outline-none"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400">
               <ShieldAlert className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="guardrail-lock-title"
                 className="text-base font-bold text-white"
               >
                 Risk Guardrail Breached
               </h2>
-              <p className="text-[11px] text-rose-300">
+              <p className="break-words text-[11px] text-rose-300">
                 New entries locked in {scopeLabel}
               </p>
             </div>
@@ -67,7 +67,7 @@ export function GuardrailLockModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>

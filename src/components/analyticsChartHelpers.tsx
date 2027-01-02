@@ -89,7 +89,7 @@ export function DarkChartTooltip({
           : '';
 
   return (
-    <div className="rounded-xl border border-slate-700/90 bg-[#101013]/95 px-3 py-2.5 text-xs shadow-2xl backdrop-blur-md">
+    <div className="rounded-xl border border-slate-700/80 bg-[#101013]/95 px-3 py-2.5 text-xs shadow-2xl backdrop-blur-md">
       {headerText && (
         <div className="mb-1.5 border-b border-slate-800 pb-1 font-semibold text-white">
           {headerText}
@@ -220,8 +220,26 @@ function computeNiceStep(span: number): number {
   return 10 * pow10;
 }
 
+function cleanFloat(n: number): number {
+  const rounded = Math.round(n * 1e6) / 1e6;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function buildStepTicks(
+  negSteps: number,
+  posSteps: number,
+  step: number,
+): number[] {
+  const ticks: number[] = [];
+  for (let i = -negSteps; i <= posSteps; i += 1) {
+    ticks.push(cleanFloat(i * step));
+  }
+  return ticks;
+}
+
 export function getAlignedRAndPctDomains(rValues: number[]): {
   rDomain: [number, number];
+  rTicks: number[];
   pctDomain: [number, number];
   pctTicks: number[];
   hasNegative: boolean;
@@ -230,20 +248,25 @@ export function getAlignedRAndPctDomains(rValues: number[]): {
   const maxVal = Math.max(0, ...rValues);
   if (minVal >= 0) {
     const step = computeNiceStep(maxVal || 4);
-    const niceMax = Math.max(step, Math.ceil((maxVal || step) / step) * step);
+    const posSteps = Math.max(1, Math.ceil((maxVal || step) / step));
+    const niceMax = cleanFloat(posSteps * step);
     return {
       rDomain: [0, niceMax],
+      rTicks: buildStepTicks(0, posSteps, step),
       pctDomain: [0, 100],
       pctTicks: [0, 25, 50, 75, 100],
       hasNegative: false,
     };
   }
   const step = computeNiceStep(maxVal - minVal);
-  const niceMax = Math.max(step, Math.ceil(maxVal / step) * step);
-  const niceMin = Math.floor(minVal / step) * step;
-  const pctMin = (100 * niceMin) / niceMax;
+  const posSteps = Math.max(1, Math.ceil(maxVal / step));
+  const negSteps = Math.max(1, Math.ceil(Math.abs(minVal) / step));
+  const niceMax = cleanFloat(posSteps * step);
+  const niceMin = cleanFloat(-negSteps * step);
+  const pctMin = cleanFloat((100 * niceMin) / niceMax);
   return {
     rDomain: [niceMin, niceMax],
+    rTicks: buildStepTicks(negSteps, posSteps, step),
     pctDomain: [pctMin, 100],
     pctTicks: [0, 25, 50, 75, 100],
     hasNegative: true,
@@ -255,7 +278,9 @@ export function getAlignedPnlDomains(
   pctValues: number[],
 ): {
   rDomain: [number, number];
+  rTicks: number[];
   pctDomain: [number, number];
+  pctTicks: number[];
   hasNegative: boolean;
 } {
   const rMin = Math.min(0, ...rValues);
@@ -266,23 +291,20 @@ export function getAlignedPnlDomains(
 
   const rStep = computeNiceStep(rMax - rMin || 4);
   const pStep = computeNiceStep(pMax - pMin || 4);
-  let niceRMax = Math.max(rStep, Math.ceil((rMax || rStep) / rStep) * rStep);
-  let niceRMin = rMin < 0 ? Math.floor(rMin / rStep) * rStep : 0;
-  let nicePMax = Math.max(pStep, Math.ceil((pMax || pStep) / pStep) * pStep);
-  let nicePMin = pMin < 0 ? Math.floor(pMin / pStep) * pStep : 0;
+  const rPosRaw = Math.ceil(rMax / rStep);
+  const pPosRaw = Math.ceil(pMax / pStep);
+  const rNegRaw = rMin < 0 ? Math.ceil(Math.abs(rMin) / rStep) : 0;
+  const pNegRaw = pMin < 0 ? Math.ceil(Math.abs(pMin) / pStep) : 0;
 
-  if (hasNegative) {
-    const negRatio = Math.max(
-      niceRMax > 0 ? Math.abs(niceRMin) / niceRMax : 0,
-      nicePMax > 0 ? Math.abs(nicePMin) / nicePMax : 0,
-    );
-    niceRMin = -(negRatio * niceRMax);
-    nicePMin = -(negRatio * nicePMax);
-  }
+  const posSteps =
+    hasNegative && rMax <= 0 && pMax <= 0 ? 0 : Math.max(1, rPosRaw, pPosRaw);
+  const negSteps = hasNegative ? Math.max(1, rNegRaw, pNegRaw) : 0;
 
   return {
-    rDomain: [niceRMin, niceRMax],
-    pctDomain: [nicePMin, nicePMax],
+    rDomain: [cleanFloat(-negSteps * rStep), cleanFloat(posSteps * rStep)],
+    rTicks: buildStepTicks(negSteps, posSteps, rStep),
+    pctDomain: [cleanFloat(-negSteps * pStep), cleanFloat(posSteps * pStep)],
+    pctTicks: buildStepTicks(negSteps, posSteps, pStep),
     hasNegative,
   };
 }

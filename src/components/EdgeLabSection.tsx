@@ -48,7 +48,7 @@ function LabTooltip({
   const firstPayload = payload[0]?.payload;
   const header =
     typeof firstPayload?.pair === 'string' && firstPayload.pair
-      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' ? ` · ${firstPayload.date}` : ''}`
+      ? `${firstPayload.pair}${typeof firstPayload.date === 'string' && firstPayload.date ? ` · ${firstPayload.date}` : ''}`
       : `Trade #${label ?? ''}`;
 
   return (
@@ -123,7 +123,11 @@ export function EdgeLabSection({
                 Tracks edge stability across Expectancy (R) &amp; Win Rate (%)
               </p>
             </div>
-            <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
+            <div
+              role="group"
+              aria-label="Rolling edge window"
+              className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]"
+            >
               {([10, 20, 50] as const).map((win) => (
                 <button
                   key={win}
@@ -210,7 +214,11 @@ export function EdgeLabSection({
               </p>
             </div>
             {allFilteredTrades && (
-              <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
+              <div
+                role="group"
+                aria-label="Execution gap scope"
+                className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]"
+              >
                 <button
                   type="button"
                   aria-pressed={gapScope === 'all_time'}
@@ -441,10 +449,10 @@ export function EdgeLabSection({
                 {whatIfDiscipline.ruleBreakCount === 0
                   ? '0R'
                   : whatIfDiscipline.ruleBreakCostR > 0
-                    ? `-${whatIfDiscipline.ruleBreakCostR}R (${whatIfDiscipline.ruleBreakCount} trades)`
+                    ? `-${whatIfDiscipline.ruleBreakCostR}R (${whatIfDiscipline.ruleBreakCount} ${whatIfDiscipline.ruleBreakCount === 1 ? 'trade' : 'trades'})`
                     : whatIfDiscipline.ruleBreakCostR < 0
-                      ? `+${Math.abs(whatIfDiscipline.ruleBreakCostR)}R (${whatIfDiscipline.ruleBreakCount} trades)`
-                      : `0R (${whatIfDiscipline.ruleBreakCount} trades)`}
+                      ? `+${Math.abs(whatIfDiscipline.ruleBreakCostR)}R (${whatIfDiscipline.ruleBreakCount} ${whatIfDiscipline.ruleBreakCount === 1 ? 'trade' : 'trades'})`
+                      : `0R (${whatIfDiscipline.ruleBreakCount} ${whatIfDiscipline.ruleBreakCount === 1 ? 'trade' : 'trades'})`}
               </strong>
             </span>
           </div>

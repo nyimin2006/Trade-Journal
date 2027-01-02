@@ -499,7 +499,7 @@ export function SidebarShell({
               }}
               title="Keyboard Shortcuts (?)"
               aria-label="Keyboard Shortcuts"
-              className="inline-flex items-center gap-1 hover:text-slate-300"
+              className="inline-flex items-center gap-1 hover:text-white"
             >
               <HelpCircle className="h-3 w-3" />
               <span>?</span>

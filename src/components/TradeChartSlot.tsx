@@ -275,7 +275,7 @@ export function TradeChartSlot({
                 ? 'Compressed Base64 (paste URL + Enter)'
                 : 'Synced in R2 (paste URL + Enter to replace)'
             }
-            className="w-full rounded-md border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-400 outline-none focus:border-cyan-500"
+            className="w-full rounded-md border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
           />
           {replaceUrlDraft.trim() && (
             <button

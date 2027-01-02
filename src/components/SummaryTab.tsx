@@ -168,7 +168,7 @@ export function SummaryTab({
 
     const pickBest = (list: BucketSummary[]) =>
       [...list]
-        .filter((b) => b.count > 0)
+        .filter((b) => b.count > 0 && b.netR > 0)
         .sort((a, b) => b.netR - a.netR || b.count - a.count)[0] ?? null;
 
     const pickWorst = (list: BucketSummary[]) =>
@@ -177,7 +177,11 @@ export function SummaryTab({
         .sort((a, b) => a.netR - b.netR || b.count - a.count)[0] ?? null;
 
     const recentClosed = [...closed]
-      .sort((a, b) => compareDateTimeStrings(b.dateTime, a.dateTime))
+      .sort(
+        (a, b) =>
+          compareDateTimeStrings(b.dateTime, a.dateTime) ||
+          (b.id ?? 0) - (a.id ?? 0),
+      )
       .slice(0, 6);
 
     const ruleFollowedNetR = round2(
@@ -231,6 +235,15 @@ export function SummaryTab({
             title: 'Be pickier with your entries',
             detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, which is ${Math.abs(breakevenMarginPct)}% shy of the ${breakevenWinRate.toFixed(1)}% you need ${breakevenContext}. Pass on B/C setups and wait for A+ or A.`,
             impact: `${breakevenMarginPct}%`,
+          });
+        } else if (breakevenMarginPct === 0) {
+          suggestions.push({
+            id: 'be-margin-flat',
+            category: 'focus',
+            tone: 'warning',
+            title: "You're right on the breakeven line",
+            detail: `You're winning ${nonBeWinRate.toFixed(1)}% of decisive trades, matching the ${breakevenWinRate.toFixed(1)}% breakeven line ${breakevenContext}. Lean toward A+/A setups to build a positive cushion.`,
+            impact: '0%',
           });
         } else {
           suggestions.push({
@@ -380,7 +393,11 @@ export function SummaryTab({
     <div className="space-y-5">
       {/* Sub-Tabs Bar (matching AnalyticsTab) */}
       <div className="card-sheen flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#222228] bg-[#101013] px-4 py-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1">
+        <div
+          role="group"
+          aria-label="Summary view"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1"
+        >
           {(
             [
               { id: 'summary', label: 'Summary' },
@@ -828,17 +845,26 @@ export function SummaryTab({
                 </h3>
               </div>
               <div className="space-y-2 text-xs">
-                {[
-                  { label: 'Best Setup', item: summary.bestSetup },
-                  { label: 'Best Pair', item: summary.bestPair },
-                  { label: 'Best Session', item: summary.bestSession },
-                  { label: 'Best Day', item: summary.bestWeekday },
-                ]
-                  .filter(
+                {(() => {
+                  const profitBuckets = [
+                    { label: 'Best Setup', item: summary.bestSetup },
+                    { label: 'Best Pair', item: summary.bestPair },
+                    { label: 'Best Session', item: summary.bestSession },
+                    { label: 'Best Day', item: summary.bestWeekday },
+                  ].filter(
                     (entry): entry is { label: string; item: BucketSummary } =>
                       entry.item !== null,
-                  )
-                  .map(({ label, item }) => (
+                  );
+
+                  if (profitBuckets.length === 0) {
+                    return (
+                      <div className="rounded-lg border border-[#222228] bg-[#08080a] p-4 text-xs leading-relaxed text-slate-400">
+                        No positive setups, pairs, sessions, or days in this view yet. Focus on cutting the leaks on the right first.
+                      </div>
+                    );
+                  }
+
+                  return profitBuckets.map(({ label, item }) => (
                     <div
                       key={label}
                       className="flex items-center justify-between gap-3 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2"
@@ -850,15 +876,12 @@ export function SummaryTab({
                           ({item.count}t · {item.winRate}% W)
                         </span>
                       </div>
-                      <span
-                        className={`font-semibold tabular-nums ${
-                          item.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
+                      <span className="font-semibold tabular-nums text-emerald-400">
                         {formatSignedR(item.netR)}
                       </span>
                     </div>
-                  ))}
+                  ));
+                })()}
               </div>
             </div>
 

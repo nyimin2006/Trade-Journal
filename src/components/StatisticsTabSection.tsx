@@ -284,7 +284,11 @@ export function StatisticsTabSection({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
+              <div
+                role="group"
+                aria-label="Rolling SQN trade window"
+                className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]"
+              >
                 {([20, 50, 100] as const).map((win) => (
                   <button
                     key={win}
@@ -301,7 +305,11 @@ export function StatisticsTabSection({
                   </button>
                 ))}
               </div>
-              <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
+              <div
+                role="group"
+                aria-label="Rolling SQN chart metric"
+                className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]"
+              >
                 <button
                   type="button"
                   aria-pressed={sqnChartMetric === 'sqn'}
@@ -316,6 +324,7 @@ export function StatisticsTabSection({
                 </button>
                 <button
                   type="button"
+                  aria-label="SQN per trade"
                   aria-pressed={sqnChartMetric === 'sqnPerTrade'}
                   onClick={() => setSqnChartMetric('sqnPerTrade')}
                   className={`rounded-md px-2 py-1 font-medium transition ${

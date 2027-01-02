@@ -358,7 +358,7 @@ export function MonthlyReportModal({
             </h2>
 
             <div
-              role="tablist"
+              role="group"
               aria-label="Report period"
               className="inline-flex items-center rounded-lg border border-[#222228] bg-[#08080a] p-0.5 text-xs"
             >
@@ -371,8 +371,7 @@ export function MonthlyReportModal({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={reportPeriod === tab.id}
+                  aria-pressed={reportPeriod === tab.id}
                   onClick={() => setReportPeriod(tab.id)}
                   className={`rounded-md px-2.5 py-1 font-medium transition ${
                     reportPeriod === tab.id
@@ -653,19 +652,17 @@ export function MonthlyReportModal({
                       <td className="pt-2 text-right">{report.winRate}%</td>
                       <td className="pt-2 text-right">{report.rate3R}%</td>
                       <td
-                        className={`pt-2 text-right ${
-                          report.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
+                        className={`pt-2 text-right ${kpiTextClass(
+                          netRTier(report.netR, report.count),
+                        )}`}
                       >
                         {report.netR > 0 ? '+' : ''}
                         {formatFixed(report.netR)}R
                       </td>
                       <td
-                        className={`pt-2 text-right ${
-                          report.netPct >= 0
-                            ? 'text-emerald-300'
-                            : 'text-rose-300'
-                        }`}
+                        className={`pt-2 text-right ${kpiTextClass(
+                          netRTier(report.netR, report.count),
+                        )}`}
                       >
                         {report.netPct > 0 ? '+' : ''}
                         {formatFixed(report.netPct)}%
@@ -699,9 +696,9 @@ export function MonthlyReportModal({
                       <td className="py-1.5 text-right">{s.count}</td>
                       <td className="py-1.5 text-right">{s.winRate}%</td>
                       <td
-                        className={`py-1.5 text-right font-semibold ${
-                          s.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
+                        className={`py-1.5 text-right font-semibold ${kpiTextClass(
+                          netRTier(s.netR, s.count),
+                        )}`}
                       >
                         {s.netR > 0 ? '+' : ''}
                         {s.netR}R

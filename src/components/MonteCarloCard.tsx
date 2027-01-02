@@ -109,7 +109,11 @@ export function MonteCarloCard({ closedTrades, riskPct }: MonteCarloCardProps) {
             </select>
           )}
 
-          <div className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]">
+          <div
+            role="group"
+            aria-label="Monte Carlo return mode"
+            className="inline-flex rounded-lg border border-slate-800 bg-[#08080a] p-0.5 text-[11px]"
+          >
             <button
               type="button"
               aria-pressed={mode === 'fixed'}

@@ -377,14 +377,14 @@ export function TradeModal({
     const trimmed = val.trim();
     if (trimmed === '') {
       setActualGrowthStr('');
-      if (settings.partialClosePct >= 100) {
+      if (settings.partialClosePct >= 100 || settings.partialClosePct <= 0) {
         setReached3R(false);
       }
       return;
     }
     if (!isValidSignedNumber(val)) return;
     const exitR = Number(trimmed);
-    if (settings.partialClosePct >= 100) {
+    if (settings.partialClosePct >= 100 || settings.partialClosePct <= 0) {
       setReached3R(exitR >= partialTriggerR);
       setActualGrowthStr(String(round2(exitR)));
     } else {
@@ -1447,7 +1447,10 @@ export function TradeModal({
             {status !== 'Running' && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#222228] pt-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-400">
+                  <label
+                    htmlFor="trade-closed-at"
+                    className="block text-[11px] font-medium text-slate-400"
+                  >
                     Close Time (Optional)
                   </label>
                   <p className="text-[10px] text-slate-500">
@@ -1458,6 +1461,7 @@ export function TradeModal({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
+                    id="trade-closed-at"
                     type="datetime-local"
                     aria-label="Close date and time"
                     value={closedAt}
@@ -1620,7 +1624,7 @@ export function TradeModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Document entry trigger, emotions, mistakes, or runner management..."
-              className="w-full rounded-xl border border-slate-700 bg-[#08080a] p-3 text-xs text-slate-100 placeholder:text-slate-600 outline-none focus:border-cyan-500"
+              className="w-full rounded-xl border border-slate-700 bg-[#08080a] p-3 text-xs text-slate-100 placeholder:text-slate-400 outline-none focus:border-cyan-500"
             />
           </div>
 

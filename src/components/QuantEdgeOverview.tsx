@@ -315,7 +315,7 @@ export function QuantEdgeOverview({
               pValTier,
             )}`}
           >
-            {quant.pValue !== null ? `p = ${quant.pValue.toFixed(3)}` : '-'}
+            {quant.pValue !== null ? `p = ${quant.pValue.toFixed(4)}` : '-'}
           </div>
           <p className="tabular-nums mt-1 text-[11px] text-slate-400">
             {edgeStatusLabel} · t ={' '}
@@ -331,13 +331,13 @@ export function QuantEdgeOverview({
       <details className="group rounded-xl border border-[#222228] bg-[#101013]">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-semibold text-slate-300 transition hover:text-white">
           <span>Advanced Quant Metrics (VaR, CVaR, Kelly, Median, Skew, Ulcer, Streaks)</span>
-          <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
+          <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="grid grid-cols-1 gap-4 border-t border-[#222228] p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>VaR (95%)</span>
-              <Gauge className={`h-3.5 w-3.5 ${kpiTextClass(var95Tier)}`} />
+              <Gauge className={`h-3.5 w-3.5 ${kpiTextClass(var95Tier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -354,7 +354,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>CVaR (95%)</span>
-              <Gauge className={`h-3.5 w-3.5 ${kpiTextClass(cvar95Tier)}`} />
+              <Gauge className={`h-3.5 w-3.5 ${kpiTextClass(cvar95Tier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -371,7 +371,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Full Kelly %</span>
-              <Activity className={`h-3.5 w-3.5 ${kpiTextClass(fullKellyTier)}`} />
+              <Activity className={`h-3.5 w-3.5 ${kpiTextClass(fullKellyTier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -388,7 +388,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Half-Kelly %</span>
-              <Activity className={`h-3.5 w-3.5 ${kpiTextClass(halfKellyTier)}`} />
+              <Activity className={`h-3.5 w-3.5 ${kpiTextClass(halfKellyTier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -407,13 +407,13 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Median Trade</span>
-              <BarChart3 className={`h-3.5 w-3.5 ${quant.medianR !== null ? 'text-white' : 'text-slate-400'}`} />
+              <BarChart3 className={`h-3.5 w-3.5 ${quant.medianR !== null ? 'text-white' : 'text-slate-400'}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${quant.medianR !== null ? 'text-white' : 'text-slate-400'}`}
             >
               {quant.medianR !== null
-                ? `${quant.medianR >= 0 ? '+' : ''}${quant.medianR.toFixed(2)}R`
+                ? `${quant.medianR > 0 ? '+' : ''}${quant.medianR.toFixed(2)}R`
                 : '-'}
             </div>
             <p className="tabular-nums mt-0.5 text-[10px] text-slate-400">
@@ -431,7 +431,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Return Skewness</span>
-              <BarChart3 className={`h-3.5 w-3.5 ${kpiTextClass(skewTier)}`} />
+              <BarChart3 className={`h-3.5 w-3.5 ${kpiTextClass(skewTier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -448,7 +448,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>Ulcer Index</span>
-              <AlertTriangle className={`h-3.5 w-3.5 ${kpiTextClass(ulcerTier)}`} />
+              <AlertTriangle className={`h-3.5 w-3.5 ${kpiTextClass(ulcerTier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -465,7 +465,7 @@ export function QuantEdgeOverview({
           <div className="rounded-xl border border-[#222228] bg-[#08080a] p-3.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>5-Loss Streak Odds</span>
-              <AlertTriangle className={`h-3.5 w-3.5 ${kpiTextClass(streakOddsTier)}`} />
+              <AlertTriangle className={`h-3.5 w-3.5 ${kpiTextClass(streakOddsTier)}`} aria-hidden="true" />
             </div>
             <div
               className={`tabular-nums mt-1 text-base font-bold ${kpiTextClass(
@@ -514,10 +514,14 @@ export function QuantEdgeOverview({
           </div>
 
           <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-12">
-            <div className="md:col-span-7">
+            <div
+              role="img"
+              aria-label="Trader Edge Score 6-pillar radar chart"
+              className="md:col-span-7"
+            >
               <ResponsiveContainer width="100%" height={240}>
                 <RadarChart data={quant.edgePillars}>
-                  <PolarGrid stroke="#1e1e24" />
+                  <PolarGrid stroke={theme === 'light' ? '#d8d6ce' : '#1e1e24'} />
                   <PolarAngleAxis
                     dataKey="subject"
                     tick={{ fill: theme === 'light' ? '#4a4945' : '#94a3b8', fontSize: 11 }}
@@ -529,19 +533,19 @@ export function QuantEdgeOverview({
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#101013',
-                      border: '1px solid #222228',
+                      backgroundColor: theme === 'light' ? '#fcfcfb' : '#101013',
+                      border: theme === 'light' ? '1px solid #d8d6ce' : '1px solid #222228',
                       borderRadius: '0.75rem',
                       fontSize: '12px',
-                      color: '#fff',
+                      color: theme === 'light' ? '#0b0b0b' : '#fff',
                     }}
                     formatter={(val) => [`${val} / 100`, 'Pillar Score']}
                   />
                   <Radar
                     name="Edge"
                     dataKey="score"
-                    stroke={kpiHexColor(edgeScoreTier)}
-                    fill={kpiHexColor(edgeScoreTier)}
+                    stroke={kpiHexColor(edgeScoreTier, theme === 'light')}
+                    fill={kpiHexColor(edgeScoreTier, theme === 'light')}
                     fillOpacity={0.28}
                     strokeWidth={2}
                   />
@@ -589,7 +593,7 @@ export function QuantEdgeOverview({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Target className={`h-4 w-4 ${kpiTextClass(netReturnTier)}`} />
+                <Target className={`h-4 w-4 ${kpiTextClass(netReturnTier)}`} aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-white">
                   Risk &amp; Expectancy Confidence
                 </h3>

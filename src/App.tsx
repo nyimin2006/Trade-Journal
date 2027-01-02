@@ -39,6 +39,7 @@ import {
   applySecondaryFilters,
 } from './utils/tradeFilters';
 import { nextMonotonicIsoTimestamp } from './lib/syncHelpers';
+import { getSetupLabel } from './utils/settings';
 import { useCloudSync } from './hooks/useCloudSync';
 import {
   ALL_LIVE_ACCOUNTS_ID,
@@ -1000,15 +1001,29 @@ export function App() {
     if (filters.pair !== 'All') parts.push(`Pair: ${filters.pair}`);
     if (filters.direction !== 'All') parts.push(filters.direction);
     if (filters.session !== 'All') parts.push(filters.session);
-    if (filters.setup !== 'All') parts.push(filters.setup);
+    if (filters.setup !== 'All') {
+      parts.push(getSetupLabel(filters.setup, settings));
+    }
     if (filters.grade !== 'All') parts.push(`Grade ${filters.grade}`);
-    if (filters.status !== 'All') parts.push(filters.status);
+    if (filters.status !== 'All') {
+      parts.push(
+        filters.status === '3R + Trailing SL'
+          ? `${settings.partialTriggerR}R + Trailing SL`
+          : filters.status,
+      );
+    }
     if (filters.followedRules !== 'All') parts.push(`Rules: ${filters.followedRules}`);
     if (filters.marketCondition !== 'All') parts.push(filters.marketCondition);
     if (filters.htfBias !== 'All') parts.push(`Bias: ${filters.htfBias}`);
     if (filters.tag !== 'All') parts.push(`#${filters.tag}`);
     return parts.join(', ');
-  }, [filters]);
+  }, [
+    filters,
+    settings.setup1Name,
+    settings.setup2Name,
+    settings.setup3Name,
+    settings.partialTriggerR,
+  ]);
 
   const onJournalMutated = async (
     syncDelayMs = 650,
@@ -2406,7 +2421,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={handleOpenSettings}
-                        className="rounded-md border border-amber-500/30 bg-[#08080a]/80 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-[#08080a]"
+                        className="rounded-md border border-amber-500/30 bg-[#08080a]/80 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-[#17171b]"
                       >
                         Settings
                       </button>
@@ -2944,8 +2959,8 @@ export function App() {
             setSkippedLeaveThisSession(true);
             setLeaveBackupModalOpen(false);
           }}
-          onLinkAutoSaveFile={() => void handleLinkAutoSaveFile()}
-          onExportJson={() => void handleExportJson()}
+          onLinkAutoSaveFile={() => handleLinkAutoSaveFile()}
+          onExportJson={() => handleExportJson()}
           onClose={() => setLeaveBackupModalOpen(false)}
         />
       )}

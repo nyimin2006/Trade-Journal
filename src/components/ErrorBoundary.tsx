@@ -23,17 +23,17 @@ function ErrorBoundaryModalDialog({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="error-boundary-title"
       onClick={() => onDismiss?.()}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="error-boundary-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md outline-none"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain outline-none"
       >
         {children}
       </div>
@@ -116,7 +116,7 @@ export class ErrorBoundary extends Component<
         <h2 id="error-boundary-title" className="text-base font-bold text-white">
           {this.props.fallbackTitle ?? 'View unavailable offline'}
         </h2>
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 break-words text-xs text-slate-400">
           {this.state.message}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

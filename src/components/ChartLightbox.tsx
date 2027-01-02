@@ -69,8 +69,8 @@ export function ChartLightbox({
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName ?? '';
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!isTopmostDialog(dialogRef.current)) return;
       if (e.key === 'Escape') {
-        if (!isTopmostDialog(dialogRef.current)) return;
         onClose();
         return;
       }
@@ -210,11 +210,16 @@ export function ChartLightbox({
       {/* Main Image Area */}
       {splitMode && canSplit ? (
         <div className="flex flex-1 flex-col overflow-hidden p-3 sm:p-4">
-          <div className="mb-2.5 flex items-center gap-1 rounded-xl border border-slate-800 bg-[#101013] p-1 lg:hidden">
+          <div
+            role="group"
+            aria-label="Split view pane"
+            className="mb-2.5 flex items-center gap-1 rounded-xl border border-slate-800 bg-[#101013] p-1 lg:hidden"
+          >
             {([0, 1] as const).map((paneIdx) => (
               <button
                 key={paneIdx}
                 type="button"
+                aria-pressed={mobilePane === paneIdx}
                 onClick={() => setMobilePane(paneIdx)}
                 className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                   mobilePane === paneIdx

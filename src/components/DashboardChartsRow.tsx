@@ -33,6 +33,16 @@ interface DashboardChartsRowProps {
 export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
   const [cumMode, setCumMode] = useState<'fixed' | 'compound'>('fixed');
   const edgeScoreTier = higherIsBetterTier(quant.edgeScore, 70, 50);
+  const isLight = theme === 'light';
+  const gridStroke = isLight ? '#d8d6ce' : '#1e1e24';
+  const polarGridStroke = isLight ? '#d8d6ce' : '#222228';
+  const refStroke = isLight ? '#9ca3af' : '#30303a';
+  const tooltipStyle = {
+    backgroundColor: isLight ? '#fcfcfb' : '#101013',
+    border: isLight ? '1px solid #d8d6ce' : '1px solid #222228',
+    borderRadius: '0.5rem',
+    color: isLight ? '#0b0b0b' : '#f4f4f4',
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -79,10 +89,10 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
         <div role="img" aria-label="Edge Score 6-pillar radar chart">
           <ResponsiveContainer width="100%" height={240}>
           <RadarChart data={quant.edgePillars}>
-            <PolarGrid stroke="#222228" />
+            <PolarGrid stroke={polarGridStroke} />
             <PolarAngleAxis
               dataKey="subject"
-              tick={{ fill: theme === 'light' ? '#4a4945' : '#9c9ca6', fontSize: 10 }}
+              tick={{ fill: isLight ? '#4a4945' : '#9c9ca6', fontSize: 10 }}
             />
             <PolarRadiusAxis
               domain={[0, 100]}
@@ -91,19 +101,16 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#101013',
-                border: '1px solid #222228',
-                borderRadius: '0.5rem',
+                ...tooltipStyle,
                 fontSize: '12px',
-                color: '#f4f4f4',
               }}
               formatter={(val) => [`${val} / 100`, 'Score']}
             />
             <Radar
               name="Edge Score"
               dataKey="score"
-              stroke={kpiHexColor(edgeScoreTier)}
-              fill={kpiHexColor(edgeScoreTier)}
+              stroke={kpiHexColor(edgeScoreTier, isLight)}
+              fill={kpiHexColor(edgeScoreTier, isLight)}
               fillOpacity={0.28}
               strokeWidth={2}
             />
@@ -120,9 +127,14 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
               ? 'Daily Net Cumulative R'
               : 'Daily Compounded Return %'}
           </h3>
-          <div className="inline-flex rounded-md border border-[#222228] bg-[#08080a] p-0.5 text-[10px]">
+          <div
+            role="group"
+            aria-label="Cumulative return display mode"
+            className="inline-flex rounded-md border border-[#222228] bg-[#08080a] p-0.5 text-[10px]"
+          >
             <button
               type="button"
+              aria-label="Fixed R"
               aria-pressed={cumMode === 'fixed'}
               onClick={() => setCumMode('fixed')}
               className={`rounded px-2 py-0.5 font-medium ${
@@ -157,17 +169,14 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
                 <stop offset="95%" stopColor="#1197e2" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis dataKey="date" stroke="#686760" fontSize={10} />
             <YAxis stroke="#686760" fontSize={10} width={40} />
-            <ReferenceLine y={0} stroke="#30303a" />
+            <ReferenceLine y={0} stroke={refStroke} />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#101013',
-                border: '1px solid #222228',
-                borderRadius: '0.5rem',
+                ...tooltipStyle,
                 fontSize: '11px',
-                color: '#f4f4f4',
               }}
               formatter={(val) => [
                 `${Number(val).toFixed(2)}${cumMode === 'fixed' ? 'R' : '%'}`,
@@ -202,18 +211,23 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
               %
             </span>
           </div>
+          <div
+            role="img"
+            aria-label={
+              cumMode === 'fixed'
+                ? 'Relative drawdown bar chart'
+                : 'Compound drawdown bar chart'
+            }
+          >
           <ResponsiveContainer width="100%" height={70}>
             <BarChart data={quant.dailySeries}>
               <XAxis dataKey="date" hide />
               <YAxis hide domain={['dataMin', 0]} />
-              <ReferenceLine y={0} stroke="#30303a" />
+              <ReferenceLine y={0} stroke={refStroke} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#101013',
-                  border: '1px solid #222228',
-                  borderRadius: '0.5rem',
+                  ...tooltipStyle,
                   fontSize: '11px',
-                  color: '#f4f4f4',
                 }}
                 formatter={(val) => [
                   `${Number(val).toFixed(2)}%`,
@@ -227,6 +241,7 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
               />
             </BarChart>
           </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
@@ -244,10 +259,10 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
         <div role="img" aria-label="Daily net R performance bar chart">
           <ResponsiveContainer width="100%" height={245}>
           <BarChart data={quant.dailySeries}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis dataKey="date" stroke="#686760" fontSize={10} />
             <YAxis stroke="#686760" fontSize={10} width={38} />
-            <ReferenceLine y={0} stroke="#30303a" />
+            <ReferenceLine y={0} stroke={refStroke} />
             <Tooltip
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null;

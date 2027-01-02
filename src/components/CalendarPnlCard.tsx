@@ -147,10 +147,6 @@ export function CalendarPnlCard({
   const [selectedReviewTarget, setSelectedReviewTarget] = useState<{
     key: string; // 'YYYY-MM-DD' or 'WEEK-YYYY-MM-DD'
     label: string;
-    dayFilterDate?: string;
-    growthR: number;
-    growthPct: number;
-    count: number;
   } | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [noteText, setNoteText] = useState('');
@@ -500,6 +496,7 @@ export function CalendarPnlCard({
           <button
             type="button"
             disabled={exportingPng !== null}
+            aria-label="Download monthly calendar recap as PNG"
             title="Download monthly calendar recap as PNG"
             onClick={async () => {
               setExportingPng('month');
@@ -603,6 +600,13 @@ export function CalendarPnlCard({
                   <button
                     key={cell.dateKey}
                     type="button"
+                    aria-label={`${cell.dateKey}${
+                      stats
+                        ? `, ${stats.count} ${stats.count === 1 ? 'trade' : 'trades'}, ${stats.growthR > 0 ? '+' : ''}${stats.growthR}R`
+                        : isWeekend
+                          ? ', market closed'
+                          : ''
+                    }${hasNote ? ', review note saved' : ''}`}
                     title={
                       cell.isOutsideMonth
                         ? `${cell.dateKey} (${cell.monthShort ?? 'adjacent month'})${isWeekend && !stats ? ' · Market Closed' : ''}`
@@ -612,10 +616,6 @@ export function CalendarPnlCard({
                       setSelectedReviewTarget({
                         key: cell.dateKey,
                         label: `Daily Review: ${cell.dateKey}`,
-                        dayFilterDate: stats ? cell.dateKey : undefined,
-                        growthR: stats?.growthR ?? 0,
-                        growthPct: stats?.growthPct ?? 0,
-                        count: stats?.count ?? 0,
                       })
                     }
                     className={`flex h-16 cursor-pointer flex-col justify-between rounded-lg border p-1.5 text-left transition sm:h-20 sm:p-2 ${
@@ -693,9 +693,6 @@ export function CalendarPnlCard({
                   setSelectedReviewTarget({
                     key: week.weekKey,
                     label: `Weekly Review: ${week.weekLabel}`,
-                    growthR: week.growthR,
-                    growthPct: week.growthPct,
-                    count: week.count,
                   })
                 }
                 className={`flex h-16 cursor-pointer flex-col justify-between rounded-lg border p-1.5 text-left transition sm:h-20 sm:p-2 ${

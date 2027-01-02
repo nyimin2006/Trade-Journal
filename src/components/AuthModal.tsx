@@ -57,6 +57,7 @@ export function AuthModal({
 
   const supabase = getSupabaseClient();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const submitInFlightRef = useRef(false);
   const prevRecoveryPendingRef = useRef(recoveryPending);
   const prevUserEmailRef = useRef(userEmail);
   useDialogFocus(dialogRef, true, {
@@ -70,6 +71,7 @@ export function AuthModal({
     prevRecoveryPendingRef.current = recoveryPending;
     if (prev === recoveryPending) return;
     if (recoveryPending) {
+      setWipeConfirmOpen(false);
       setPassword('');
       setConfirmPassword('');
       setError('');
@@ -86,6 +88,7 @@ export function AuthModal({
   useEffect(() => {
     if (prevUserEmailRef.current === userEmail) return;
     prevUserEmailRef.current = userEmail;
+    setWipeConfirmOpen(false);
     setPassword('');
     setConfirmPassword('');
     setError('');
@@ -94,7 +97,8 @@ export function AuthModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || submitInFlightRef.current || busy) return;
+    submitInFlightRef.current = true;
     setError('');
     setNotice('');
     setBusy(true);
@@ -152,6 +156,7 @@ export function AuthModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
     } finally {
+      submitInFlightRef.current = false;
       setBusy(false);
     }
   };
@@ -183,6 +188,7 @@ export function AuthModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign out failed.');
     } finally {
+      submitInFlightRef.current = false;
       setBusy(false);
     }
   };
@@ -458,7 +464,11 @@ export function AuthModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1 text-xs">
+            <div
+              role="group"
+              aria-label="Authentication mode"
+              className="grid grid-cols-2 gap-1 rounded-xl border border-[#222228] bg-[#08080a] p-1 text-xs"
+            >
               {(
                 [
                   { id: 'signin', label: 'Sign In', icon: LogIn },
@@ -468,6 +478,7 @@ export function AuthModal({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={view === id}
                   disabled={busy}
                   onClick={() => {
                     setView(id);
@@ -557,7 +568,7 @@ export function AuthModal({
         )}
       </div>
     </div>
-      {wipeConfirmOpen && (
+      {wipeConfirmOpen && Boolean(userEmail) && !recoveryPending && (
         <ConfirmDialog
           title="Wipe Cloud & R2 Storage"
           message="This will permanently delete ALL trades, accounts, notes, and R2 screenshots from your cloud account and local browser."

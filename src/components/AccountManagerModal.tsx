@@ -61,27 +61,48 @@ export function AccountManagerModal({
   const [editError, setEditError] = useState('');
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogFocus(dialogRef, true);
 
   const visibleAccounts = accounts.filter((a) => !a.deletedAt);
+
+  const restoreDialogFocus = () => {
+    requestAnimationFrame(() => {
+      dialogRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  useEffect(() => {
+    if (editingId && !visibleAccounts.some((a) => a.id === editingId)) {
+      setEditingId(null);
+      setEditError('');
+    }
+    if (
+      confirmDeleteId &&
+      !visibleAccounts.some((a) => a.id === confirmDeleteId)
+    ) {
+      setConfirmDeleteId(null);
+    }
+  }, [editingId, confirmDeleteId, visibleAccounts]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (!isTopmostDialog(dialogRef.current)) return;
       if ((e.target as HTMLElement | null)?.tagName === 'SELECT') return;
-      if (busy) return;
-      if (editingId) {
+      if (busy || busyRef.current) return;
+      if (editingId && visibleAccounts.some((a) => a.id === editingId)) {
         setEditingId(null);
         setEditError('');
+        restoreDialogFocus();
         return;
       }
       onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, editingId, onClose]);
+  }, [busy, editingId, onClose, visibleAccounts]);
 
   const tradeCountByAccount = useMemo(() => {
     const counts = new Map<string, number>();
@@ -95,6 +116,7 @@ export function AccountManagerModal({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busyRef.current) return;
     const clean = clampText(newName.trim(), DB_MAX_ACCOUNT_NAME_LEN);
     if (!clean) {
       setError('Enter an account name.');
@@ -108,6 +130,7 @@ export function AccountManagerModal({
       setError('An account with that name already exists.');
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setError('');
     const startScopeEpoch = getLocalScopeEpoch();
@@ -125,15 +148,21 @@ export function AccountManagerModal({
       setNewName('');
       setNewDesc('');
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to create account.',
-      );
+      if (mountedRef.current) {
+        setError(
+          err instanceof Error ? err.message : 'Failed to create account.',
+        );
+      }
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      if (mountedRef.current) {
+        setBusy(false);
+      }
     }
   };
 
   const handleSaveEdit = async (id: string) => {
+    if (busyRef.current) return;
     const clean = clampText(editName.trim(), DB_MAX_ACCOUNT_NAME_LEN);
     if (!clean) {
       setEditError('Enter an account name.');
@@ -148,19 +177,28 @@ export function AccountManagerModal({
       return;
     }
     setEditError('');
+    busyRef.current = true;
     setBusy(true);
     try {
       await onUpdateAccount(id, {
         name: clean,
         description: clampText(editDesc.trim(), DB_MAX_ACCOUNT_DESC_LEN),
       });
-      setEditingId(null);
+      if (mountedRef.current) {
+        setEditingId(null);
+        restoreDialogFocus();
+      }
     } catch (err) {
-      setEditError(
-        err instanceof Error ? err.message : 'Failed to update account.',
-      );
+      if (mountedRef.current) {
+        setEditError(
+          err instanceof Error ? err.message : 'Failed to update account.',
+        );
+      }
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      if (mountedRef.current) {
+        setBusy(false);
+      }
     }
   };
 
@@ -219,6 +257,7 @@ export function AccountManagerModal({
               <input
                 type="text"
                 aria-label="New account name"
+                disabled={busy}
                 maxLength={DB_MAX_ACCOUNT_NAME_LEN}
                 value={newName}
                 onChange={(e) => {
@@ -226,16 +265,17 @@ export function AccountManagerModal({
                   if (error) setError('');
                 }}
                 placeholder="e.g. Main Live Account"
-                className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2]"
+                className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2] disabled:opacity-50"
               />
               <input
                 type="text"
                 aria-label="New account note"
+                disabled={busy}
                 maxLength={DB_MAX_ACCOUNT_DESC_LEN}
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 placeholder="Optional note (broker, model focus...)"
-                className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2]"
+                className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2] disabled:opacity-50"
               />
             </div>
             {error && <p className="text-[11px] text-rose-400">{error}</p>}
@@ -292,9 +332,10 @@ export function AccountManagerModal({
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') {
                             e.stopPropagation();
-                            if (busy) return;
+                            if (busy || busyRef.current) return;
                             setEditingId(null);
                             setEditError('');
+                            restoreDialogFocus();
                           }
                         }}
                         className="space-y-2.5"
@@ -304,6 +345,7 @@ export function AccountManagerModal({
                             type="text"
                             aria-label="Edit account name"
                             placeholder="Account name"
+                            disabled={busy}
                             autoFocus
                             maxLength={DB_MAX_ACCOUNT_NAME_LEN}
                             value={editName}
@@ -311,16 +353,17 @@ export function AccountManagerModal({
                               setEditName(e.target.value);
                               if (editError) setEditError('');
                             }}
-                            className="rounded-lg border border-[#222228] bg-[#101013] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#1197e2]"
+                            className="rounded-lg border border-[#222228] bg-[#101013] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#1197e2] disabled:opacity-50"
                           />
                           <input
                             type="text"
                             aria-label="Edit account description"
+                            disabled={busy}
                             maxLength={DB_MAX_ACCOUNT_DESC_LEN}
                             value={editDesc}
                             onChange={(e) => setEditDesc(e.target.value)}
                             placeholder="Description"
-                            className="rounded-lg border border-[#222228] bg-[#101013] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#1197e2]"
+                            className="rounded-lg border border-[#222228] bg-[#101013] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#1197e2] disabled:opacity-50"
                           />
                         </div>
                         {editError && (
@@ -333,6 +376,7 @@ export function AccountManagerModal({
                             onClick={() => {
                               setEditingId(null);
                               setEditError('');
+                              restoreDialogFocus();
                             }}
                             className="rounded-md border border-[#222228] px-2.5 py-1 text-[11px] text-slate-300 disabled:opacity-40"
                           >
@@ -341,7 +385,7 @@ export function AccountManagerModal({
                           <button
                             type="submit"
                             disabled={busy || !editName.trim()}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950"
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 disabled:opacity-40"
                           >
                             <Check className="h-3 w-3" />
                             <span>Save</span>
@@ -381,6 +425,7 @@ export function AccountManagerModal({
                             <button
                               type="button"
                               disabled={busy}
+                              aria-label={`Switch to ${acc.name}`}
                               onClick={() => {
                                 onSelectAccount(acc.id);
                                 onClose();
@@ -422,18 +467,25 @@ export function AccountManagerModal({
                                 : 'Archive account'
                             }
                             onClick={async () => {
+                              if (busyRef.current) return;
+                              busyRef.current = true;
                               setBusy(true);
                               setActionError('');
                               try {
                                 await onToggleArchive(acc.id, !acc.isArchived);
                               } catch (err) {
-                                setActionError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : 'Failed to update account archive state.',
-                                );
+                                if (mountedRef.current) {
+                                  setActionError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Failed to update account archive state.',
+                                  );
+                                }
                               } finally {
-                                setBusy(false);
+                                busyRef.current = false;
+                                if (mountedRef.current) {
+                                  setBusy(false);
+                                }
                               }
                             }}
                             className="rounded-md border border-[#222228] p-1.5 text-slate-400 hover:text-amber-300 disabled:opacity-40"
@@ -475,7 +527,10 @@ export function AccountManagerModal({
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => setConfirmDeleteId(null)}
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              restoreDialogFocus();
+                            }}
                             className="rounded border border-rose-400/30 px-2 py-0.5 text-slate-200 disabled:opacity-40"
                           >
                             Cancel
@@ -484,22 +539,32 @@ export function AccountManagerModal({
                             type="button"
                             disabled={busy}
                             onClick={async () => {
+                              if (busyRef.current) return;
+                              busyRef.current = true;
                               setBusy(true);
                               setActionError('');
                               try {
                                 await onDeleteAccount(acc.id);
-                                setConfirmDeleteId(null);
+                                if (mountedRef.current) {
+                                  setConfirmDeleteId(null);
+                                  restoreDialogFocus();
+                                }
                               } catch (err) {
-                                setActionError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : 'Failed to delete account.',
-                                );
+                                if (mountedRef.current) {
+                                  setActionError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Failed to delete account.',
+                                  );
+                                }
                               } finally {
-                                setBusy(false);
+                                busyRef.current = false;
+                                if (mountedRef.current) {
+                                  setBusy(false);
+                                }
                               }
                             }}
-                            className="rounded bg-rose-500 px-2.5 py-0.5 font-semibold text-white"
+                            className="rounded bg-rose-500 px-2.5 py-0.5 font-semibold text-white disabled:opacity-40"
                           >
                             Confirm Delete
                           </button>

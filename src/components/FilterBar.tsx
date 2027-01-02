@@ -354,6 +354,7 @@ export function FilterBar({
               >
                 <button
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onChange(view.filters)}
                   className="px-2 py-1 font-medium"
                 >
@@ -381,7 +382,7 @@ export function FilterBar({
                 setViewNameDraft('');
                 setNamingView(true);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#2c2c34] px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:border-[#1197e2]/50 hover:text-sky-300"
+              className="inline-flex items-center gap-1 rounded-md border border-dashed border-[#2c2c34] px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:border-[#1197e2]/50 hover:text-cyan-300"
             >
               <Plus className="h-3 w-3" />
               <span>Save View</span>

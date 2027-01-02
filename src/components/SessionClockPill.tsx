@@ -7,6 +7,7 @@ export function SessionClockPill() {
   const [now, setNow] = useState(() => new Date());
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -17,7 +18,14 @@ export function SessionClockPill() {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !hasActiveDialog()) {
+        const shouldRestoreFocus = Boolean(
+          containerRef.current?.contains(document.activeElement) &&
+            document.activeElement !== triggerRef.current,
+        );
         setOpen(false);
+        if (shouldRestoreFocus) {
+          triggerRef.current?.focus();
+        }
       }
     };
     const onPointerDown = (e: PointerEvent) => {
@@ -53,6 +61,7 @@ export function SessionClockPill() {
       className="relative hidden md:inline-flex"
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-label={`Market session: ${snap.statusLabel}, NYC ${snap.nycTime}. ${snap.nextEventLabel}`}
