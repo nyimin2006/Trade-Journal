@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useBackdropClose, useDialogFocus } from '../hooks/useDialogFocus';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   CheckCircle2,
@@ -16,6 +16,7 @@ import { mergeDuplicateR2Files, purgeAllCloudData } from '../lib/r2Media';
 import {
   abortInFlightCloudSync,
   clearLocalJournalData,
+  getLocalScopeEpoch,
   type SyncStatusInfo,
 } from '../lib/cloudSync';
 
@@ -58,6 +59,15 @@ export function AuthModal({
   const supabase = getSupabaseClient();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const submitInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+  const userEmailRef = useRef(userEmail);
+  userEmailRef.current = userEmail;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const prevRecoveryPendingRef = useRef(recoveryPending);
   const prevUserEmailRef = useRef(userEmail);
   useDialogFocus(dialogRef, true, {
@@ -162,7 +172,8 @@ export function AuthModal({
   };
 
   const handleSignOut = async () => {
-    if (!supabase) return;
+    if (!supabase || submitInFlightRef.current || busy) return;
+    submitInFlightRef.current = true;
     setError('');
     setNotice('');
     setBusy(true);
@@ -196,7 +207,11 @@ export function AuthModal({
   return (
     <>
     <div
-      onClick={() => !busy && !recoveryPending && onClose()}
+      {...useBackdropClose(() => {
+        if (!submitInFlightRef.current && !busy && !recoveryPending) {
+          onClose();
+        }
+      }, busy || recoveryPending)}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -354,17 +369,17 @@ export function AuthModal({
                 </span>
               </div>
               {syncInfo.lastError && (
-                <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                <p role="alert" className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
                   {syncInfo.lastError}
                 </p>
               )}
               {notice && (
-                <p className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
+                <p role="status" aria-live="polite" className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
                   {notice}
                 </p>
               )}
               {error && (
-                <p className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300">
+                <p role="alert" className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300">
                   {error}
                 </p>
               )}
@@ -405,12 +420,30 @@ export function AuthModal({
                 type="button"
                 disabled={busy || syncInfo.state === 'syncing'}
                 onClick={async () => {
+                  if (submitInFlightRef.current || busy) return;
+                  submitInFlightRef.current = true;
+                  const startEpoch = getLocalScopeEpoch();
+                  const startEmail = userEmail;
                   setError('');
                   setNotice('');
                   setBusy(true);
                   try {
                     const res = await mergeDuplicateR2Files();
+                    if (
+                      !mountedRef.current ||
+                      getLocalScopeEpoch() !== startEpoch ||
+                      userEmailRef.current !== startEmail
+                    ) {
+                      return;
+                    }
                     await onSyncNow();
+                    if (
+                      !mountedRef.current ||
+                      getLocalScopeEpoch() !== startEpoch ||
+                      userEmailRef.current !== startEmail
+                    ) {
+                      return;
+                    }
                     if (res.mergedRows > 0 || res.deletedCount > 0) {
                       const kb = Math.round(res.freedBytes / 1024);
                       setNotice(
@@ -420,13 +453,22 @@ export function AuthModal({
                       setNotice('No duplicate R2 files found.');
                     }
                   } catch (err) {
-                    setError(
-                      err instanceof Error
-                        ? err.message
-                        : 'Failed to merge duplicate R2 files.',
-                    );
+                    if (
+                      mountedRef.current &&
+                      getLocalScopeEpoch() === startEpoch &&
+                      userEmailRef.current === startEmail
+                    ) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : 'Failed to merge duplicate R2 files.',
+                      );
+                    }
                   } finally {
-                    setBusy(false);
+                    submitInFlightRef.current = false;
+                    if (mountedRef.current) {
+                      setBusy(false);
+                    }
                   }
                 }}
                 className="rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2 text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/40 disabled:opacity-50"
@@ -543,12 +585,12 @@ export function AuthModal({
             )}
 
             {error && (
-              <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                 {error}
               </p>
             )}
             {notice && (
-              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+              <p role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                 {notice}
               </p>
             )}
@@ -577,15 +619,32 @@ export function AuthModal({
           busy={busy}
           onCancel={() => setWipeConfirmOpen(false)}
           onConfirm={async () => {
+            if (submitInFlightRef.current || busy) return;
+            submitInFlightRef.current = true;
+            const startEpoch = getLocalScopeEpoch();
+            const startEmail = userEmail;
             setError('');
             setNotice('');
             setBusy(true);
             try {
               abortInFlightCloudSync();
               const res = await purgeAllCloudData();
+              if (
+                !mountedRef.current ||
+                getLocalScopeEpoch() !== startEpoch ||
+                userEmailRef.current !== startEmail
+              ) {
+                return;
+              }
               await clearLocalJournalData();
+              if (!mountedRef.current || userEmailRef.current !== startEmail) {
+                return;
+              }
               onSignedOut?.();
               await onSyncNow();
+              if (!mountedRef.current || userEmailRef.current !== startEmail) {
+                return;
+              }
               setWipeConfirmOpen(false);
               setNotice(
                 res.failedR2Count > 0
@@ -593,14 +652,19 @@ export function AuthModal({
                   : `Wiped cloud database and ${res.deletedR2Count} R2 file(s).`,
               );
             } catch (err) {
-              setWipeConfirmOpen(false);
-              setError(
-                err instanceof Error
-                  ? err.message
-                  : 'Failed to wipe cloud data.',
-              );
+              if (mountedRef.current && userEmailRef.current === startEmail) {
+                setWipeConfirmOpen(false);
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : 'Failed to wipe cloud data.',
+                );
+              }
             } finally {
-              setBusy(false);
+              submitInFlightRef.current = false;
+              if (mountedRef.current) {
+                setBusy(false);
+              }
             }
           }}
         />

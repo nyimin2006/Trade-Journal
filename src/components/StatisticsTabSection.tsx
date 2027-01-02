@@ -61,10 +61,11 @@ export function StatisticsTabSection({
     [quant.closedTrades],
   );
 
+  const tDir = quant.tStat ?? quant.meanR;
   const isSignificant =
-    quant.pValue !== null && quant.pValue < 0.05 && quant.meanR > 0;
+    quant.pValue !== null && quant.pValue < 0.05 && tDir > 0;
   const isStatisticallyNegative =
-    quant.pValue !== null && quant.pValue < 0.05 && quant.meanR < 0;
+    quant.pValue !== null && quant.pValue < 0.05 && tDir < 0;
   const df = Math.max(0, quant.closedCount - 1);
 
   const sqnPerTradeStatus =
@@ -85,7 +86,7 @@ export function StatisticsTabSection({
   const sharpeTier = higherIsBetterTier(quant.sharpeRatio, 2.0, 0.01);
   const sortinoTier = higherIsBetterTier(quant.sortinoRatio, 1.5, 0.01);
   const tStatTier = higherIsBetterTier(quant.tStat, 2.0, 0.01);
-  const pValTier = pValueTier(quant.pValue, quant.meanR);
+  const pValTier = pValueTier(quant.pValue, tDir);
   const expectancyTier = higherIsBetterTier(
     quant.closedCount > 0 ? quant.meanR : null,
     0.25,
@@ -339,13 +340,28 @@ export function StatisticsTabSection({
             </div>
           </div>
 
-          {rollingSqn.points.length === 0 ? (
-            <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-800 px-4 text-center text-xs text-slate-400">
-              Log at least {sqnWindow} closed trades to plot the {sqnWindow}
-              -trade rolling SQN monitor (currently {quant.closedCount} closed).
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
+          {(() => {
+            const hasRollingSqnData = rollingSqn.points.some(
+              (pt) => pt[sqnChartMetric] !== null,
+            );
+            if (rollingSqn.points.length === 0) {
+              return (
+                <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-800 px-4 text-center text-xs text-slate-400">
+                  Log at least {sqnWindow} closed trades to plot the {sqnWindow}
+                  -trade rolling SQN monitor (currently {quant.closedCount} closed).
+                </div>
+              );
+            }
+            if (!hasRollingSqnData) {
+              return (
+                <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-800 px-4 text-center text-xs text-slate-400">
+                  All rolling {sqnWindow}-trade windows have zero variance (identical R-multiples), so{' '}
+                  {sqnChartMetric === 'sqn' ? 'SQN' : 'SQN-per-Trade'} is undefined.
+                </div>
+              );
+            }
+            return (
+              <ResponsiveContainer width="100%" height={260}>
               <LineChart data={rollingSqn.points}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e1e24" />
                 <XAxis dataKey="index" stroke="#686760" fontSize={11} />
@@ -431,7 +447,8 @@ export function StatisticsTabSection({
                 />
               </LineChart>
             </ResponsiveContainer>
-          )}
+            );
+          })()}
         </div>
 
         <div className="card-sheen min-w-0 overflow-hidden rounded-xl border border-[#222228] bg-[#101013] p-5">

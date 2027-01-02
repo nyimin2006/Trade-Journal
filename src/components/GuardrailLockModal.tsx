@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import type { GuardrailBreach } from '../utils/guardrails';
 
 interface GuardrailLockModalProps {
@@ -18,6 +22,7 @@ export function GuardrailLockModal({
 }: GuardrailLockModalProps) {
   const [acknowledged, setAcknowledged] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const backdropHandlers = useBackdropClose(onClose);
 
   useDialogFocus(dialogRef, true);
 
@@ -33,7 +38,7 @@ export function GuardrailLockModal({
 
   return (
     <div
-      onClick={onClose}
+      {...backdropHandlers}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
     >
       <div

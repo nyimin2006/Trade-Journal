@@ -222,12 +222,16 @@ export function SidebarShell({
     <div className="flex min-h-full flex-col justify-between bg-[#08080a] text-slate-200">
       <div>
         {/* Brand Row */}
-        <div className="flex h-14 items-center justify-between border-b border-[#222228] px-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#1197e2] to-blue-600 text-white shadow-sm">
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            {!isCollapsed && (
+        <div
+          className={`flex h-14 items-center border-b border-[#222228] ${
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-3.5'
+          }`}
+        >
+          {!isCollapsed && (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#1197e2] to-blue-600 text-white shadow-sm">
+                <TrendingUp className="h-4 w-4" />
+              </div>
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold leading-tight tracking-tight text-white">
                   {brandName}
@@ -238,8 +242,8 @@ export function SidebarShell({
                   </div>
                 )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setMobileOpen(false)}

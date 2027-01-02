@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import { Printer, X } from 'lucide-react';
 import type { DailyNote, SetupType, Trade, UserSettings } from '../types/trade';
 import {
@@ -338,7 +342,7 @@ export function MonthlyReportModal({
 
   return (
     <div
-      onClick={onClose}
+      {...useBackdropClose(onClose)}
       className="print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
     >
       <div
@@ -619,9 +623,7 @@ export function MonthlyReportModal({
                             className={`py-1.5 text-right font-semibold ${
                               empty
                                 ? 'text-slate-500'
-                                : m.netR >= 0
-                                  ? 'text-emerald-400'
-                                  : 'text-rose-400'
+                                : kpiTextClass(netRTier(m.netR, m.count))
                             }`}
                           >
                             {empty
@@ -632,9 +634,7 @@ export function MonthlyReportModal({
                             className={`py-1.5 text-right ${
                               empty
                                 ? 'text-slate-500'
-                                : m.netPct >= 0
-                                  ? 'text-emerald-300'
-                                  : 'text-rose-300'
+                                : kpiTextClass(netRTier(m.netPct, m.count))
                             }`}
                           >
                             {empty
@@ -680,6 +680,7 @@ export function MonthlyReportModal({
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Setup Breakdown
               </h3>
+              <div className="overflow-x-auto">
               <table className="tabular-nums w-full text-xs">
                 <thead>
                   <tr className="border-b border-[#222228] text-slate-400">
@@ -707,6 +708,7 @@ export function MonthlyReportModal({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div className="rounded-xl border border-[#222228] bg-[#08080a] p-4">
@@ -718,6 +720,7 @@ export function MonthlyReportModal({
                   No closed trades in this period.
                 </p>
               ) : (
+                <div className="overflow-x-auto">
                 <table className="tabular-nums w-full text-xs">
                   <thead>
                     <tr className="border-b border-[#222228] text-slate-400">
@@ -732,9 +735,9 @@ export function MonthlyReportModal({
                         <td className="py-1.5 font-semibold">{p.pair}</td>
                         <td className="py-1.5 text-right">{p.count}</td>
                         <td
-                          className={`py-1.5 text-right font-semibold ${
-                            p.netR >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                          }`}
+                          className={`py-1.5 text-right font-semibold ${kpiTextClass(
+                            netRTier(p.netR, p.count),
+                          )}`}
                         >
                           {p.netR > 0 ? '+' : ''}
                           {p.netR}R
@@ -743,6 +746,7 @@ export function MonthlyReportModal({
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           </div>

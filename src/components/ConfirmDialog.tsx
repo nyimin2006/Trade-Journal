@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useBackdropClose, useDialogFocus } from '../hooks/useDialogFocus';
 
 interface ConfirmDialogProps {
   title: string;
@@ -66,10 +66,9 @@ export function ConfirmDialog({
 
   return (
     <div
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!isBusy) onCancel();
-      }}
+      {...useBackdropClose(() => {
+        if (!inFlightRef.current && !isBusy) onCancel();
+      }, isBusy)}
       className="no-print fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div

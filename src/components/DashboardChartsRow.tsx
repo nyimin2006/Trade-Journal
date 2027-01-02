@@ -178,6 +178,7 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
                 ...tooltipStyle,
                 fontSize: '11px',
               }}
+              itemStyle={{ color: isLight ? '#0369a1' : '#1197e2' }}
               formatter={(val) => [
                 `${Number(val).toFixed(2)}${cumMode === 'fixed' ? 'R' : '%'}`,
                 cumMode === 'fixed' ? 'Cumulative R' : 'Compounded %',
@@ -195,7 +196,7 @@ export function DashboardChartsRow({ quant, theme }: DashboardChartsRowProps) {
         </ResponsiveContainer>
         </div>
 
-        <div className="mt-2 border-t border-[#1e1e24] pt-2">
+        <div className="mt-2 border-t border-[#222228] pt-2">
           <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             <span>
               {cumMode === 'fixed' ? 'Relative Drawdown' : 'Compound Drawdown'}

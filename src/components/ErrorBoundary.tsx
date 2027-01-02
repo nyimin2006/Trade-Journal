@@ -1,14 +1,23 @@
 import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
+
+let nextErrorBoundaryId = 0;
 
 function ErrorBoundaryModalDialog({
   children,
+  titleId,
   onDismiss,
 }: {
   children: ReactNode;
+  titleId: string;
   onDismiss?: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const backdropHandlers = useBackdropClose(onDismiss);
   useDialogFocus(dialogRef, true);
 
   useEffect(() => {
@@ -23,7 +32,7 @@ function ErrorBoundaryModalDialog({
 
   return (
     <div
-      onClick={() => onDismiss?.()}
+      {...backdropHandlers}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -31,7 +40,7 @@ function ErrorBoundaryModalDialog({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="error-boundary-title"
+        aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain outline-none"
       >
@@ -64,6 +73,7 @@ export class ErrorBoundary extends Component<
   };
 
   private hasResetForError = false;
+  private readonly titleId = `error-boundary-title-${++nextErrorBoundaryId}`;
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
@@ -113,7 +123,7 @@ export class ErrorBoundary extends Component<
 
     const card = (
       <div className="w-full max-w-md rounded-2xl border border-[#222228] bg-[#101013] p-6 text-center shadow-2xl">
-        <h2 id="error-boundary-title" className="text-base font-bold text-white">
+        <h2 id={this.titleId} className="text-base font-bold text-white">
           {this.props.fallbackTitle ?? 'View unavailable offline'}
         </h2>
         <p className="mt-2 break-words text-xs text-slate-400">
@@ -150,6 +160,7 @@ export class ErrorBoundary extends Component<
     if (this.props.modal) {
       return (
         <ErrorBoundaryModalDialog
+          titleId={this.titleId}
           onDismiss={this.props.onDismiss ? this.handleDismiss : undefined}
         >
           {card}

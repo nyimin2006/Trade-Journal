@@ -74,6 +74,8 @@ describe('kpiColors 3-tier classification', () => {
     expect(pValueTier(null, 1)).toBe('none');
     expect(pValueTier(0.01, -0.5)).toBe('bad');
     expect(pValueTier(0.024, 0.5)).toBe('good');
+    expect(pValueTier(0.045, 2.03)).toBe('good');
+    expect(pValueTier(0.045, -2.03)).toBe('bad');
     expect(pValueTier(0.18, 0.5)).toBe('average');
   });
 });

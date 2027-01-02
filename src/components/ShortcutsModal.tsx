@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Keyboard, X } from 'lucide-react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 
 interface ShortcutsModalProps {
   onClose: () => void;
@@ -40,7 +44,7 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps) {
   return (
     <div
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      {...useBackdropClose(onClose)}
     >
       <div
         ref={dialogRef}

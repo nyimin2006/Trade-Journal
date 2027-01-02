@@ -335,7 +335,7 @@ export function FilterBar({
       </div>
 
       {(savedViews.length > 0 || hasAny) && (
-        <div className="mx-auto mt-2 flex max-w-[1600px] flex-wrap items-center gap-1.5 border-t border-[#18181d] pt-2">
+        <div className="mx-auto mt-2 flex max-w-[1600px] flex-wrap items-center gap-1.5 border-t border-[#222228] pt-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
             <Bookmark className="h-3 w-3 text-slate-500" />
             <span>Views:</span>
@@ -403,11 +403,10 @@ export function FilterBar({
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     const clean = viewNameDraft.trim();
-                    if (clean) {
-                      setSavedViews((prev) =>
-                        saveFilterView(prev, clean, filters),
-                      );
-                    }
+                    if (!clean) return;
+                    setSavedViews((prev) =>
+                      saveFilterView(prev, clean, filters),
+                    );
                     setNamingView(false);
                     setViewNameDraft('');
                   } else if (e.key === 'Escape') {
@@ -419,17 +418,17 @@ export function FilterBar({
               />
               <button
                 type="button"
+                disabled={!viewNameDraft.trim()}
                 onClick={() => {
                   const clean = viewNameDraft.trim();
-                  if (clean) {
-                    setSavedViews((prev) =>
-                      saveFilterView(prev, clean, filters),
-                    );
-                  }
+                  if (!clean) return;
+                  setSavedViews((prev) =>
+                    saveFilterView(prev, clean, filters),
+                  );
                   setNamingView(false);
                   setViewNameDraft('');
                 }}
-                className="rounded-md bg-[#0a74b3] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#085f93]"
+                className="rounded-md bg-[#0a74b3] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#085f93] disabled:opacity-40"
               >
                 Save
               </button>

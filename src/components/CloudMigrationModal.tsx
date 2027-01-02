@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -66,6 +70,7 @@ export function CloudMigrationModal({
   const [stepMsg, setStepMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const actionInFlightRef = useRef(false);
   const mountedRef = useRef(true);
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
@@ -171,6 +176,8 @@ export function CloudMigrationModal({
   }, []);
 
   const handleDownloadPreBackup = async () => {
+    if (actionInFlightRef.current || running || downloadingBackup) return;
+    actionInFlightRef.current = true;
     const startUserId = userIdRef.current;
     const isCancelled = () =>
       !mountedRef.current || userIdRef.current !== startUserId;
@@ -213,6 +220,7 @@ export function CloudMigrationModal({
         );
       }
     } finally {
+      actionInFlightRef.current = false;
       if (mountedRef.current) {
         setDownloadingBackup(false);
       }
@@ -220,6 +228,8 @@ export function CloudMigrationModal({
   };
 
   const handleMigrate = async () => {
+    if (actionInFlightRef.current || running || downloadingBackup) return;
+    actionInFlightRef.current = true;
     const startUserId = userIdRef.current;
     const startScopeEpoch = getLocalScopeEpoch();
     const isCancelled = () =>
@@ -451,6 +461,7 @@ export function CloudMigrationModal({
         setErrorMsg(err instanceof Error ? err.message : 'Migration failed.');
       }
     } finally {
+      actionInFlightRef.current = false;
       if (mountedRef.current) {
         setRunning(false);
         setStepMsg('');
@@ -460,7 +471,9 @@ export function CloudMigrationModal({
 
   return (
     <div
-      onClick={() => !running && onClose()}
+      {...useBackdropClose(() => {
+        if (!actionInFlightRef.current && !running) onClose();
+      }, running)}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
     >
       <div
@@ -503,7 +516,7 @@ export function CloudMigrationModal({
         {!summary ? (
           errorMsg ? (
             <div className="space-y-3 py-4">
-              <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                 {errorMsg}
               </p>
               <div className="flex justify-end">
@@ -579,7 +592,7 @@ export function CloudMigrationModal({
                 </span>
               </button>
               {backupWarning && (
-                <p className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                <p role="alert" className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
                   {backupWarning}
                 </p>
               )}
@@ -607,14 +620,14 @@ export function CloudMigrationModal({
             )}
 
             {stepMsg && (
-              <div className="flex items-center gap-2 rounded-lg border border-[#1197e2]/30 bg-[#1197e2]/10 px-3 py-2 text-cyan-200">
+              <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-[#1197e2]/30 bg-[#1197e2]/10 px-3 py-2 text-cyan-200">
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                 <span>{stepMsg}</span>
               </div>
             )}
 
             {errorMsg && (
-              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-rose-300">
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-rose-300">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>

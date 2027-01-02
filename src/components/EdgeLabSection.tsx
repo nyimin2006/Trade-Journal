@@ -496,7 +496,7 @@ export function EdgeLabSection({
                 type="monotone"
                 dataKey="aGradeCumR"
                 name="A+ / A + Rules Only R"
-                stroke="#eab308"
+                stroke={isLight ? '#b45309' : '#eab308'}
                 strokeWidth={1.75}
                 strokeDasharray="4 4"
                 dot={whatIfDiscipline.series.length <= 2}

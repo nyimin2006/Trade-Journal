@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useBackdropClose, useDialogFocus } from '../hooks/useDialogFocus';
 import { getLocalScopeEpoch } from '../lib/cloudSync';
 import { AlertTriangle, CheckCircle2, FileJson, Upload, X } from 'lucide-react';
 import type { OperatingMode, UserSettings } from '../types/trade';
@@ -72,7 +72,7 @@ export function ImportModal({
 
   const destinationLabel =
     activeMode === 'live_account' && activeAccountId && activeAccountId !== 'ALL_LIVE'
-      ? `Live Account: ${activeAccountName ?? 'Selected Account'}`
+      ? `Live Account: ${activeAccountName ?? 'Selected Account'} (unless specified in backup)`
       : 'R:R Mode (unless specified in backup)';
 
   useEffect(() => {
@@ -192,7 +192,9 @@ export function ImportModal({
 
   return (
     <div
-      onClick={() => !isImporting && onClose()}
+      {...useBackdropClose(() => {
+        if (!importingRef.current && !isImporting) onClose();
+      }, isImporting)}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -352,7 +354,7 @@ export function ImportModal({
           )}
 
           {error && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
               {error}
             </p>
           )}

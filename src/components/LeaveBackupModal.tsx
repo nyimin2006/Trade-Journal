@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, FolderSync, HardDriveDownload, X } from 'lucide-react';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useBackdropClose, useDialogFocus } from '../hooks/useDialogFocus';
 
 interface LeaveBackupModalProps {
   tradeCount: number;
@@ -62,9 +62,9 @@ export function LeaveBackupModal({
 
   return (
     <div
-      onClick={() => {
+      {...useBackdropClose(() => {
         if (!inFlightRef.current && !isBusy) onClose();
-      }}
+      }, isBusy)}
       className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm no-print"
     >
       <div

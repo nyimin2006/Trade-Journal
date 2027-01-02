@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import { getLocalScopeEpoch } from '../lib/cloudSync';
 import {
   clampText,
@@ -204,7 +208,9 @@ export function AccountManagerModal({
 
   return (
     <div
-      onClick={() => !busy && onClose()}
+      {...useBackdropClose(() => {
+        if (!busyRef.current && !busy) onClose();
+      }, busy)}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -278,7 +284,7 @@ export function AccountManagerModal({
                 className="rounded-lg border border-[#222228] bg-[#101013] px-3 py-2 text-xs text-white outline-none focus:border-[#1197e2] disabled:opacity-50"
               />
             </div>
-            {error && <p className="text-[11px] text-rose-400">{error}</p>}
+            {error && <p role="alert" className="text-[11px] text-rose-400">{error}</p>}
             <button
               type="submit"
               disabled={busy || !newName.trim()}
@@ -367,7 +373,7 @@ export function AccountManagerModal({
                           />
                         </div>
                         {editError && (
-                          <p className="text-[11px] text-rose-400">{editError}</p>
+                          <p role="alert" className="text-[11px] text-rose-400">{editError}</p>
                         )}
                         <div className="flex justify-end gap-2">
                           <button
@@ -517,7 +523,7 @@ export function AccountManagerModal({
 
                     {isConfirmDelete && (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
-                        <span>
+                        <span className="min-w-0 max-w-full break-words">
                           Delete <strong>{acc.name}</strong>?{' '}
                           {tradeCount > 0
                             ? `This will remove the account and soft-delete its ${tradeCount} associated trade${tradeCount === 1 ? '' : 's'} and any Daily/Weekly Review Notes for this account (export JSON first if you want a separate copy).`

@@ -251,7 +251,7 @@ export function PlaybookTab({
         <div className="card-sheen rounded-xl border border-[#222228] bg-[#101013] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CheckSquare className="h-4 w-4 text-emerald-400" />
+              <CheckSquare className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Pre-Trade Execution Checklist
               </h3>
@@ -265,12 +265,12 @@ export function PlaybookTab({
             {settings.checklistRules.map((rule, i) => (
               <div
                 key={rule}
-                className="flex items-center gap-2.5 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2 text-xs text-slate-200"
+                className="flex items-start gap-2.5 rounded-lg border border-[#222228] bg-[#08080a] px-3 py-2 text-xs text-slate-200"
               >
                 <span className="tabular-nums text-[11px] font-semibold text-[#1197e2]">
                   {i + 1}.
                 </span>
-                <span className="truncate">{rule}</span>
+                <span className="min-w-0 break-words">{rule}</span>
               </div>
             ))}
           </div>

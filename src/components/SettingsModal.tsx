@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import {
   AlertTriangle,
   CheckSquare,
@@ -109,7 +113,7 @@ export function SettingsModal({
     settings.remindBackupOnLeave,
   );
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const backdropMouseDownRef = useRef(false);
+  const backdropHandlers = useBackdropClose(onClose, demoBusy);
   useDialogFocus(dialogRef, true);
 
   useEffect(() => {
@@ -240,19 +244,7 @@ export function SettingsModal({
 
   return (
     <div
-      onMouseDown={(e) => {
-        backdropMouseDownRef.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        if (
-          e.target === e.currentTarget &&
-          backdropMouseDownRef.current &&
-          !demoBusy
-        ) {
-          onClose();
-        }
-        backdropMouseDownRef.current = false;
-      }}
+      {...backdropHandlers}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
       <div
@@ -695,7 +687,7 @@ export function SettingsModal({
                   }
                 }}
                 placeholder="Add checklist rule (e.g. FVG Retest)..."
-                className="flex-1 rounded-lg border border-slate-700 bg-[#101013] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#101013] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400/70"
               />
               <button
                 type="button"
@@ -771,15 +763,6 @@ export function SettingsModal({
                 </button>
               )}
             </div>
-            {demoError && (
-              <p
-                role="alert"
-                className="sm:col-span-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300"
-              >
-                {demoError}
-              </p>
-            )}
-
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#08080a] p-4">
               <div className="flex items-start gap-2.5">
                 <HardDriveDownload className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
@@ -808,6 +791,15 @@ export function SettingsModal({
               </button>
             </div>
           </div>
+
+          {demoError && (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300"
+            >
+              {demoError}
+            </p>
+          )}
 
           {validationError && (
             <p

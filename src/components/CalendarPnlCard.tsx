@@ -158,6 +158,9 @@ export function CalendarPnlCard({
     null,
   );
   const [exportError, setExportError] = useState('');
+  const [exportErrorSource, setExportErrorSource] = useState<
+    'month' | 'week' | null
+  >(null);
 
   const selectableAccounts = useMemo(() => {
     const base = [...liveAccountOptions];
@@ -501,6 +504,7 @@ export function CalendarPnlCard({
             onClick={async () => {
               setExportingPng('month');
               setExportError('');
+              setExportErrorSource(null);
               try {
                 const ok = await exportMonthlyCalendarPng({
                   trades,
@@ -513,9 +517,11 @@ export function CalendarPnlCard({
                 });
                 if (!ok) {
                   setExportError('Could not export PNG in this browser.');
+                  setExportErrorSource('month');
                 }
               } catch {
                 setExportError('Could not export PNG in this browser.');
+                setExportErrorSource('month');
               } finally {
                 setExportingPng(null);
               }
@@ -530,7 +536,7 @@ export function CalendarPnlCard({
         </div>
       </div>
 
-      {exportError && (
+      {exportError && exportErrorSource !== 'week' && (
         <p role="alert" className="mb-3 text-right text-xs text-rose-400">
           {exportError}
         </p>
@@ -687,7 +693,11 @@ export function CalendarPnlCard({
               {/* Weekly Summary & Review Cell */}
               <button
                 type="button"
-                aria-label={`Weekly review for ${week.weekLabel}`}
+                aria-label={`Weekly review for ${week.weekLabel}${
+                  week.count > 0
+                    ? `, ${week.count} ${week.count === 1 ? 'trade' : 'trades'}, ${week.growthR > 0 ? '+' : ''}${week.growthR}R`
+                    : ''
+                }${hasWeekNote ? ', review note saved' : ''}`}
                 title={week.weekLabel}
                 onClick={() =>
                   setSelectedReviewTarget({
@@ -822,6 +832,7 @@ export function CalendarPnlCard({
                   onClick={async () => {
                     setExportingPng('week');
                     setExportError('');
+                    setExportErrorSource(null);
                     try {
                       const ok = await exportWeeklyRecapPng({
                         trades,
@@ -837,9 +848,11 @@ export function CalendarPnlCard({
                       });
                       if (!ok) {
                         setExportError('Could not export PNG in this browser.');
+                        setExportErrorSource('week');
                       }
                     } catch {
                       setExportError('Could not export PNG in this browser.');
+                      setExportErrorSource('week');
                     } finally {
                       setExportingPng(null);
                     }
@@ -872,6 +885,12 @@ export function CalendarPnlCard({
               </button>
             </div>
           </div>
+
+          {exportError && exportErrorSource === 'week' && (
+            <p role="alert" className="mb-2 text-right text-xs text-rose-400">
+              {exportError}
+            </p>
+          )}
 
           {isCombinedLiveView && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#101013] px-3 py-2">
@@ -929,8 +948,17 @@ export function CalendarPnlCard({
             </div>
           )}
 
-          <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] text-slate-400">Mindset:</span>
+          <div
+            role="group"
+            aria-labelledby="calendar-mindset-label"
+            className="mb-2.5 flex flex-wrap items-center gap-1.5"
+          >
+            <span
+              id="calendar-mindset-label"
+              className="mr-1 text-[11px] text-slate-400"
+            >
+              Mindset:
+            </span>
             {MOODS.map((mood) => (
               <button
                 key={mood}
@@ -1053,6 +1081,8 @@ export function CalendarPnlCard({
                       note: savedText,
                       mood: savedMood,
                     };
+                    setNoteText(savedText);
+                    setNoteMood(savedMood);
                   }
                 } catch {
                   // Handled via parent toast

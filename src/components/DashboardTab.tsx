@@ -83,7 +83,8 @@ function SemiCircleGauge({
   color?: string;
   isLight?: boolean;
 }) {
-  const clamped = Math.max(0, Math.min(100, pct));
+  const safePct = Number.isFinite(pct) ? pct : 0;
+  const clamped = Math.max(0, Math.min(100, safePct));
   const r = 30;
   const halfC = Math.PI * r;
   const dash = (clamped / 100) * halfC;
@@ -104,14 +105,16 @@ function SemiCircleGauge({
         strokeWidth="6"
         strokeLinecap="round"
       />
-      <path
-        d="M 8 38 A 30 30 0 0 1 68 38"
-        fill="none"
-        stroke={color}
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${halfC}`}
-      />
+      {clamped > 0 && (
+        <path
+          d="M 8 38 A 30 30 0 0 1 68 38"
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${halfC}`}
+        />
+      )}
     </svg>
   );
 }
@@ -666,7 +669,11 @@ export function DashboardTab({
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Activity
               </h3>
-              <div className="inline-flex rounded-lg border border-[#222228] bg-[#08080a] p-0.5 text-[11px]">
+              <div
+                role="group"
+                aria-label="Activity list filter"
+                className="inline-flex rounded-lg border border-[#222228] bg-[#08080a] p-0.5 text-[11px]"
+              >
                 <button
                   type="button"
                   aria-pressed={activityTab === 'recent'}
@@ -694,7 +701,7 @@ export function DashboardTab({
               </div>
             </div>
 
-            <div className="divide-y divide-[#1e1e24]">
+            <div className="divide-y divide-[#222228]">
               {(activityTab === 'recent' ? recentTrades : openTrades).length ===
               0 ? (
                 <div className="py-12 text-center text-xs text-slate-400">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type MouseEvent, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -38,6 +38,29 @@ export function isTopmostDialog(el: HTMLElement | null): boolean {
 
 export function hasActiveDialog(): boolean {
   return activeDialogStack.length > 0;
+}
+
+export function useBackdropClose(
+  onClose?: () => void,
+  disabled = false,
+): {
+  onMouseDown: (e: MouseEvent<HTMLElement>) => void;
+  onClick: (e: MouseEvent<HTMLElement>) => void;
+} {
+  const startedOnBackdropRef = useRef(false);
+  return {
+    onMouseDown: (e) => {
+      startedOnBackdropRef.current = e.target === e.currentTarget;
+    },
+    onClick: (e) => {
+      e.stopPropagation();
+      const started = startedOnBackdropRef.current;
+      startedOnBackdropRef.current = false;
+      if (!disabled && started && e.target === e.currentTarget) {
+        onClose?.();
+      }
+    },
+  };
 }
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {

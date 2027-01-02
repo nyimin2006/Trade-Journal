@@ -76,25 +76,28 @@ export function ChartLightbox({
       }
       const isNarrowViewport =
         typeof window !== 'undefined' && window.innerWidth < 1024;
+      const stepIndex = (prev: number, delta: 1 | -1) =>
+        (Math.min(prev, slides.length - 1) + delta + slides.length) %
+        slides.length;
       if (e.key === 'ArrowLeft' && slides.length > 1) {
         if (splitMode) {
           if (isNarrowViewport && mobilePane === 0) {
-            setLeftIndex((prev) => (prev - 1 + slides.length) % slides.length);
+            setLeftIndex((prev) => stepIndex(prev, -1));
           } else {
-            setRightIndex((prev) => (prev - 1 + slides.length) % slides.length);
+            setRightIndex((prev) => stepIndex(prev, -1));
           }
         } else {
-          setIndex((prev) => (prev - 1 + slides.length) % slides.length);
+          setIndex((prev) => stepIndex(prev, -1));
         }
       } else if (e.key === 'ArrowRight' && slides.length > 1) {
         if (splitMode) {
           if (isNarrowViewport && mobilePane === 0) {
-            setLeftIndex((prev) => (prev + 1) % slides.length);
+            setLeftIndex((prev) => stepIndex(prev, 1));
           } else {
-            setRightIndex((prev) => (prev + 1) % slides.length);
+            setRightIndex((prev) => stepIndex(prev, 1));
           }
         } else {
-          setIndex((prev) => (prev + 1) % slides.length);
+          setIndex((prev) => stepIndex(prev, 1));
         }
       }
     };
@@ -322,7 +325,11 @@ export function ChartLightbox({
             <button
               type="button"
               onClick={() =>
-                setIndex((prev) => (prev - 1 + slides.length) % slides.length)
+                setIndex(
+                  (prev) =>
+                    (Math.min(prev, slides.length - 1) - 1 + slides.length) %
+                    slides.length,
+                )
               }
               aria-label="Previous chart"
               className="fixed left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-700 bg-slate-900/90 p-2.5 text-slate-200 shadow-xl transition hover:bg-slate-800"
@@ -375,7 +382,11 @@ export function ChartLightbox({
           {slides.length > 1 && (
             <button
               type="button"
-              onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+              onClick={() =>
+                setIndex(
+                  (prev) => (Math.min(prev, slides.length - 1) + 1) % slides.length,
+                )
+              }
               aria-label="Next chart"
               className="fixed right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-700 bg-slate-900/90 p-2.5 text-slate-200 shadow-xl transition hover:bg-slate-800"
             >

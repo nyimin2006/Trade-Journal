@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -52,6 +56,7 @@ export function TradeReviewDrawer({
 }: TradeReviewDrawerProps) {
   const [brokenSlides, setBrokenSlides] = useState<Record<string, boolean>>({});
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const backdropHandlers = useBackdropClose(onClose);
   useDialogFocus(drawerRef, true);
 
   useEffect(() => {
@@ -60,12 +65,13 @@ export function TradeReviewDrawer({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isTopmostDialog(drawerRef.current)) {
+      if (lightboxOpen || shortcutsOpen) return;
+      if (!isTopmostDialog(drawerRef.current)) return;
+      if (e.key === 'Escape') {
         onClose();
         return;
       }
-      if (lightboxOpen || shortcutsOpen) return;
-      if (!isTopmostDialog(drawerRef.current)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -108,7 +114,7 @@ export function TradeReviewDrawer({
   return (
     <div
       className="no-print fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
-      onClick={onClose}
+      {...backdropHandlers}
     >
       <div
         ref={drawerRef}

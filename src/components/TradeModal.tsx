@@ -9,7 +9,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TradeChartSlot, type ChartSlotTarget } from './TradeChartSlot';
-import { isTopmostDialog, useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  isTopmostDialog,
+  useBackdropClose,
+  useDialogFocus,
+} from '../hooks/useDialogFocus';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   computeTrailingSlGrowthR,
@@ -767,7 +771,7 @@ export function TradeModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5 no-print"
-      onClick={handleRequestClose}
+      {...useBackdropClose(handleRequestClose)}
     >
       <div
         ref={dialogRef}
@@ -1438,7 +1442,7 @@ export function TradeModal({
               (!isActualGrowthValid ||
                 !isClosedRRValid ||
                 !isAimedRRValid) && (
-                <p className="text-[11px] font-medium text-rose-400">
+                <p role="alert" className="text-[11px] font-medium text-rose-400">
                   Enter a valid number (e.g. -1, 0, or {partialTriggerR}).
                 </p>
               )
@@ -1493,7 +1497,9 @@ export function TradeModal({
                 </h3>
               </div>
               {pasteNotice && (
-                <span className="text-xs text-cyan-400">{pasteNotice}</span>
+                <span role="status" aria-live="polite" className="text-xs text-cyan-400">
+                  {pasteNotice}
+                </span>
               )}
             </div>
 
@@ -1671,7 +1677,7 @@ export function TradeModal({
           )}
 
           {submitError && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
               {submitError}
             </div>
           )}
